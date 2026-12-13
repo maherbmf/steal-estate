@@ -1,0 +1,11 @@
+{
+  "id": "penthouse",
+  "name_key": "CARD_PENTHOUSE_NAME",
+  "desc_key": "CARD_PENTHOUSE_DESC",
+  "type": "upgrade",
+  "cash_value": 3,
+  "drop_only": false,
+  "target": "own_complete_street",
+  "effect": "upgrade_street",
+  "unlock": "base"
+}

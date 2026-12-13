@@ -1,0 +1,11 @@
+{
+  "id": "payday",
+  "name_key": "CARD_PAYDAY_NAME",
+  "desc_key": "CARD_PAYDAY_DESC",
+  "type": "utility",
+  "cash_value": 1,
+  "drop_only": false,
+  "target": "self",
+  "effect": "draw_cards",
+  "unlock": "base"
+}

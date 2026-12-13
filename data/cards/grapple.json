@@ -1,0 +1,11 @@
+{
+  "id": "grapple",
+  "name_key": "CARD_GRAPPLE_NAME",
+  "desc_key": "CARD_GRAPPLE_DESC",
+  "type": "gadget",
+  "cash_value": 1,
+  "drop_only": false,
+  "target": "aimed",
+  "effect": "grapple",
+  "unlock": "base"
+}

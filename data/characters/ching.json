@@ -1,0 +1,10 @@
+{
+  "id": "ching",
+  "name_key": "CHAR_CHING",
+  "perk_key": "PERK_CHING",
+  "shape": "stepped",
+  "perk": {
+    "effect": "cash_card_bonus_k",
+    "value": 1
+  }
+}

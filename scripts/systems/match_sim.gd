@@ -1,0 +1,162 @@
+# The whole match, run by the host only. Pure logic: no scenes, no network, so tests drive it directly.
+# Positions come from the players; everything else is decided here.
+class_name MatchSim
+extends RefCounted
+
+enum Phase { LOBBY, WARMUP, MAIN, RUSH, SUDDEN, OVER }
+
+var layout: CityLayout
+var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var now: float = 0.0
+var phase: Phase = Phase.LOBBY
+var phase_ends: float = 0.0
+var players: Dictionary = {}
+## Building id -> {owner: int, alarm: bool}.
+var buildings: Dictionary = {}
+## Street id -> {owner: int (complete), booth_until, penthouse}.
+var streets: Dictionary = {}
+## Building id -> {carrier, pos, return_at, floating}. Present while the deed is off its building.
+var deeds: Dictionary = {}
+var cash: Dictionary = {}
+var traps: Dictionary = {}
+var smokes: Dictionary = {}
+var darts: Dictionary = {}
+var drones: Dictionary = {}
+var crate: Dictionary = {}
+var big_job: Dictionary = {}
+var next_drop_at: float = 0.0
+var results: Array = []
+## Tied player ids during sudden death.
+var tied: Array = []
+var match_log: MatchLog = MatchLog.new()
+## Outgoing notices: {type, data, to (0 = everyone)}. The session drains this.
+var events: Array[Dictionary] = []
+
+var _next_id: int = 0
+
+
+func new_id() -> int:
+	_next_id += 1
+	return _next_id
+
+
+func emit(type: StringName, data: Dictionary = {}, to: int = 0) -> void:
+	events.append({"type": String(type), "data": data, "to": to})
+
+
+func running() -> bool:
+	return phase == Phase.MAIN or phase == Phase.RUSH or phase == Phase.SUDDEN
+
+
+## roster: peer id -> {name, token, character, pocket}.
+func start(roster: Dictionary, seed_value: int) -> void:
+	rng.seed = seed_value
+	layout = CityLayout.create(roster.size())
+	players.clear()
+	for store: Dictionary in [buildings, streets, deeds, cash, traps, smokes, darts, drones]:
+		store.clear()
+	crate = {}
+	big_job = {}
+	results = []
+	tied = []
+	events.clear()
+	match_log = MatchLog.new()
+	now = 0.0
+	for id: String in layout.buildings:
+		buildings[id] = {"owner": 0, "alarm": false}
+	for id: String in layout.streets:
+		streets[id] = {"owner": 0, "booth_until": 0.0, "penthouse": false}
+	var index: int = 0
+	for peer: int in roster:
+		var player: SimPlayer = SimPlayer.new()
+		var entry: Dictionary = roster[peer]
+		player.id = peer
+		player.name = entry.get("name", "Player")
+		player.token = entry.get("token", "")
+		player.character = entry.get("character", "oinkers")
+		player.pocket = entry.get("pocket", "crowbar")
+		player.vault_index = index % layout.vaults.size()
+		player.pos = layout.vaults[player.vault_index]
+		players[peer] = player
+		index += 1
+	for peer: int in players:
+		Deck.deal_start(self, players[peer])
+	phase = Phase.WARMUP
+	phase_ends = Rules.f(&"match.warmup_s")
+
+
+func vault_of(player: SimPlayer) -> Vector3:
+	return layout.vaults[player.vault_index]
+
+
+func in_own_vault(player: SimPlayer) -> bool:
+	return CityLayout.flat_distance(player.pos, vault_of(player)) <= layout.n("vault_zone_m")
+
+
+func step(delta: float) -> void:
+	if phase == Phase.LOBBY or phase == Phase.OVER:
+		return
+	now += delta
+	Flow.tick(self)
+	if not running():
+		return
+	for peer: int in players.keys():
+		var player: SimPlayer = players[peer]
+		if not player.connected:
+			if now >= player.remove_at:
+				Flow.remove_player(self, peer)
+			continue
+		_record(player)
+		Rides.tick(self, player)
+		Pickups.player_tick(self, player)
+		Deck.tick(self, player)
+		CardActions.tick(self, player)
+		Heists.tick(self, player)
+		Tackle.tick(self, player)
+		Tolls.tick(self, player)
+	Gadgets.tick(self, delta)
+	Pickups.world_tick(self, delta)
+	Drops.tick(self)
+	Flow.check_win(self)
+
+
+## A client's request. Returns "" on success or the reason it was refused.
+func request(peer: int, kind: String, args: Dictionary) -> String:
+	if not players.has(peer):
+		return "not playing"
+	if not running():
+		return "match not running"
+	var player: SimPlayer = players[peer]
+	match kind:
+		"use":
+			return CardActions.use(self, player, args)
+		"cancel":
+			CardActions.cancel(self, player)
+			return ""
+		"cash":
+			return CardActions.cash_card(self, player, int(args.get("uid", 0)))
+		"discard":
+			return CardActions.discard(self, player, int(args.get("uid", 0)))
+		"tackle":
+			return Tackle.start(self, player, args.get("dir", Vector3.FORWARD),
+					float(args.get("view_age", 0.0)))
+		"press":
+			return Heists.press(self, player, float(args.get("t", 0.0)), float(args.get("rtt", 0.0)))
+		"crate":
+			return Drops.begin_pickup(self, player)
+		"zip":
+			return Rides.zip(self, player)
+		"job":
+			return Heists.continue_job(self, player, str(args.get("target", "")))
+	return "unknown request"
+
+
+## Knockdowns come from tackles and darts alike.
+func knock_down(target: SimPlayer, attacker: SimPlayer) -> void:
+	Tackle.knock_down(self, target, attacker)
+
+
+func _record(player: SimPlayer) -> void:
+	player.history.append([now, player.pos])
+	while player.history.size() > 1 and player.history[0][0] < now - 0.3:
+		player.history.remove_at(0)

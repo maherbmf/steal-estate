@@ -1,0 +1,177 @@
+{
+  "_note": "Starting layout (plan 7.6). Sizes in metres, top of the map is -z. All tunable.",
+  "island_half": 15,
+  "moat_width": 10,
+  "water_surface_y": -1.0,
+  "water_floor_y": -2.2,
+  "bridge_width": 6,
+  "bound_half": 80,
+  "two_player_z_max": 34,
+  "block_center": 48,
+  "block_size": 36,
+  "building_size": 10,
+  "tier_height": {
+    "low": 6,
+    "mid": 9,
+    "high": 12
+  },
+  "vault_zone_m": 8,
+  "boundary_margin_m": 4,
+  "tower": {
+    "size": 6,
+    "height": 20
+  },
+  "ladder_spacing_m": 15,
+  "streets": [
+    {
+      "id": "gold_bar",
+      "name_key": "STREET_GOLD_BAR",
+      "color": "d9a400",
+      "tier": "high",
+      "block": "tl",
+      "side": "inner",
+      "min_players": 2,
+      "icon": "diamond"
+    },
+    {
+      "id": "red_ink",
+      "name_key": "STREET_RED_INK",
+      "color": "e5383b",
+      "tier": "low",
+      "block": "tl",
+      "side": "outer",
+      "min_players": 2,
+      "icon": "drop"
+    },
+    {
+      "id": "royalty",
+      "name_key": "STREET_ROYALTY",
+      "color": "7b3fe4",
+      "tier": "mid",
+      "block": "tr",
+      "side": "inner",
+      "min_players": 2,
+      "icon": "crown"
+    },
+    {
+      "id": "mint",
+      "name_key": "STREET_MINT",
+      "color": "2ec4a6",
+      "tier": "low",
+      "block": "tr",
+      "side": "outer",
+      "min_players": 2,
+      "icon": "leaf"
+    },
+    {
+      "id": "blue_chip",
+      "name_key": "STREET_BLUE_CHIP",
+      "color": "2f6fed",
+      "tier": "high",
+      "block": "br",
+      "side": "inner",
+      "min_players": 3,
+      "icon": "square"
+    },
+    {
+      "id": "greenback",
+      "name_key": "STREET_GREENBACK",
+      "color": "3c9d3c",
+      "tier": "mid",
+      "block": "br",
+      "side": "outer",
+      "min_players": 3,
+      "icon": "note"
+    },
+    {
+      "id": "rose_gold",
+      "name_key": "STREET_ROSE_GOLD",
+      "color": "f283b6",
+      "tier": "mid",
+      "block": "bl",
+      "side": "inner",
+      "min_players": 5,
+      "icon": "flower"
+    },
+    {
+      "id": "copper",
+      "name_key": "STREET_COPPER",
+      "color": "d9772f",
+      "tier": "low",
+      "block": "bl",
+      "side": "outer",
+      "min_players": 5,
+      "icon": "coin"
+    }
+  ],
+  "vault_slots": {
+    "e": [
+      68,
+      0
+    ],
+    "w": [
+      -68,
+      0
+    ],
+    "n": [
+      0,
+      -68
+    ],
+    "s": [
+      0,
+      68
+    ],
+    "tl": [
+      -48,
+      -48
+    ],
+    "tr": [
+      48,
+      -48
+    ],
+    "br": [
+      48,
+      48
+    ],
+    "bl": [
+      -48,
+      48
+    ]
+  },
+  "vaults_by_players": {
+    "2": [
+      "w",
+      "e"
+    ],
+    "3": [
+      "w",
+      "tr",
+      "s"
+    ],
+    "4": [
+      "w",
+      "n",
+      "e",
+      "s"
+    ],
+    "5": [
+      "w",
+      "n",
+      "e",
+      "bl",
+      "br"
+    ],
+    "6": [
+      "n",
+      "s",
+      "tl",
+      "tr",
+      "br",
+      "bl"
+    ]
+  },
+  "zipline": {
+    "from_m": 3.5,
+    "to_m": 27.5
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "id": "sackett",
+  "name_key": "CHAR_SACKETT",
+  "perk_key": "PERK_SACKETT",
+  "shape": "cone",
+  "perk": {
+    "effect": "tackle_cash_drop_frac",
+    "value": 0.3
+  }
+}

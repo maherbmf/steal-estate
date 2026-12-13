@@ -1,0 +1,11 @@
+{
+  "id": "deed",
+  "name_key": "CARD_DEED_NAME",
+  "desc_key": "CARD_DEED_DESC",
+  "type": "property",
+  "cash_value": 2,
+  "drop_only": false,
+  "target": "unowned_building",
+  "effect": "claim",
+  "unlock": "base"
+}

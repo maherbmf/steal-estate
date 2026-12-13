@@ -32,3 +32,51 @@ TUNE_CAM_HEIGHT,Camera height (m)
 TUNE_FOV,Field of view
 TUNE_MOUSE,Mouse sensitivity
 TUNE_STICK,Gamepad look speed
+CARD_DEED_NAME,Deed
+CARD_DEED_DESC,Claim an unowned building on its street
+CARD_CASH_BUNDLE_NAME,Cash Bundle
+CARD_CASH_BUNDLE_DESC,Turn it into cash you carry
+CARD_PENTHOUSE_NAME,Penthouse
+CARD_PENTHOUSE_DESC,"Your street: +50% toll, harder to rob"
+CARD_PAYDAY_NAME,Payday
+CARD_PAYDAY_DESC,Draw 2 cards
+CARD_TOLL_BOOTH_NAME,Toll Booth
+CARD_TOLL_BOOTH_DESC,Your street charges every 2 s for 30 s
+CARD_RENT_HIKE_NAME,Rent Hike
+CARD_RENT_HIKE_DESC,Your next payment received is doubled
+CARD_COLLECTOR_NAME,Collector
+CARD_COLLECTOR_DESC,A drone chases a rival for 5K
+CARD_TAX_DAY_NAME,Tax Day
+CARD_TAX_DAY_DESC,Every rival drops 2K
+CARD_CROWBAR_NAME,Crowbar
+CARD_CROWBAR_DESC,Crack a rival safe and steal the deed
+CARD_BIG_JOB_NAME,The Big Job
+CARD_BIG_JOB_DESC,"Rob a whole street, one safe at a time"
+CARD_SWAP_MEET_NAME,Swap Meet
+CARD_SWAP_MEET_DESC,Trade one of your buildings for theirs
+CARD_STUN_DART_NAME,Stun Dart
+CARD_STUN_DART_DESC,One slow dart that knocks down
+CARD_ALARM_NAME,Alarm
+CARD_ALARM_DESC,Blocks the next theft of your building
+CARD_GLUE_TRAP_NAME,Glue Trap
+CARD_GLUE_TRAP_DESC,Roots the first rival who steps on it
+CARD_SMOKE_BOMB_NAME,Smoke Bomb
+CARD_SMOKE_BOMB_DESC,Blocks sight and silences alarms
+CARD_GRAPPLE_NAME,Grapple
+CARD_GRAPPLE_DESC,Pull yourself to where you aim (3 uses)
+CHAR_OINKERS,Oinkers
+PERK_OINKERS,6% faster while carrying no cash
+CHAR_VAULTIE,Vaultie
+PERK_VAULTIE,Gets up sooner (1.0 s)
+CHAR_SACKETT,Sackett
+PERK_SACKETT,Drops less cash when tackled (30%)
+CHAR_CHING,Ching
+PERK_CHING,+1K for each card cashed at the vault
+STREET_GOLD_BAR,Gold Bar Blvd
+STREET_RED_INK,Red Ink Rd
+STREET_ROYALTY,Royalty Row
+STREET_MINT,Mint St
+STREET_BLUE_CHIP,Blue Chip Blvd
+STREET_GREENBACK,Greenback Ave
+STREET_ROSE_GOLD,Rose Gold Way
+STREET_COPPER,Copper Ct

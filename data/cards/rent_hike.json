@@ -1,0 +1,11 @@
+{
+  "id": "rent_hike",
+  "name_key": "CARD_RENT_HIKE_NAME",
+  "desc_key": "CARD_RENT_HIKE_DESC",
+  "type": "income",
+  "cash_value": 1,
+  "drop_only": false,
+  "target": "self",
+  "effect": "self_buff",
+  "unlock": "base"
+}

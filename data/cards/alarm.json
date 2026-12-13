@@ -1,0 +1,11 @@
+{
+  "id": "alarm",
+  "name_key": "CARD_ALARM_NAME",
+  "desc_key": "CARD_ALARM_DESC",
+  "type": "defense",
+  "cash_value": 2,
+  "drop_only": false,
+  "target": "own_building",
+  "effect": "install_alarm",
+  "unlock": "base"
+}
