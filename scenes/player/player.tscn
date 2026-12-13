@@ -1,0 +1,61 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scripts/player/player.gd" id="player"]
+[ext_resource type="Script" path="res://scripts/player/player_visual.gd" id="visual"]
+
+[sub_resource type="CapsuleShape3D" id="body_shape"]
+radius = 0.4
+height = 1.8
+
+[sub_resource type="StandardMaterial3D" id="gold"]
+albedo_color = Color(1, 0.78, 0.2, 1)
+
+[sub_resource type="StandardMaterial3D" id="ink"]
+albedo_color = Color(0.078, 0.129, 0.239, 1)
+
+[sub_resource type="StandardMaterial3D" id="paper"]
+albedo_color = Color(1, 0.965, 0.878, 1)
+
+[sub_resource type="CapsuleMesh" id="body_mesh"]
+material = SubResource("gold")
+radius = 0.4
+height = 1.8
+
+[sub_resource type="BoxMesh" id="face_mesh"]
+material = SubResource("ink")
+size = Vector3(0.6, 0.24, 0.12)
+
+[sub_resource type="SphereMesh" id="eye_mesh"]
+material = SubResource("paper")
+radius = 0.07
+height = 0.14
+
+[node name="Player" type="CharacterBody3D" node_paths=PackedStringArray("collision")]
+collision_layer = 2
+collision_mask = 1
+script = ExtResource("player")
+collision = NodePath("Collision")
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("body_shape")
+
+[node name="Visual" type="Node3D" parent="." node_paths=PackedStringArray("player")]
+script = ExtResource("visual")
+player = NodePath("..")
+
+[node name="Body" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+mesh = SubResource("body_mesh")
+
+[node name="Face" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.35, -0.36)
+mesh = SubResource("face_mesh")
+
+[node name="EyeLeft" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.13, 1.35, -0.42)
+mesh = SubResource("eye_mesh")
+
+[node name="EyeRight" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.13, 1.35, -0.42)
+mesh = SubResource("eye_mesh")

@@ -1,0 +1,132 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/test_level.gd" id="level"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="player"]
+[ext_resource type="Script" path="res://scripts/player/camera_rig.gd" id="camera"]
+[ext_resource type="Script" path="res://scripts/player/local_input.gd" id="input"]
+[ext_resource type="Script" path="res://scripts/ui/test_hud.gd" id="hud"]
+[ext_resource type="Script" path="res://scripts/ui/pause_menu.gd" id="pause"]
+
+[sub_resource type="Environment" id="env"]
+background_mode = 1
+background_color = Color(0.561, 0.78, 0.933, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.75, 0.78, 0.85, 1)
+ambient_light_energy = 0.6
+
+[sub_resource type="SphereShape3D" id="arm_shape"]
+radius = 0.2
+
+[sub_resource type="StyleBoxFlat" id="panel_style"]
+bg_color = Color(0.043, 0.075, 0.169, 0.88)
+content_margin_left = 24.0
+content_margin_top = 24.0
+content_margin_right = 24.0
+content_margin_bottom = 24.0
+
+[sub_resource type="LabelSettings" id="hud_text"]
+font_size = 33
+outline_size = 8
+outline_color = Color(0.078, 0.129, 0.239, 1)
+
+[node name="TestLevel" type="Node3D" node_paths=PackedStringArray("player", "spawn")]
+script = ExtResource("level")
+player = NodePath("Player")
+spawn = NodePath("Spawn")
+
+[node name="Environment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.819, -0.409, 0.403, 0, 0.702, 0.712, -0.574, -0.584, 0.575, 0, 20, 0)
+shadow_enabled = true
+
+[node name="Spawn" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 4)
+
+[node name="Player" parent="." instance=ExtResource("player")]
+
+[node name="CameraRig" type="Node3D" parent="." node_paths=PackedStringArray("target", "shoulder", "arm", "camera")]
+script = ExtResource("camera")
+target = NodePath("../Player")
+shoulder = NodePath("Shoulder")
+arm = NodePath("Shoulder/Arm")
+camera = NodePath("Shoulder/Arm/Camera")
+
+[node name="Shoulder" type="Node3D" parent="CameraRig"]
+
+[node name="Arm" type="SpringArm3D" parent="CameraRig/Shoulder"]
+shape = SubResource("arm_shape")
+margin = 0.05
+
+[node name="Camera" type="Camera3D" parent="CameraRig/Shoulder/Arm"]
+current = true
+
+[node name="LocalInput" type="Node" parent="." node_paths=PackedStringArray("player", "camera")]
+process_physics_priority = -10
+script = ExtResource("input")
+player = NodePath("../Player")
+camera = NodePath("../CameraRig")
+
+[node name="Hud" type="CanvasLayer" parent="." node_paths=PackedStringArray("player", "speed_label", "state_label", "stamina_bar", "hint_label")]
+script = ExtResource("hud")
+player = NodePath("../Player")
+speed_label = NodePath("Box/Speed")
+state_label = NodePath("Box/State")
+stamina_bar = NodePath("Box/Stamina")
+hint_label = NodePath("Box/Hint")
+
+[node name="Box" type="VBoxContainer" parent="Hud"]
+offset_left = 32.0
+offset_top = 32.0
+offset_right = 700.0
+offset_bottom = 300.0
+mouse_filter = 2
+
+[node name="Speed" type="Label" parent="Hud/Box"]
+label_settings = SubResource("hud_text")
+
+[node name="State" type="Label" parent="Hud/Box"]
+label_settings = SubResource("hud_text")
+
+[node name="Stamina" type="ProgressBar" parent="Hud/Box"]
+custom_minimum_size = Vector2(360, 24)
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+show_percentage = false
+
+[node name="Hint" type="Label" parent="Hud/Box"]
+label_settings = SubResource("hud_text")
+
+[node name="Pause" type="CanvasLayer" parent="." node_paths=PackedStringArray("input", "camera", "panel", "title", "resume_button", "quit_button")]
+layer = 3
+script = ExtResource("pause")
+input = NodePath("../LocalInput")
+camera = NodePath("../CameraRig")
+panel = NodePath("Center")
+title = NodePath("Center/Panel/Column/Title")
+resume_button = NodePath("Center/Panel/Column/Resume")
+quit_button = NodePath("Center/Panel/Column/Quit")
+
+[node name="Center" type="CenterContainer" parent="Pause"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Panel" type="PanelContainer" parent="Pause/Center"]
+theme_override_styles/panel = SubResource("panel_style")
+
+[node name="Column" type="VBoxContainer" parent="Pause/Center/Panel"]
+custom_minimum_size = Vector2(400, 0)
+
+[node name="Title" type="Label" parent="Pause/Center/Panel/Column"]
+label_settings = SubResource("hud_text")
+horizontal_alignment = 1
+
+[node name="Resume" type="Button" parent="Pause/Center/Panel/Column"]
+theme_override_font_sizes/font_size = 33
+
+[node name="Quit" type="Button" parent="Pause/Center/Panel/Column"]
+theme_override_font_sizes/font_size = 33

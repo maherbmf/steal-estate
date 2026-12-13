@@ -8,8 +8,8 @@ Copied from spec section 13 (Phases 0-2) and grouped by the milestones in docs/P
 - [~] 0.2 Project skeleton. Human: both PCs open the project and press Play with no red errors.
 
 ## M1 Movement (checkpoint CP1)
-- [ ] 0.3 Movement. Human: feel at least 3/5, complaints listed.
-- [ ] 0.4 Movement tuning, F1 panel. Human: feel at least 4/5. Record D5.
+- [~] 0.3 Movement. Human: feel at least 3/5, complaints listed.
+- [~] 0.4 Movement tuning, F1 panel. Human: feel at least 4/5. Record D5.
 
 ## M2 Multiplayer basics (CP2)
 - [ ] 0.5 LAN multiplayer

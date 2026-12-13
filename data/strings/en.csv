@@ -3,7 +3,6 @@ GAME_TITLE,Steal Estate
 MENU_PAUSED,Paused
 MENU_RESUME,Resume
 MENU_QUIT,Quit
-HUD_STAMINA,Stamina
 HUD_SPEED,Speed %.1f m/s
 HUD_STATE,State: %s
 HUD_HINT,Click to control. Esc: pause. F1: tuning panel.
