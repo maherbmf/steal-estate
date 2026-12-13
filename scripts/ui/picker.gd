@@ -2,6 +2,8 @@
 class_name Picker
 extends Node
 
+const Picto := preload("res://scripts/ui/picto.gd")
+
 signal closed
 
 var _options: Array = []
@@ -15,14 +17,28 @@ func open(title: String, options: Array, chosen: Callable) -> void:
 	var column: VBoxContainer = UiKit.centered(self, 4)
 	column.custom_minimum_size.x = 640
 	UiKit.dim(column)
-	UiKit.ribbon(column, title, Tokens.LOOT_GOLD, 44)
+	# The question in pictures where it is one we know.
+	var asked: Array = []
+	if title == tr("PICK_RIVAL"):
+		asked = ["collector", ">", "rival", "=?"]
+	elif title == tr("PICK_BUILDING"):
+		asked = ["deed", "swap_meet", "rival", "=?"]
+	if asked.is_empty():
+		UiKit.ribbon(column, title, Tokens.LOOT_GOLD, 44)
+	else:
+		var heading: HBoxContainer = Picto.strip(column, asked, 96.0)
+		heading.tooltip_text = title
+		heading.mouse_filter = Control.MOUSE_FILTER_PASS
+	var mark: String = "rival" if title == tr("PICK_RIVAL") else "deed"
 	for index: int in options.size():
 		var option: Button = UiKit.button(column, "%d   %s" % [index + 1, options[index][0]], _pick.bind(index))
 		UiKit.Style.paint_button(option, Color.WHITE)
 		option.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		Picto.on_button(option, mark)
 		if index == 0:
 			option.grab_focus.call_deferred()
-	UiKit.Style.paint_button(UiKit.button(column, tr("MENU_CANCEL"), _close), Tokens.ALARM_RED)
+	var cancel: Button = UiKit.button(column, tr("MENU_CANCEL"), _close)
+	UiKit.Style.paint_button(Picto.on_button(cancel, "back"), Tokens.ALARM_RED)
 
 
 func _unhandled_input(event: InputEvent) -> void:

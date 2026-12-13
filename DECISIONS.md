@@ -26,3 +26,4 @@ Format: date | area | decision | why | who decided
 | 2026-12-13 | Rules | Tax Day cash lands 2.5 m from the victim and they cannot grab it for 1 s | At 0.8 m the victim picked it straight back up, so the card did nothing | Claude, not yet approved |
 | 2026-12-13 | Rules | Rare drop weights: Big Job 3, Penthouse, Grapple, Stun Dart, Collector 2 each, Swap Meet 1 | Spec did not give them | Claude, not yet approved |
 | 2026-12-13 | Numbers | Added values the spec lacked (interaction range, hit radii, zip and grapple speed, smoke throw distance); listed as _suggested in rules.json | Needed to build; tune in playtests | Claude, not yet approved |
+| 2026-12-13 | UI | Pictures replace words wherever possible; card names, player names and one-word button labels stay | Owner asked for minimum reading | Owner |

@@ -102,6 +102,52 @@ const ICONS: Dictionary = {
 		<path d="M10 26 H54 V58 H10 Z" fill="{paper}"/><circle cx="32" cy="42" r="10" fill="{steel}"/>
 		<path d="M32 32 V52 M22 42 H42" stroke-width="3"/>""",
 	"star": """<path d="M32 5 L40 23 L60 25 L45 39 L49 59 L32 49 L15 59 L19 39 L4 25 L24 23 Z" fill="{gold}"/>""",
+	"door": """<path d="M13 58 V8 H51 V58" fill="{paper}"/><path d="M19 58 V14 H45 V58 Z" fill="{gold}"/><circle cx="39" cy="37" r="3.5" fill="{ink}"/><path d="M6 58 H58"/>""",
+	"walk": """<circle cx="39" cy="11" r="8" fill="{gold}"/><path d="M36 22 L28 39 L41 46 L38 59 M28 39 L20 52 L9 54 M35 25 L47 33 L56 30 M35 24 L21 24 L16 33" stroke-width="8"/>""",
+	"flag": """<path d="M14 6 V59" stroke-width="7"/><path d="M17 9 Q30 2 38 9 Q46 16 56 10 V36 Q46 42 38 35 Q30 28 17 35 Z" fill="{accent}"/>""",
+	"street3": """<path d="M3 34 V56 H21 V34 M22 34 V56 H42 V34 M43 34 V56 H61 V34" fill="{paper}"/><path d="M2 35 L12 20 L22 35 Z" fill="{accent}"/><path d="M21 35 L32 12 L43 35 Z" fill="{accent}"/><path d="M42 35 L52 20 L62 35 Z" fill="{accent}"/><path d="M28 56 V44 H36 V56" fill="{gold}" stroke-width="3"/>""",
+	"rival": """<circle cx="32" cy="32" r="26" fill="{red}"/><path d="M7 26 Q20 18 32 24 Q44 18 57 26 Q56 40 44 38 L32 33 L20 38 Q8 40 7 26 Z" fill="{ink}"/><circle cx="21" cy="29" r="4" fill="{paper}" stroke="none"/><circle cx="43" cy="29" r="4" fill="{paper}" stroke="none"/><path d="M24 48 Q34 52 42 45" fill="none"/>""",
+	"hourglass": """<path d="M14 7 H50 M14 57 H50" stroke-width="7"/><path d="M18 9 Q18 26 29 32 Q18 38 18 55 H46 Q46 38 35 32 Q46 26 46 9 Z" fill="{paper}"/><path d="M23 18 H41 L32 29 Z M22 54 L32 41 L42 54 Z" fill="{gold}" stroke-width="2.5"/>""",
+	"no": """<circle cx="32" cy="32" r="26" fill="{red}"/><path d="M21 21 L43 43 M43 21 L21 43" stroke="{paper}" stroke-width="9"/>""",
+	"tick": """<circle cx="32" cy="32" r="26" fill="{mint}"/><path d="M19 33 L28 43 L46 22" stroke="{paper}" stroke-width="9"/>""",
+	"arrow": """<path d="M6 24 H32 V10 L58 32 L32 54 V40 H6 Z" fill="{gold}"/>""",
+	"back": """<path d="M58 24 H32 V10 L6 32 L32 54 V40 H58 Z" fill="{gold}"/>""",
+	"bag": """<path d="M22 18 L17 5 Q25 10 32 5 Q39 10 47 5 L42 18 Z" fill="{tan}"/><path d="M22 18 H42 Q61 36 57 48 Q54 60 32 60 Q10 60 7 48 Q3 36 22 18 Z" fill="{tan}"/><path d="M21 19 H43" stroke-width="6"/><path d="M38 32 Q27 27 26 33 Q26 37 32 38 Q39 40 37 45 Q33 50 25 45 M32 26 V52" stroke-width="3.5"/>""",
+	"lock": """<path d="M19 30 V20 Q19 7 32 7 Q45 7 45 20 V30" stroke-width="8"/><path d="M11 29 H53 V58 H11 Z" fill="{mint}"/><circle cx="32" cy="41" r="5" fill="{ink}"/><path d="M32 43 V50" stroke-width="5"/>""",
+	"warn": """<path d="M32 5 L61 56 H3 Z" fill="{red}"/><path d="M32 22 V38" stroke="{paper}" stroke-width="8"/><circle cx="32" cy="48" r="4.5" fill="{paper}" stroke="none"/>""",
+	"crate": """<path d="M7 19 H57 V58 H7 Z" fill="{tan}"/><path d="M5 11 H59 V21 H5 Z" fill="{gold}"/><path d="M32 25 L36 35 L47 36 L39 43 L41 54 L32 48 L23 54 L25 43 L17 36 L28 35 Z" fill="{gold}" stroke-width="3"/>""",
+	"tower": """<path d="M19 26 H45 V59 H19 Z" fill="{paper}"/><path d="M14 27 L32 4 L50 27 Z" fill="{red}"/><circle cx="32" cy="38" r="9" fill="{sky}"/><path d="M32 38 V32 M32 38 H37" stroke-width="3"/><path d="M27 59 V50 H37 V59" fill="{gold}"/>""",
+	"bolt": """<path d="M36 3 L10 37 H28 L24 61 L54 24 H35 L45 3 Z" fill="{gold}"/>""",
+	"mouse": """<path d="M13 26 Q13 6 32 6 Q51 6 51 26 V40 Q51 59 32 59 Q13 59 13 40 Z" fill="{paper}"/><path d="M13 27 Q13 6 32 6 V27 Z" fill="{red}"/><path d="M13 28 H51 M32 7 V27"/>""",
+	"wheel": """<path d="M13 26 Q13 6 32 6 Q51 6 51 26 V40 Q51 59 32 59 Q13 59 13 40 Z" fill="{paper}"/><path d="M27 13 H37 V30 H27 Z" fill="{gold}"/>""",
+	"aim": """<circle cx="32" cy="32" r="20" fill="{paper}"/><circle cx="32" cy="32" r="7" fill="{red}"/><path d="M32 3 V18 M32 46 V61 M3 32 H18 M46 32 H61" stroke-width="6"/>""",
+	"stars": """<path d="M22 6 L27 18 L40 20 L30 28 L33 41 L22 34 L11 41 L14 28 L4 20 L17 18 Z" fill="{gold}"/><path d="M47 32 L50 40 L59 41 L52 47 L54 56 L47 51 L39 56 L41 47 L35 41 L44 40 Z" fill="{gold}"/>""",
+	"eye": """<path d="M4 32 Q18 12 32 12 Q46 12 60 32 Q46 52 32 52 Q18 52 4 32 Z" fill="{paper}"/><circle cx="32" cy="32" r="11" fill="{violet}"/><circle cx="32" cy="32" r="4" fill="{ink}"/>""",
+	"eyeoff": """<path d="M4 32 Q18 12 32 12 Q46 12 60 32 Q46 52 32 52 Q18 52 4 32 Z" fill="{paper}"/><circle cx="32" cy="32" r="10" fill="{steel}"/><path d="M10 56 L54 8" stroke-width="11"/><path d="M10 56 L54 8" stroke="{red}" stroke-width="5"/>""",
+	"person": """<circle cx="32" cy="20" r="13" fill="{gold}"/><path d="M8 59 Q9 37 32 37 Q55 37 56 59 Z" fill="{sky}"/>""",
+	"tackle": """<path d="M32 3 L39 18 L55 9 L49 26 L62 33 L48 40 L55 56 L38 47 L32 61 L26 47 L9 56 L16 40 L2 33 L15 26 L9 9 L25 18 Z" fill="{red}"/><path d="M21 27 H41 Q47 27 47 33 Q47 43 34 44 H21 Z" fill="{paper}"/><path d="M28 27 V35 M35 27 V35" stroke-width="3"/>""",
+	"zip": """<path d="M3 8 L61 28" stroke-width="5"/><circle cx="31" cy="18" r="7" fill="{steel}"/><path d="M31 24 V34 M23 34 H39" stroke-width="6"/><circle cx="31" cy="42" r="6" fill="{gold}"/><path d="M31 48 L24 60 M31 48 L39 59" stroke-width="6"/>""",
+	"shield": """<path d="M32 4 L55 13 Q56 44 32 60 Q8 44 9 13 Z" fill="{violet}"/><path d="M21 32 L29 40 L44 23" stroke="{paper}" stroke-width="7"/>""",
+	"run": """<path d="M26 12 L52 32 L26 52 Z M8 16 L24 32 L8 48" fill="{gold}"/>""",
+	"jump": """<path d="M32 5 L52 27 H40 V44 H24 V27 H12 Z" fill="{sky}"/><path d="M8 57 H56" stroke-width="7"/>""",
+	"trash": """<path d="M15 20 L19 59 H45 L49 20 Z" fill="{steel}"/><path d="M9 14 H55" stroke-width="7"/><path d="M24 13 V6 H40 V13 M25 28 L27 50 M39 28 L37 50"/>""",
+	"pause": """<path d="M14 8 H27 V56 H14 Z M37 8 H50 V56 H37 Z" fill="{gold}"/>""",
+	"play": """<path d="M14 7 L56 32 L14 57 Z" fill="{paper}"/>""",
+	"power": """<path d="M19 16 Q8 24 8 36 Q10 57 32 58 Q54 57 56 36 Q56 24 45 16" stroke-width="12"/><path d="M19 16 Q8 24 8 36 Q10 57 32 58 Q54 57 56 36 Q56 24 45 16" stroke="{paper}" stroke-width="5"/><path d="M32 5 V32" stroke-width="12"/><path d="M32 6 V31" stroke="{paper}" stroke-width="5"/>""",
+	"leave": """<path d="M8 6 H36 V58 H8 Z" fill="{gold}"/><path d="M26 26 H44 V16 L61 32 L44 48 V38 H26 Z" fill="{paper}"/>""",
+	"join": """<path d="M30 6 H58 V58 H30 Z" fill="{gold}"/><path d="M4 26 H22 V16 L40 32 L22 48 V38 H4 Z" fill="{paper}"/>""",
+	"network": """<path d="M32 26 V42 M14 50 V42 H50 V50" stroke-width="5"/><path d="M19 6 H45 V26 H19 Z" fill="{sky}"/><path d="M4 46 H24 V59 H4 Z M40 46 H60 V59 H40 Z" fill="{paper}"/>""",
+	"friends": """<circle cx="22" cy="22" r="11" fill="{pink}"/><path d="M3 55 Q4 36 22 36 Q40 36 41 55 Z" fill="{pink}"/><circle cx="44" cy="26" r="10" fill="{sky}"/><path d="M29 59 Q29 40 45 40 Q61 40 61 59 Z" fill="{sky}"/>""",
+	"invite": """<circle cx="24" cy="20" r="12" fill="{gold}"/><path d="M3 57 Q4 36 24 36 Q44 36 45 57 Z" fill="{sky}"/><path d="M49 14 V38 M37 26 H61" stroke-width="11"/><path d="M49 15 V37 M38 26 H60" stroke="{paper}" stroke-width="4"/>""",
+	"pin": """<path d="M32 60 Q11 36 11 24 Q13 5 32 4 Q51 5 53 24 Q53 36 32 60 Z" fill="{red}"/><circle cx="32" cy="24" r="8" fill="{paper}"/>""",
+	"copy": """<path d="M9 6 H41 V46 H9 Z" fill="{sky}"/><path d="M22 18 H55 V59 H22 Z" fill="{paper}"/><path d="M29 30 H48 M29 39 H48 M29 48 H41" stroke-width="3.5"/>""",
+	"rematch": """<path d="M50 24 Q44 10 30 10 Q10 12 10 32 Q12 53 32 54 Q46 54 52 42" stroke-width="13"/><path d="M50 24 Q44 10 30 10 Q10 12 10 32 Q12 53 32 54 Q46 54 52 42" stroke="{paper}" stroke-width="6"/><path d="M60 8 L58 34 L36 26 Z" fill="{paper}"/>""",
+	"help": """<circle cx="32" cy="32" r="27" fill="{paper}"/><path d="M22 25 Q23 14 33 15 Q43 16 42 25 Q41 31 32 34 V40" stroke-width="7"/><circle cx="32" cy="49" r="4.5" fill="{ink}"/>""",
+	"cone": """<path d="M24 8 H40 L51 52 H13 Z" fill="{red}"/><path d="M20 24 H44 L47 36 H17 Z" fill="{paper}" stroke-width="3"/><path d="M5 52 H59 V60 H5 Z" fill="{red}"/>""",
+	"trophy": """<path d="M17 12 H6 Q5 32 21 32 M47 12 H58 Q59 32 43 32" stroke-width="5"/><path d="M16 6 H48 V22 Q46 39 32 40 Q18 39 16 22 Z" fill="{gold}"/><path d="M27 39 H37 V49 H27 Z M17 49 H47 V59 H17 Z" fill="{gold}"/>""",
+	"debt": """<circle cx="32" cy="32" r="26" fill="{red}"/><path d="M36 6 L24 26 L38 36 L27 58" stroke="{paper}" stroke-width="6"/>""",
+	"unplug": """<path d="M4 60 L18 46" stroke-width="7"/><path d="M12 38 L26 52 L34 44 Q38 34 30 30 Q22 26 20 30 Z" fill="{steel}"/><path d="M38 14 L50 26 L60 16 M52 26 L42 36 Q32 32 28 22 L38 12 Z" fill="{steel}"/><path d="M60 4 L52 12"/>""",
+	"dial": """<circle cx="32" cy="32" r="28" fill="{steel}"/><circle cx="32" cy="32" r="20" fill="{paper}"/><path d="M32 32 L32 12 A20 20 0 0 1 50 24 Z" fill="{mint}" stroke-width="2.5"/><path d="M32 32 L43 19" stroke="{red}" stroke-width="5"/><circle cx="32" cy="32" r="4" fill="{gold}" stroke-width="3"/>""",
 	# Player symbols, in the order of Tokens.PLAYER_SYMBOLS.
 	"symbol_0": """<circle cx="32" cy="32" r="23" fill="{accent}" stroke-width="7"/>""",
 	"symbol_1": """<path d="M32 7 L58 54 H6 Z" fill="{accent}" stroke-width="7"/>""",
@@ -170,6 +216,27 @@ static func icon(id: String, accent: Color = Tokens.ALARM_RED) -> Texture2D:
 	var key: String = "i:%s:%s" % [id, accent.to_html()]
 	if not _cache.has(key):
 		var body: String = ICONS.get(id, ICONS["star"])
+		_cache[key] = _raster(64, body, accent, ICON_SCALE)
+	return _cache[key]
+
+
+## An award: a ribboned gold medal with the icon of what it was for.
+static func medal(inner: String) -> Texture2D:
+	var key: String = "m:" + inner
+	if not _cache.has(key):
+		var body: String = """<path d="M14 2 L30 2 L36 24 L24 28 Z" fill="{red}"/>
+			<path d="M50 2 L34 2 L28 24 L40 28 Z" fill="{sky}"/><circle cx="32" cy="40" r="22" fill="{gold}"/>
+			<g transform="translate(17.3 25.3) scale(0.46)" stroke-width="6">""" + str(ICONS.get(inner, ICONS["star"])) + "</g>"
+		_cache[key] = _raster(64, body, Tokens.ALARM_RED, ICON_SCALE)
+	return _cache[key]
+
+
+## A mark or symbol on a paper disc, so it reads on any colour.
+static func badge(id: String, accent: Color) -> Texture2D:
+	var key: String = "b:%s:%s" % [id, accent.to_html()]
+	if not _cache.has(key):
+		var body: String = """<circle cx="32" cy="32" r="29" fill="{paper}"/>
+			<g transform="translate(12 12) scale(0.625)" stroke-width="6">""" + str(ICONS.get(id, ICONS["star"])) + "</g>"
 		_cache[key] = _raster(64, body, accent, ICON_SCALE)
 	return _cache[key]
 

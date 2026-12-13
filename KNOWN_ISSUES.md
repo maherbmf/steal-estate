@@ -13,3 +13,4 @@
 - **Speed is measured on one PC only:** about 227 frames per second in practice at 1080p on a GTX 1080. Unknown on weaker PCs; there is no quality setting yet.
 - **No settings screen:** key remapping, text size, reduced motion and volume are not built.
 - **Some text is slightly under the minimum size** (card names, lobby tiles, safe dial numbers), and hints for cracking and claiming name keyboard keys even on a gamepad.
+- **Pictures may need learning:** nobody new has tried them. Some (street, dial, debt icons) may not be obvious, and the in-match card descriptions are no longer written anywhere except as short lines in Help.

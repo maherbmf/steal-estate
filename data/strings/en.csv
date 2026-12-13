@@ -80,35 +80,35 @@ STREET_BLUE_CHIP,Blue Chip Blvd
 STREET_GREENBACK,Greenback Ave
 STREET_ROSE_GOLD,Rose Gold Way
 STREET_COPPER,Copper Ct
-MENU_NAME,Your name
-MENU_PRACTICE,Practice alone
-MENU_HOST_LAN,Host on this network
-MENU_ADDRESS,Host's IP address
-MENU_JOIN_LAN,Join that address
-MENU_HOST_STEAM,Host with Steam
-MENU_NO_STEAM,Steam is not running: Steam play is off.
-MENU_TEST_FLOOR,Movement test floor
+MENU_NAME,Name
+MENU_PRACTICE,Practice
+MENU_HOST_LAN,Host
+MENU_ADDRESS,Host IP
+MENU_JOIN_LAN,Join
+MENU_HOST_STEAM,Steam
+MENU_NO_STEAM,Steam is off
+MENU_TEST_FLOOR,Test
 MENU_CONNECTING,Connecting...
 MENU_LEAVE,Leave
 MENU_CANCEL,Cancel
-MSG_CONNECT_FAILED,Could not connect.
-MSG_HOST_LEFT,The host left. The match has ended.
-MSG_HOST_FAILED,Could not host. Is another copy already hosting?
-MSG_STEAM_FAILED,Steam could not do that.
-REFUSED_RUNNING,That match has already started.
-REFUSED_FULL,That match is full.
+MSG_CONNECT_FAILED,Can't connect
+MSG_HOST_LEFT,Host left
+MSG_HOST_FAILED,Can't host
+MSG_STEAM_FAILED,Steam failed
+REFUSED_RUNNING,Already started
+REFUSED_FULL,Match full
 LOBBY_TITLE,Lobby
-LOBBY_START,Start match
-LOBBY_INVITE,Invite friends
+LOBBY_START,Start
+LOBBY_INVITE,Invite
 LOBBY_ADDRESS,Friends on this network join: %s
-LOBBY_WAIT,Waiting for the host to start...
+LOBBY_WAIT,Waiting
 LOBBY_CHARACTER,Character
 LOBBY_POCKET,Pocket card (only you see this)
 RESULTS_TITLE,Results
 RESULTS_STREETS,streets
 RESULTS_STREET_ONE,street
 RESULTS_REMATCH,Rematch
-RESULTS_COPY,Copy match summary
+RESULTS_COPY,Copy
 AWARD_SAFECRACKER,Safe Cracker
 AWARD_TACKLER,Bulldozer
 AWARD_LANDLORD,Toll King
@@ -141,8 +141,6 @@ HINT_NO_BUILDING,You have no building to swap
 HINT_CRACK,Press E when the needle is in the green. Q: leave
 PICK_RIVAL,Send the Collector after...
 PICK_BUILDING,Give away which building?
-LABEL_IN_TRANSIT,Deed stolen!
-LABEL_ALARM,[alarm]
 ALERT_STREET,%s completed %s!
 ALERT_ROBBERY,Someone is cracking %s!
 ALERT_ALARM,ALARM! %s is marked
@@ -189,11 +187,39 @@ HUD_TACKLE,TACKLE
 HUD_STATUS_DEED,Bank that deed!
 HUD_STATUS_DEBT,IN DEBT
 HUD_STATUS_HIKE,Rent x2
-MENU_HELP,How to play
+MENU_HELP,Help
 MENU_BACK,Back
-HELP_GOAL,"Goal: complete 3 streets (all 3 buildings of a colour) to win at once. If the clock runs out, the richest player wins."
-HELP_CLAIM,"Claim: hold a Deed card, walk to a free building of its street and hold E. A completed street charges rivals a toll."
-HELP_MONEY,"Money: cash you carry is unsafe. Walk into your own vault to bank it. In your vault, E turns the selected card into money."
-HELP_STEAL,"Steal: hold E at a rival building with a Crowbar, open the safe, then carry their Deed home to your vault."
-HELP_TACKLE,Tackle rivals to make them drop cash and stolen Deeds. You cannot be tackled inside your own vault.
-HELP_KEYS,"WASD move, Shift sprint, Space jump, F tackle, E use at a place, left click play card, 1-7 or wheel pick a card, hold Q to discard, Esc pause."
+TOAST_STREET,Wrong street
+TOAST_OWNED,Taken
+TOAST_NOT_YOURS,Not yours
+TOAST_FAR,Too far
+CARD_DEED_SHORT,Claim a building
+CARD_CASH_BUNDLE_SHORT,Get cash
+CARD_PENTHOUSE_SHORT,Bigger toll
+CARD_PAYDAY_SHORT,Draw 2
+CARD_TOLL_BOOTH_SHORT,Toll every 2s
+CARD_RENT_HIKE_SHORT,Double rent
+CARD_COLLECTOR_SHORT,Drone takes 5K
+CARD_TAX_DAY_SHORT,Rivals drop 2K
+CARD_CROWBAR_SHORT,Steal a deed
+CARD_BIG_JOB_SHORT,Rob a street
+CARD_SWAP_MEET_SHORT,Trade buildings
+CARD_STUN_DART_SHORT,Knock down
+CARD_ALARM_SHORT,Block a theft
+CARD_GLUE_TRAP_SHORT,Stick a rival
+CARD_SMOKE_BOMB_SHORT,"Hide, no alarms"
+CARD_GRAPPLE_SHORT,Swing 3 times
+HELP_T_WIN,Win
+HELP_T_CLAIM,Claim
+HELP_T_BANK,Bank
+HELP_T_STEAL,Steal
+HELP_T_TACKLE,Tackle
+HELP_T_MOVE,Move
+HELP_T_RUN,Run
+HELP_T_JUMP,Jump
+HELP_T_USE,Use
+HELP_T_CARD,Play
+HELP_T_PICK,Pick
+HELP_T_DROP,Drop
+HELP_T_PAUSE,Pause
+RESULTS_COPY_TIP,Copy match summary

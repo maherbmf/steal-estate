@@ -14,6 +14,7 @@ run chaos 5
 run claim_and_toll 2 average
 run full_match 2 average
 run chaos 5 terrible
+run every_card 2
 run tackle_hitrate 2 bad
 [ "$failed" -eq 0 ] && echo "NETWORK TESTS: ALL PASSED" || echo "NETWORK TESTS: SOMETHING FAILED (logs in build/net)"
 exit $failed

@@ -9,3 +9,4 @@
 - Look B: detailed city with water and evening light, animated characters, effects, card art, menus.
 - Fix: Tax Day cash could be picked straight back up by its victim.
 - How to play screen (main menu and pause menu). Fix: The Big Job no longer stays running when nothing is left to rob.
+- Fewer words: picture strips and icons in How to play, HUD, alerts, menus, results and the floating signs.

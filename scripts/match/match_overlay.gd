@@ -3,6 +3,7 @@ class_name MatchOverlay
 extends Node
 
 const Help := preload("res://scripts/ui/help_screen.gd")
+const Picto := preload("res://scripts/ui/picto.gd")
 
 var view: MatchView
 var _pause: VBoxContainer
@@ -15,18 +16,22 @@ func _ready() -> void:
 	_pause_layer = _pause.get_parent().get_parent().get_parent() as CanvasLayer
 	_pause.custom_minimum_size.x = 520
 	UiKit.dim(_pause)
-	UiKit.ribbon(_pause, tr("MENU_PAUSED"))
-	UiKit.button(_pause, tr("MENU_RESUME"), _set_paused.bind(false), 44)
-	UiKit.Style.paint_button(UiKit.button(_pause, tr("MENU_HELP"), func() -> void: add_child(Help.new())),
-			Tokens.LOOT_GOLD)
+	var heading: HBoxContainer = Picto.strip(_pause, ["pause"], 110.0)
+	heading.tooltip_text = tr("MENU_PAUSED")
+	heading.mouse_filter = Control.MOUSE_FILTER_PASS
+	Picto.on_button(UiKit.button(_pause, tr("MENU_RESUME"), _set_paused.bind(false), 44), "play")
+	_entry("MENU_HELP", "help", Tokens.LOOT_GOLD, func() -> void: add_child(Help.new()))
 	if SteamService.in_lobby():
 		# Lets a friend who dropped out come back into their seat.
-		UiKit.Style.paint_button(UiKit.button(_pause, tr("LOBBY_INVITE"), SteamService.invite),
-				Tokens.CASH_MINT)
-	UiKit.Style.paint_button(UiKit.button(_pause, tr("MENU_LEAVE"), Game.to_menu.bind("")), Tokens.SKY)
-	UiKit.Style.paint_button(UiKit.button(_pause, tr("MENU_QUIT"), get_tree().quit), Tokens.ALARM_RED)
+		_entry("LOBBY_INVITE", "invite", Tokens.CASH_MINT, SteamService.invite)
+	_entry("MENU_LEAVE", "leave", Tokens.SKY, Game.to_menu.bind(""))
+	_entry("MENU_QUIT", "power", Tokens.ALARM_RED, get_tree().quit)
 	_pause_layer.visible = false
 	_add_tuning()
+
+
+func _entry(key: String, icon: String, color: Color, action: Callable) -> void:
+	UiKit.Style.paint_button(Picto.on_button(UiKit.button(_pause, tr(key), action), icon), color)
 
 
 func _unhandled_input(event: InputEvent) -> void:

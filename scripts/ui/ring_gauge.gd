@@ -8,10 +8,13 @@ var fill: Color = Tokens.LOOT_GOLD
 var caption: String = ""
 ## Shown on a key badge under the ring.
 var key_label: String = ""
+## Drawn in the middle when there is no caption.
+var picture: Texture2D
 
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 
 func refresh(value: float, text: String, key: String = "") -> void:
@@ -41,6 +44,9 @@ func _draw() -> void:
 	draw_circle(centre, inner, Tokens.INK, true, -1.0, true)
 	draw_circle(centre, inner - 4.0, fill if fraction >= 1.0 else Tokens.GREY_BLOCK, true, -1.0, true)
 	var font: Font = Style.heavy_font()
+	if caption.is_empty() and picture != null:
+		var side: float = inner * 1.6
+		draw_texture_rect(picture, Rect2(centre - Vector2.ONE * side * 0.5, Vector2.ONE * side), false)
 	if not caption.is_empty():
 		var points: int = int(inner * 0.5)
 		while points > 16 and font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x \

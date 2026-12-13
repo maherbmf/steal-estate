@@ -38,7 +38,8 @@ func _draw() -> void:
 	var font: Font = Style.heavy_font()
 	var own: Dictionary = _rows[0]
 	var done: Array = own["done"]
-	draw_string(font, Vector2(22, 44), tr("HUD_STREETS"), HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Tokens.INK)
+	draw_texture_rect(Art.icon("street3", own["color"]), Rect2(22, 6, 50, 50), false)
+	draw_texture_rect(Art.icon("trophy"), Rect2(78, 8, 44, 44), false)
 	draw_string(font, Vector2(0, 44), "%d / %d" % [done.size(), _goal], HORIZONTAL_ALIGNMENT_RIGHT,
 			WIDE - 22, 36, Tokens.INK)
 	var slot: float = (WIDE - 44 - (_goal - 1) * 14.0) / _goal
@@ -53,8 +54,9 @@ func _draw() -> void:
 			draw_style_box(Style.box(Color(Tokens.INK, 0.12), 0.0, 14, 0.0, 4), area)
 	draw_texture_rect(Art.player_symbol(own["symbol"], own["color"]), Rect2(22, 148, 34, 34), false)
 	draw_string(font, Vector2(66, 176), own["name"], HORIZONTAL_ALIGNMENT_LEFT, 220, 31, Tokens.INK)
-	draw_string(Style.body_font(), Vector2(0, 176), tr("HUD_DEEDS") % own["deeds"],
-			HORIZONTAL_ALIGNMENT_RIGHT, WIDE - 22, 31, Tokens.INK)
+	draw_texture_rect(Art.icon("deed"), Rect2(WIDE - 96, 144, 42, 42), false)
+	draw_string(font, Vector2(0, 176), str(own["deeds"]), HORIZONTAL_ALIGNMENT_RIGHT, WIDE - 22, 33,
+			Tokens.INK)
 	var y: float = OWN_HIGH
 	if _rows.size() > 1:
 		draw_line(Vector2(20, y), Vector2(WIDE - 20, y), Color(Tokens.INK, 0.35), 4.0)
@@ -64,14 +66,15 @@ func _draw() -> void:
 		draw_texture_rect(Art.player_symbol(row["symbol"], row["color"]), Rect2(22, y + 9, 32, 32), false)
 		draw_string(font, Vector2(64, y + 36), row["name"], HORIZONTAL_ALIGNMENT_LEFT, 180, 29, Tokens.INK)
 		for place: int in _goal:
-			var area: Rect2 = Rect2(252 + place * 38.0, y + 10, 30, 30)
+			var area: Rect2 = Rect2(244 + place * 36.0, y + 10, 30, 30)
 			var held: bool = place < row["done"].size()
 			draw_style_box(Style.box(Color(row["done"][place]["color"] as String) if held
 					else Color(Tokens.INK, 0.12), 0.0, 8, 0.0, 3), area)
 			if held:
 				draw_texture_rect(Art.icon("street_" + str(row["done"][place]["icon"]), Tokens.PAPER),
 						area.grow(-3), false)
-		draw_string(font, Vector2(0, y + 36), str(row["deeds"]), HORIZONTAL_ALIGNMENT_RIGHT, WIDE - 22, 29,
+		draw_texture_rect(Art.icon("deed"), Rect2(WIDE - 76, y + 9, 32, 32), false)
+		draw_string(font, Vector2(0, y + 36), str(row["deeds"]), HORIZONTAL_ALIGNMENT_RIGHT, WIDE - 22, 31,
 				Tokens.INK)
 		y += ROW_HIGH
 

@@ -3,6 +3,7 @@
 extends CanvasLayer
 
 const Style := preload("res://scripts/art/ui_theme.gd")
+const Picto := preload("res://scripts/ui/picto.gd")
 
 @export var input: LocalInput
 @export var camera: CameraRig
@@ -25,6 +26,11 @@ func _ready() -> void:
 	Style.juice(quit_button)
 	Style.paint_button(quit_button, Tokens.ALARM_RED)
 	title.text = tr("MENU_PAUSED")
+	title.visible = false
+	var heading: HBoxContainer = Picto.strip(title.get_parent(), ["pause"], 110.0)
+	heading.get_parent().move_child(heading, 0)
+	Picto.on_button(resume_button, "play")
+	Picto.on_button(quit_button, "power")
 	resume_button.text = tr("MENU_RESUME")
 	quit_button.text = tr("MENU_QUIT")
 	resume_button.pressed.connect(_set_open.bind(false))

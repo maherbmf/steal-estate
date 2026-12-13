@@ -3,17 +3,19 @@ extends Control
 
 const Face := preload("res://scripts/ui/card_face.gd")
 const Style := preload("res://scripts/art/ui_theme.gd")
+const Art := preload("res://scripts/art/card_icons.gd")
+const Picto := preload("res://scripts/ui/picto.gd")
 const GAP: float = 12.0
 const RAISE: float = 34.0
 const STIFFNESS: float = 320.0
 const DAMPING: float = 24.0
-const BUBBLE_POINTS: int = 31
+const BUBBLE_SIDE: float = 52.0
 
 var _faces: Dictionary = {}
 var _order: Array[int] = []
 var _selected: int = 0
 var _key: String = ""
-var _note: String = ""
+var _bubble: PanelContainer
 
 
 func _init() -> void:
@@ -22,13 +24,13 @@ func _init() -> void:
 
 ## Call every frame; it only rebuilds when something changed.
 func show_hand(cards: Array, selected: int, layout: CityLayout, numbered: bool) -> void:
-	var key: String = "%d%s%s%s" % [selected, numbered, size, str(cards)]
+	var key: String = "%d%s%s%s%s" % [selected, numbered, size, str(cards), Picto.pad]
 	if key == _key:
 		return
 	_key = key
 	_selected = selected
 	_order.clear()
-	_note = ""
+	var note: Array = []
 	for index: int in cards.size():
 		var card: Dictionary = cards[index]
 		var uid: int = card["uid"]
@@ -55,14 +57,16 @@ func show_hand(cards: Array, selected: int, layout: CityLayout, numbered: bool) 
 			face.street_color = Color(street["color"] as String)
 			face.street_icon = street["icon"]
 		if face.chosen:
-			_note = tr(data["desc_key"])
+			note = Picto.card_tokens(card["id"])
+			if not face.street_name.is_empty():
+				note = [Art.badge("street_" + face.street_icon, face.street_color)] + note
 			move_child(face, -1)
 		face.queue_redraw()
 	for uid: int in _faces.keys():
 		if not _order.has(uid):
 			_fly_away(_faces[uid])
 			_faces.erase(uid)
-	queue_redraw()
+	_show_bubble(note)
 
 
 func _process(delta: float) -> void:
@@ -81,22 +85,27 @@ func _process(delta: float) -> void:
 		face.rotation = lerpf(face.rotation, lean, 1.0 - exp(-12.0 * step))
 
 
-func _draw() -> void:
-	if _note.is_empty() or _selected >= _order.size():
+## How the selected card is used, in pictures, just above it.
+func _show_bubble(tokens: Array) -> void:
+	if is_instance_valid(_bubble):
+		remove_child(_bubble)
+		_bubble.queue_free()
+	_bubble = null
+	if tokens.is_empty():
 		return
-	var font: Font = Style.body_font()
-	var wide: float = font.get_string_size(_note, HORIZONTAL_ALIGNMENT_LEFT, -1, BUBBLE_POINTS).x + 48.0
+	_bubble = PanelContainer.new()
+	var box: StyleBoxFlat = Style.box(Tokens.PAPER, 6.0, 20, 6.0, 5)
+	box.content_margin_left = 20.0
+	box.content_margin_right = 20.0
+	_bubble.add_theme_stylebox_override(&"panel", box)
+	_bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_bubble)
+	Picto.strip(_bubble, tokens, BUBBLE_SIDE)
+	var wide: Vector2 = _bubble.get_combined_minimum_size()
 	var card: Vector2 = _target(_selected, _order.size())
-	var middle: float = card.x + Face.AREA.x * 0.5
-	var left: float = clampf(middle - wide * 0.5, 0.0, maxf(size.x - wide, 0.0))
-	var bubble: Rect2 = Rect2(left, card.y - 78.0, wide, 52.0)
-	draw_style_box(Style.box(Tokens.PAPER, 0.0, 16, 6.0, 5), bubble)
-	draw_colored_polygon(PackedVector2Array([Vector2(middle - 14, bubble.end.y - 6),
-			Vector2(middle + 14, bubble.end.y - 6), Vector2(middle, bubble.end.y + 13)]), Tokens.PAPER)
-	draw_polyline(PackedVector2Array([Vector2(middle - 15, bubble.end.y - 3),
-			Vector2(middle, bubble.end.y + 14), Vector2(middle + 15, bubble.end.y - 3)]), Tokens.INK, 5.0, true)
-	draw_string(font, Vector2(left, bubble.position.y + 37.0), _note, HORIZONTAL_ALIGNMENT_CENTER,
-			wide, BUBBLE_POINTS, Tokens.INK)
+	var left: float = clampf(card.x + (Face.AREA.x - wide.x) * 0.5, 0.0, maxf(size.x - wide.x, 0.0))
+	_bubble.position = Vector2(left, card.y - wide.y - 16.0)
+	Style.pop(_bubble, 0.85)
 
 
 func _target(index: int, count: int) -> Vector2:

@@ -44,14 +44,8 @@ func _draw() -> void:
 	else:
 		var band: Rect2 = Rect2(6, AREA.y - 48, AREA.x - 12, 40)
 		draw_style_box(Style.box(street_color, 0.0, 10, 0.0, 3), band)
-		var points: int = 27
-		while points > 18 and font.get_string_size(street_name, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x > AREA.x - 28:
-			points -= 1
-		var at: Vector2 = Vector2(6, AREA.y - 19)
-		draw_string_outline(font, at, street_name, HORIZONTAL_ALIGNMENT_CENTER, AREA.x - 12, points, 7, Tokens.INK)
-		draw_string(font, at, street_name, HORIZONTAL_ALIGNMENT_CENTER, AREA.x - 12, points, Tokens.PAPER)
-		draw_texture_rect(Art.icon("street_" + street_icon, street_color),
-				Rect2(14, HEADER + 6, 36, 36), false)
+		draw_texture_rect(Art.badge("street_" + street_icon, street_color),
+				Rect2(AREA.x * 0.5 - 25, AREA.y - 53, 50, 50), false)
 		_value(Vector2(AREA.x - 34.0, HEADER + 18.0))
 	if not key_label.is_empty():
 		var badge: Vector2 = Vector2(6, 4)

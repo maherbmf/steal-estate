@@ -247,20 +247,33 @@ func _update_labels() -> void:
 		var street: String = layout.buildings[id]["street"]
 		var value: float = Rules.f(StringName("tiers.%s.deed_k" % layout.streets[street]["tier"]))
 		var text: String = "%dK" % int(value)
-		if board.get("deeds", {}).has(id):
-			text = tr("LABEL_IN_TRANSIT")
+		var stolen: bool = board.get("deeds", {}).has(id)
+		if stolen:
+			text = ""
 		elif owner != 0:
-			text = player_label(owner) + (" " + tr("LABEL_ALARM") if alarms.has(id) else "")
+			text = player_label(owner)
 			if board["streets"][street]["owner"] == owner:
 				text += " ★"
 		label.text = text
 		label.modulate = color_of(owner) if owner != 0 else Tokens.PAPER
+		_mark(label, "warn" if stolen else ("bell" if owner != 0 and alarms.has(id) else ""))
 		var flag: Node3D = _labels["flags"][id]
 		flag.visible = owner != 0 and not board.get("deeds", {}).has(id)
 		if flag.visible:
 			(flag.get_meta("cloth") as StandardMaterial3D).albedo_color = color_of(owner)
 	var left: int = ceili(maxf(session.state["match"]["ends"] - session.time, 0.0))
 	(_labels["clock"] as Label3D).text = "%d:%02d" % [left / 60, left % 60]
+
+
+## The picture above a building's sign: stolen Deed, or your alarm.
+func _mark(label: Label3D, id: String) -> void:
+	if label.get_meta("mark", "") == id:
+		return
+	label.set_meta("mark", id)
+	for child: Node in label.get_children():
+		child.queue_free()
+	if not id.is_empty():
+		CityBuilder.icon(label, Vector3(0, 1.4, 0), id, 1.3)
 
 
 func _build_city() -> void:

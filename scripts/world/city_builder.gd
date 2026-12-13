@@ -3,6 +3,7 @@
 class_name CityBuilder
 extends RefCounted
 
+const Art := preload("res://scripts/art/card_icons.gd")
 const WALL_H: float = 6.0
 const COBBLE_COLOR: Color = Color(0.56, 0.50, 0.47)
 const PAVE_COLOR: Color = Color(0.78, 0.70, 0.56)
@@ -221,9 +222,10 @@ static func _vault(parent: Node3D, layout: CityLayout, at: Vector3, owner: Dicti
 		kit.sphere(MeshKit.METAL, base + Vector3(0, 3.5, 0), Vector3.ONE * 0.15, Color(0.98, 0.78, 0.25))
 		kit.box(MeshKit.SMOOTH, base + Vector3(-corner.x * 0.5, 2.95, 0), Vector3(0.95, 0.65, 0.05), color)
 	# Small, and hidden up close, so it never fills the screen when you stand in your own vault.
-	var sign: Label3D = _text(parent, at + Vector3(0, 4.4, 0),
-			"%s %s" % [TranslationServer.translate("HUD_VAULT"), owner.get("label", "")], 0.7)
+	var sign: Label3D = _text(parent, at + Vector3(0, 4.0, 0), owner.get("label", ""), 0.7)
 	sign.visibility_range_begin = 18.0
+	var picture: Sprite3D = icon(parent, at + Vector3(0, 5.3, 0), "vault", 1.6)
+	picture.visibility_range_begin = 18.0
 
 
 static func _tower(parent: Node3D, layout: CityLayout, kit: MeshKit) -> Label3D:
@@ -389,6 +391,17 @@ static func _water(parent: Node3D, layout: CityLayout) -> void:
 		water.position = turn * Vector3(-span * 0.5, 0, inner + span * 0.5)
 		water.position.y = layout.n("water_surface_y")
 		parent.add_child(water)
+
+
+## A floating picture that always faces the camera.
+static func icon(parent: Node3D, at: Vector3, id: String, metres: float) -> Sprite3D:
+	var sprite: Sprite3D = Sprite3D.new()
+	sprite.texture = Art.icon(id)
+	sprite.pixel_size = metres / maxf(sprite.texture.get_width(), 1.0)
+	sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sprite.position = at
+	parent.add_child(sprite)
+	return sprite
 
 
 static func _text(parent: Node3D, at: Vector3, text: String, scale: float) -> Label3D:

@@ -7,33 +7,36 @@ const Style := preload("res://scripts/art/ui_theme.gd")
 const HandView := preload("res://scripts/ui/hand_view.gd")
 const RingGauge := preload("res://scripts/ui/ring_gauge.gd")
 const StreetTracker := preload("res://scripts/ui/street_tracker.gd")
+const Art := preload("res://scripts/art/card_icons.gd")
+const Picto := preload("res://scripts/ui/picto.gd")
 const ALERT_S: float = 4.0
-const PAD_NAMES: Dictionary = {JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X",
-		JOY_BUTTON_Y: "Y", JOY_BUTTON_LEFT_SHOULDER: "LB", JOY_BUTTON_RIGHT_SHOULDER: "RB"}
+const BANNER_SIDE: float = 54.0
+## Picture in the hold ring, by the kind of action under way.
+const ACTION_ICONS: Dictionary = {"claim": "flag", "install": "alarm", "crack_start": "crowbar",
+		"swap": "swap_meet", "crate": "crate"}
 
 var view: MatchView
 var session: ClientSession
 
 var _streets: StreetTracker
 var _carried: Label
-var _carried_tag: Label
+var _carried_tag: TextureRect
 var _vault: Label
 var _status: HBoxContainer
 var _status_key: String = ""
 var _clock_box: PanelContainer
 var _clock: Label
-var _phase: Label
+var _phase: HBoxContainer
+var _phase_key: String = ""
 var _alerts: VBoxContainer
 var _hand: HandView
 var _tackle: RingGauge
 var _prompt_box: PanelContainer
-var _prompt_key: Label
-var _prompt: Label
+var _prompt_shown: String = ""
 var _progress: RingGauge
 var _map: MiniMap
 var _dial: DialView
 var _cash: Dictionary = {}
-var _pad: bool = false
 
 
 func _ready() -> void:
@@ -59,8 +62,9 @@ func _ready() -> void:
 	_clock = UiKit.label(time_column, "", 60, Tokens.LOOT_GOLD)
 	_clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_clock.custom_minimum_size.x = 220
-	_phase = UiKit.label(time_column, "", UiKit.SMALL, Tokens.PAPER)
-	_phase.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_phase = HBoxContainer.new()
+	_phase.alignment = BoxContainer.ALIGNMENT_CENTER
+	time_column.add_child(_phase)
 	_alerts = VBoxContainer.new()
 	_alerts.add_theme_constant_override(&"separation", 12)
 	top.add_child(_alerts)
@@ -76,20 +80,12 @@ func _ready() -> void:
 	_progress = RingGauge.new()
 	_progress.fill = Tokens.CASH_MINT
 	_place(root, _progress, Control.PRESET_CENTER, Rect2(-52, 30, 104, 104))
-	var middle: VBoxContainer = _box(root, Control.PRESET_CENTER, Vector2(-400, 96), 800)
+	var middle: VBoxContainer = _box(root, Control.PRESET_CENTER, Vector2(-400, 84), 800)
 	_prompt_box = _pill(middle, Tokens.PAPER, 6.0, 20)
-	var line: HBoxContainer = HBoxContainer.new()
-	line.add_theme_constant_override(&"separation", 14)
-	_prompt_box.add_child(line)
-	var cap: PanelContainer = _pill(line, Tokens.INK, 0.0, 10)
-	_prompt_key = UiKit.label(cap, "", UiKit.SMALL, Tokens.PAPER)
-	_prompt_key.custom_minimum_size.x = 30
-	_prompt_key.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_prompt = UiKit.label(line, "", UiKit.TEXT, Tokens.INK)
 	_prompt_box.visible = false
 	_dial = DialView.new()
 	_dial.view = view
-	_place(root, _dial, Control.PRESET_CENTER, Rect2(-160, -250, 320, 320))
+	_place(root, _dial, Control.PRESET_CENTER, Rect2(-160, -262, 320, 320))
 	session.game_event.connect(_on_event)
 
 
@@ -97,6 +93,10 @@ func alert(text: String, color: Color = Tokens.LOOT_GOLD) -> void:
 	var holder: PanelContainer = _pill(_alerts, color, 7.0, 18)
 	var line: Label = UiKit.label(holder, text, UiKit.TEXT, Style.text_on(color))
 	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_announce(holder)
+
+
+func _announce(holder: PanelContainer) -> void:
 	Style.pop(holder, 0.55)
 	while _alerts.get_child_count() > 4:
 		var oldest: Node = _alerts.get_child(0)
@@ -108,11 +108,7 @@ func alert(text: String, color: Color = Tokens.LOOT_GOLD) -> void:
 
 ## Remembers whether the last thing touched was a gamepad, so prompts show the right glyph.
 func _input(event: InputEvent) -> void:
-	if event is InputEventJoypadButton or (event is InputEventJoypadMotion
-			and absf((event as InputEventJoypadMotion).axis_value) > 0.5):
-		_pad = true
-	elif event is InputEventKey or event is InputEventMouseButton:
-		_pad = false
+	Picto.watch(event)
 
 
 func _process(_delta: float) -> void:
@@ -121,41 +117,53 @@ func _process(_delta: float) -> void:
 		return
 	_show_cash(_carried, "carried", me["carried"])
 	_show_cash(_vault, "vault", me["vault"])
-	_carried_tag.text = tr("HUD_UNSAFE") if me["carried"] > 0.0 else tr("HUD_EMPTY")
+	_carried_tag.modulate.a = 1.0 if me["carried"] > 0.0 else 0.0
 	_streets.refresh(_street_rows(), Rules.i(&"win.streets_to_win"))
 	_show_status(me)
 	_show_clock()
 	var wait: float = me["ready"] - session.time
 	var cooldown: float = maxf(Rules.f(&"tackle.cooldown_s"), 0.001)
+	_tackle.picture = Art.icon("tackle")
 	_tackle.refresh(1.0 - wait / cooldown if wait > 0.0 else 1.0,
-			"%.1f" % wait if wait > 0.0 else tr("HUD_TACKLE"), _glyph(&"tackle"))
+			"%.1f" % wait if wait > 0.0 else "", Picto.glyph(&"tackle"))
 	var action: Dictionary = me["action"]
 	_progress.visible = not action.is_empty()
 	if not action.is_empty():
+		_progress.picture = Art.icon(ACTION_ICONS.get(action.get("kind", ""), "hourglass"))
 		_progress.refresh(inverse_lerp(action["start"], action["end"], session.time), "")
 	var context: Dictionary = view.actions.context() if action.is_empty() else {}
 	var cracking: bool = not session.mine.get("safe", {}).is_empty()
-	var prompt: String = tr("HINT_CRACK") if cracking else str(context.get("prompt", ""))
-	_prompt_box.visible = not prompt.is_empty()
-	_prompt.text = prompt
-	_prompt_key.text = _glyph(&"interact")
-	(_prompt_key.get_parent() as Control).visible = not cracking
+	_show_prompt(cracking, str(context.get("prompt", "")))
 	# Only the two newest banners while a safe is open, so they never slide under the dial.
 	for index: int in _alerts.get_child_count():
 		(_alerts.get_child(index) as Control).visible = not cracking \
 				or index >= _alerts.get_child_count() - 2
-	_hand.show_hand(view.actions.hand(), view.actions.selected, view.layout, not _pad)
+	_hand.show_hand(view.actions.hand(), view.actions.selected, view.layout, not Picto.pad)
 	_map.queue_redraw()
 
 
-## The button that does an action, on whatever was used last.
-func _glyph(action: StringName) -> String:
-	for event: InputEvent in InputMap.action_get_events(action):
-		if _pad and event is InputEventJoypadButton:
-			return PAD_NAMES.get((event as InputEventJoypadButton).button_index, "?")
-		if not _pad and event is InputEventKey:
-			return OS.get_keycode_string((event as InputEventKey).physical_keycode)
-	return ""
+## The key to press and a picture of what it will do.
+func _show_prompt(cracking: bool, prompt: String) -> void:
+	var key: String = "%s%s%s" % [cracking, prompt, Picto.pad]
+	if key == _prompt_shown:
+		return
+	_prompt_shown = key
+	UiKit.clear(_prompt_box)
+	_prompt_box.visible = cracking or not prompt.is_empty()
+	if not _prompt_box.visible:
+		return
+	var tokens: Array = ["@interact", "=" + prompt]
+	if cracking:
+		# Press when the needle is in the green; the other key walks away.
+		tokens = ["@interact", "dial", "=  ", "@discard", "leave"]
+	else:
+		for id: String in Picto.PROMPTS:
+			if tr(id) == prompt:
+				var entry: Array = Picto.PROMPTS[id]
+				tokens = [("&" if entry[0] else "@") + "interact"] + (entry[1] as Array)
+				break
+	Picto.strip(_prompt_box, tokens, 60.0)
+	Style.pop(_prompt_box, 0.8)
 
 
 func _build_cash(parent: Node) -> void:
@@ -167,22 +175,19 @@ func _build_cash(parent: Node) -> void:
 	sides.add_theme_constant_override(&"separation", 14)
 	holder.add_child(sides)
 	var amounts: Array[Label] = []
-	var tags: Array[Label] = []
-	for part: Array in [["HUD_CARRYING", Tokens.ALARM_RED], ["HUD_VAULT", Tokens.CASH_MINT.darkened(0.35)]]:
+	var tags: Array[TextureRect] = []
+	for part: Array in [["bag", Tokens.ALARM_RED, "warn"], ["vault", Tokens.CASH_MINT.darkened(0.35), "lock"]]:
 		var column: VBoxContainer = VBoxContainer.new()
 		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		column.add_theme_constant_override(&"separation", -4)
 		sides.add_child(column)
 		var head: PanelContainer = _pill(column, part[1], 0.0, 10)
 		head.size_flags_horizontal = Control.SIZE_FILL
-		var caption: Label = UiKit.label(head, tr(part[0]), 28, Tokens.PAPER)
-		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		Art.rect(head, Art.icon(part[0]), 52.0)
 		var amount: Label = UiKit.label(column, "", 58, Tokens.INK)
 		amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		amounts.append(amount)
-		var tag: Label = UiKit.label(column, tr("HUD_SAFE"), 28, Tokens.INK)
-		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		tags.append(tag)
+		tags.append(Art.rect(column, Art.icon(part[2]), 48.0))
 	_carried = amounts[0]
 	_vault = amounts[1]
 	_carried_tag = tags[0]
@@ -204,19 +209,19 @@ func _show_cash(label: Label, key: String, amount: float) -> void:
 func _show_status(me: Dictionary) -> void:
 	var notes: Array = []
 	if not str(me["deed"]).is_empty():
-		notes.append(["HUD_STATUS_DEED", Tokens.ALARM_RED])
+		notes.append([["deed", ">", "vault"], Tokens.ALARM_RED])
 	if session.time < me["debt"]:
-		notes.append(["HUD_STATUS_DEBT", Tokens.ALARM_RED])
+		notes.append([["debt", "!shield"], Tokens.ALARM_RED])
 	if me["hike"]:
-		notes.append(["HUD_STATUS_HIKE", Tokens.LOOT_GOLD])
+		notes.append([["coin", "=x2"], Tokens.LOOT_GOLD])
 	var key: String = str(notes)
 	if key == _status_key:
 		return
 	_status_key = key
 	UiKit.clear(_status)
 	for note: Array in notes:
-		var chip: PanelContainer = _pill(_status, note[1], 5.0, 16)
-		UiKit.label(chip, tr(note[0]), UiKit.SMALL, Style.text_on(note[1]))
+		var chip: PanelContainer = _pill(_status, note[1], 5.0, 18)
+		Picto.strip(chip, note[0], BANNER_SIDE, note[1] == Tokens.ALARM_RED)
 		Style.pop(chip, 0.6)
 
 
@@ -226,8 +231,13 @@ func _show_clock() -> void:
 	var names: Array[String] = ["", "PHASE_WARMUP", "", "PHASE_RUSH", "PHASE_SUDDEN", ""]
 	_clock.text = "%d:%02d" % [left / 60, left % 60]
 	var phase: String = names[game["phase"]]
-	_phase.visible = not phase.is_empty()
-	_phase.text = tr(phase) if not phase.is_empty() else ""
+	if phase != _phase_key:
+		_phase_key = phase
+		UiKit.clear(_phase)
+		var marks: Dictionary = {"PHASE_WARMUP": ["hourglass"], "PHASE_RUSH": ["bolt", "coin", "=x2"],
+				"PHASE_SUDDEN": ["coin", ">", "vault", "trophy"]}
+		if marks.has(phase):
+			Picto.strip(_phase, marks[phase], BANNER_SIDE, true)
 	var urgent: bool = phase == "PHASE_RUSH" or phase == "PHASE_SUDDEN"
 	var box: StyleBoxFlat = _clock_box.get_theme_stylebox(&"panel") as StyleBoxFlat
 	box.bg_color = Tokens.ALARM_RED if urgent else Tokens.INK
@@ -278,35 +288,65 @@ func _street_rows() -> Array:
 
 func _on_event(type: String, data: Dictionary) -> void:
 	var who: int = data.get("player", 0)
-	var name: String = view.player_label(who) if who != 0 and not session.me().is_empty() else ""
+	var face: Variant = "person"
+	if who != 0 and not session.me().is_empty():
+		face = Art.badge("symbol_%d" % maxi(Tokens.PLAYER_SYMBOLS.find(view.player_label(who).left(1)), 0),
+				view.color_of(who))
+	var red: Color = Tokens.ALARM_RED
+	var gold: Color = Tokens.LOOT_GOLD
 	match type:
 		"toast":
-			alert(tr(data["text"]), Tokens.PAPER)
+			_toast(tr(data["text"]))
 		"street_complete":
-			alert(tr("ALERT_STREET") % [name, tr(view.layout.streets[data["street"]]["name_key"])])
+			_banner([face, "flag", _street_mark(data["street"])], gold)
 		"owner_alert":
-			alert(tr("ALERT_ROBBERY") % view.building_label(data["building"]), Tokens.ALARM_RED)
+			_banner(["warn", "crowbar"] + _building_marks(data["building"]), red)
 		"alarm_trip":
-			alert(tr("ALERT_ALARM") % name, Tokens.ALARM_RED)
+			_banner(["alarm", face, "eye"], red)
 		"big_job":
-			alert(tr("ALERT_BIG_JOB") % [name, tr(view.layout.streets[data["street"]]["name_key"])],
-					Tokens.ALARM_RED)
+			_banner([face, "big_job", _street_mark(data["street"])], red)
 		"deed_banked":
-			alert(tr("ALERT_STOLEN") % [name, view.building_label(data["building"])], Tokens.ALARM_RED)
+			_banner([face, "deed", ">", "vault"] + _building_marks(data["building"]), red)
 		"drop_incoming":
 			if Rules.b(&"comeback.announce_drops"):
-				alert(tr("ALERT_DROP"))
+				_banner(["crate", ">", "tower"], gold)
 		"rush_start":
-			alert(tr("ALERT_RUSH"), Tokens.ALARM_RED)
+			_banner(["bolt", "coin", "=x2"], red)
 		"sudden_death":
-			alert(tr("ALERT_SUDDEN"), Tokens.ALARM_RED)
+			_banner(["coin", ">", "vault", ">", "trophy"], red)
 		"debt":
 			if who == session.my_id():
-				alert(tr("ALERT_DEBT"), Tokens.ALARM_RED)
+				_banner(["debt", ">", "!shield", "deed"], red)
 		"player_dropped":
-			alert(tr("ALERT_DROPPED") % data["name"])
+			_banner(["unplug", "=" + str(data["name"])], gold)
 		"player_back":
-			alert(tr("ALERT_BACK") % data["name"])
+			_banner(["friends", "tick", "=" + str(data["name"])], gold)
+
+
+## A pop-up made of pictures.
+func _banner(tokens: Array, color: Color) -> void:
+	var holder: PanelContainer = _pill(_alerts, color, 7.0, 22)
+	Picto.strip(holder, tokens, BANNER_SIDE, Style.text_on(color) == Tokens.PAPER)
+	_announce(holder)
+
+
+## Why something did not work: pictures where they are clear, words otherwise.
+func _toast(text: String) -> void:
+	for id: String in Picto.TOASTS:
+		if tr(id) == text:
+			_banner(Picto.TOASTS[id], Tokens.PAPER)
+			return
+	alert(text, Tokens.PAPER)
+
+
+func _street_mark(street: String) -> Texture2D:
+	var info: Dictionary = view.layout.streets[street]
+	return Art.badge("street_" + str(info["icon"]), Color(info["color"] as String))
+
+
+func _building_marks(building: String) -> Array:
+	var info: Dictionary = view.layout.buildings[building]
+	return [_street_mark(info["street"]), "=%d" % (int(info["index"]) + 1)]
 
 
 ## A rounded tag that is only as wide as what is in it.
