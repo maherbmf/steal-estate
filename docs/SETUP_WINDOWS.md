@@ -35,7 +35,7 @@ Later, to get new work: press **Fetch origin**, then **Pull origin**.
 1. Start Godot. In the project list press **Import**.
 2. Choose `C:\Games\steal-estate\project.godot`, then **Import & Edit**.
 3. Wait for the first import to finish.
-4. Press **F5** (or the play triangle, top right). Click inside the game window to take control of the mouse.
+4. Press **F5** (or the play triangle, top right). In the game's menu click **Movement test floor**, then click inside the window to take control of the mouse.
 5. Stop with **F8**, or Esc then Quit.
 
 ## Where errors show up

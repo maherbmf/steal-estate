@@ -209,3 +209,11 @@ static func _tick_job(sim: MatchSim, player: SimPlayer) -> void:
 	var waiting: float = sim.big_job["resume_until"]
 	if waiting > 0.0 and sim.now > waiting:
 		sim.big_job = {}
+		return
+	# End the job once nothing on the street is left to rob, or it would block all later ones.
+	for id: String in sim.buildings:
+		var owner: int = sim.buildings[id]["owner"]
+		if sim.layout.buildings[id]["street"] == sim.big_job["street"] and not sim.big_job["done"].has(id) \
+				and owner != 0 and owner != player.id:
+			return
+	sim.big_job = {}

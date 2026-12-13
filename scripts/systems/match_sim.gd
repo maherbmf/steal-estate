@@ -131,6 +131,9 @@ func request(peer: int, kind: String, args: Dictionary) -> String:
 		"use":
 			return CardActions.use(self, player, args)
 		"cancel":
+			player.action = {} # releasing E never shuts a safe that is already open
+			return ""
+		"leave":
 			CardActions.cancel(self, player)
 			return ""
 		"cash":

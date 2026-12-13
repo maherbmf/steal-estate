@@ -12,6 +12,24 @@ var pitch: float = -0.25
 var look_enabled: bool = true
 
 
+## Builds the rig in code (the test level has it in the scene instead).
+static func create(follow: Player) -> CameraRig:
+	var rig: CameraRig = CameraRig.new()
+	rig.target = follow
+	rig.shoulder = Node3D.new()
+	rig.add_child(rig.shoulder)
+	rig.arm = SpringArm3D.new()
+	var sphere: SphereShape3D = SphereShape3D.new()
+	sphere.radius = 0.2
+	rig.arm.shape = sphere
+	rig.arm.margin = 0.05
+	rig.shoulder.add_child(rig.arm)
+	rig.camera = Camera3D.new()
+	rig.camera.current = true
+	rig.arm.add_child(rig.camera)
+	return rig
+
+
 func _ready() -> void:
 	top_level = true
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF

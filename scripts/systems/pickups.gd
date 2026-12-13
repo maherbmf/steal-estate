@@ -4,11 +4,11 @@ class_name Pickups
 extends RefCounted
 
 
-static func spill(sim: MatchSim, at: Vector3, amount: float, from: int = 0) -> void:
+static func spill(sim: MatchSim, at: Vector3, amount: float, from: int = 0, away_m: float = 0.8) -> void:
 	var floating: bool = sim.layout.in_water(at)
 	var life: float = Rules.f(&"canal.cash_float_s") if floating else Rules.f(&"items.cash_life_s")
 	var angle: float = sim.rng.randf() * TAU
-	var spot: Vector3 = Vector3(at.x, 0, at.z) + Vector3(cos(angle), 0, sin(angle)) * 0.8
+	var spot: Vector3 = Vector3(at.x, 0, at.z) + Vector3(cos(angle), 0, sin(angle)) * away_m
 	if sim.layout.in_water(spot) != floating:
 		spot = Vector3(at.x, 0, at.z)
 	sim.cash[sim.new_id()] = {"pos": spot, "amount": amount, "expires": sim.now + life,

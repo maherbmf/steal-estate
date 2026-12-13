@@ -11,8 +11,7 @@ extends CanvasLayer
 func _ready() -> void:
 	hint_label.text = tr("HUD_HINT")
 	for part: Array in [[&"background", Tokens.INK], [&"fill", Tokens.CASH_MINT]]:
-		var style: StyleBoxFlat = StyleBoxFlat.new()
-		style.bg_color = part[1]
+		var style: StyleBoxFlat = UiKit.Style.box(part[1], 0.0, 12, 0.0, 4)
 		stamina_bar.add_theme_stylebox_override(part[0], style)
 
 

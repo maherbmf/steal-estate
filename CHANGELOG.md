@@ -4,3 +4,8 @@
 - P0.2: project skeleton, autoload stubs, input map, data files, test runner.
 - P0.3: movement, camera, climbing, test floor, pause menu, Windows export.
 - P0.4: F1 tuning panel with Save, Reset and Copy values.
+- M2-M3: LAN and Steam hosting, message replication, lag simulator (F3), network numbers (F4), tackle with lag compensation, reconnect, soak tool, network tests.
+- M4-M6: the city, four characters and perks, all 16 cards, heists, drops, Big Job, win conditions, Vault Rush, results, HUD, sounds, match logs, balance simulator.
+- Look B: detailed city with water and evening light, animated characters, effects, card art, menus.
+- Fix: Tax Day cash could be picked straight back up by its victim.
+- How to play screen (main menu and pause menu). Fix: The Big Job no longer stays running when nothing is left to rob.

@@ -4,7 +4,7 @@ class_name Player
 extends CharacterBody3D
 
 enum State { IDLE, RUN, SPRINT, JUMP, MANTLE, LUNGE, RECOVERY, KNOCKED_DOWN, ROOTED,
-		INTERACTING, CRACKING, SWIMMING }
+		INTERACTING, CRACKING, SWIMMING, RIDING }
 
 signal jumped
 signal landed(fall_speed: float)
@@ -14,6 +14,8 @@ signal landed(fall_speed: float)
 var input: PlayerInput = PlayerInput.new()
 var state: State = State.IDLE
 var stamina: Stamina
+## Limits set by the match (knockdown, traps, lunge, ride, water). Unused on the test floor.
+var limits: PlayerLimits = PlayerLimits.new()
 
 var _ground_y: float = 0.0
 var _coyote_s: float = 0.0
@@ -31,8 +33,12 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if limits.apply_override(self, delta):
+		return
 	if state == State.MANTLE:
 		_tick_mantle(delta)
+		return
+	if limits.swim(self, delta):
 		return
 	var on_floor: bool = is_on_floor()
 	if on_floor:
@@ -43,6 +49,9 @@ func _physics_process(delta: float) -> void:
 	if input.jump_pressed:
 		_jump_buffer_s = Rules.f(&"move.jump_buffer_s")
 		input.jump_pressed = false
+	if limits.rooted:
+		input.move = Vector2.ZERO
+		_jump_buffer_s = 0.0
 	var direction: Vector3 = input.direction()
 	var sprinting: bool = stamina.tick(delta, input.sprint and direction.length() > 0.1,
 			Rules.f(&"move.stamina_s"), Rules.f(&"move.stamina_regen_s"),
@@ -67,8 +76,23 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= half_fall
 	elif not on_floor:
 		landed.emit(fall_speed)
+	limits.keep_out(self)
 	_try_mantle(direction)
 	_update_state(sprinting)
+
+
+## A scripted climb to a standing spot (ledges and canal ladders).
+func climb_to(to: Vector3) -> void:
+	state = State.MANTLE
+	_mantle_from = global_position
+	_mantle_to = to
+	_mantle_t = 0.0
+	velocity = Vector3.ZERO
+
+
+## Sets the floor height that climbing is measured from.
+func set_ground(height: float) -> void:
+	_ground_y = height
 
 
 ## Puts the player somewhere without carrying over speed or interpolation.
@@ -82,6 +106,7 @@ func teleport(to: Vector3) -> void:
 
 func _steer(delta: float, direction: Vector3, sprinting: bool, on_floor: bool) -> void:
 	var top: float = Rules.f(&"move.sprint_mps") if sprinting else Rules.f(&"move.run_mps")
+	top *= limits.speed_scale * (limits.sprint_scale if sprinting else 1.0)
 	var flat: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
 	var moving: bool = direction.length() > 0.01
 	var time_s: float = Rules.f(&"move.accel_s") if moving else Rules.f(&"move.stop_s")
@@ -100,11 +125,7 @@ func _try_mantle(direction: Vector3) -> void:
 			collision.shape as CapsuleShape3D)
 	if target == null:
 		return
-	state = State.MANTLE
-	_mantle_from = global_position
-	_mantle_to = target
-	_mantle_t = 0.0
-	velocity = Vector3.ZERO
+	climb_to(target)
 
 
 ## Climbs up first, then moves forward, so the body never passes through the ledge corner.

@@ -52,7 +52,9 @@ static func tax_day(sim: MatchSim, player: SimPlayer) -> void:
 			continue
 		var paid: float = Economy.charge(sim, rival, Rules.f(&"tax_day.drop_k"))
 		if paid > 0.0:
-			Pickups.spill(sim, rival.pos, paid)
+			# Out of arm's reach, so the card is not undone by standing still (spec 5: anyone may
+			# pick it up, the victim included, but they have to step to it).
+			Pickups.spill(sim, rival.pos, paid, rival.id, Rules.f(&"tax_day.scatter_m"))
 	sim.emit(&"tax_day", {"player": player.id})
 
 

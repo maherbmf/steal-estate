@@ -4,4 +4,12 @@
 - **Cloud setup on Linux is untested:** `tools/setup/cloud_setup.sh` has only been run on Windows so far.
 - **Gamepad is untested:** bindings exist, but no controller has been tried.
 - **Feel is untested:** no human has played the movement yet.
-- **Nothing Steam-related is tested yet** (arrives with task 0.6).
+- **Steam is untested against real Steam (task 0.6):** `scripts/autoload/steam_service.gd` has only been compiled and run headless with a fake Steam object. Two PCs with two friend accounts must check: start-up with Steam open and closed, hosting a friends-only lobby, the overlay invite window, accepting an invite (from the menu and from inside another game or lobby), an actual match over Steam, and the invite working twice in a row.
+- **Steam invite with the game closed cannot be tested on app ID 480:** Steam would start Spacewar, not this game. `+connect_lobby` can only be tried by adding it to the launch by hand until the game has its own app ID.
+- **The overlay may be missing when run from the Godot editor:** then the Invite button does nothing (a line is written to the log). Try the exported build, added to Steam as a non-Steam game if needed.
+- **Balance (rough model, not playtests):** docs/balance/latest.md suggests the Ching character is far too strong and that cashing cards beats building streets. No numbers were changed; decide after real matches.
+- **Network gate not yet passed:** internet play over Steam has never been tried.
+- **The look is unjudged:** built to option B but paler and flatter than the mock. No painted textures, no victory moves, legs have no knees.
+- **Speed is measured on one PC only:** about 227 frames per second in practice at 1080p on a GTX 1080. Unknown on weaker PCs; there is no quality setting yet.
+- **No settings screen:** key remapping, text size, reduced motion and volume are not built.
+- **Some text is slightly under the minimum size** (card names, lobby tiles, safe dial numbers), and hints for cracking and claiming name keyboard keys even on a gamepad.

@@ -64,3 +64,19 @@ func _key(code: Key, pressed: bool) -> void:
 func _ticks(count: int) -> void:
 	for tick: int in count:
 		await tree.physics_frame
+
+
+func test_lag_simulator_keeps_reliable_messages_in_order() -> void:
+	var queue: LagQueue = LagQueue.new()
+	queue.latency_ms = 250.0
+	queue.jitter_ms = 80.0
+	queue.loss = 0.2
+	var got: Array[int] = []
+	for number: int in 400:
+		queue.push(number * 2.0, "out2", true, got.append.bind(number))
+		queue.poll(number * 2.0)
+	queue.poll(1000000.0)
+	equal(got.size(), 400, "a reliable message was lost")
+	var sorted: Array[int] = got.duplicate()
+	sorted.sort()
+	equal(got, sorted, "reliable messages arrived out of order")

@@ -177,3 +177,27 @@ func test_canal_floats_cash_and_deeds_and_swimmers_cannot_act() -> void:
 	check(not sim.deeds.has("mint:0"), "deed returns after 15 s")
 	run(5.0)
 	check(sim.cash.is_empty(), "cash gone after 20 s")
+
+
+func test_tax_day_cash_is_not_picked_straight_back_up() -> void:
+	begin(2)
+	var spot: Vector3 = Vector3(0, 0, 40)
+	place(2, spot)
+	p(2).carried = 5.0
+	p(1).pos = sim.vault_of(p(1))
+	use(1, give(1, "tax_day"))
+	run(3.0)
+	near(p(2).carried, 3.0, 0.01, "the victim got the money back without moving")
+
+
+func test_big_job_ends_when_nothing_is_left_to_rob() -> void:
+	begin(2)
+	var streets: Array = sim.layout.streets.keys()
+	sim.big_job = {"thief": 1, "street": streets[0], "done": [], "resume_until": 0.0}
+	own(2, streets[0])
+	run(0.2)
+	check(not sim.big_job.is_empty(), "a job with safes left was cancelled")
+	for index: int in 3:
+		Ownership.set_owner(sim, "%s:%d" % [streets[0], index], 0)
+	run(0.2)
+	check(sim.big_job.is_empty(), "the job should be over")

@@ -1,0 +1,238 @@
+# Every 2D picture in the game as SVG text written here (spec 10.5): card icons, character
+# portraits, player symbols and street marks. Rasterised on first use and cached. Local only.
+extends RefCounted
+
+## Pixels per SVG unit times this is the raster size; icons are 64 units, portraits 128.
+const ICON_SCALE: float = 3.0
+const PORTRAIT_SCALE: float = 2.0
+
+## The inside of each 64x64 icon. {name} is replaced by a palette colour.
+const ICONS: Dictionary = {
+	"deed": """<path d="M12 30 V55 H52 V30" fill="{paper}"/>
+		<path d="M5 32 L32 8 L59 32 Z" fill="{accent}"/>
+		<path d="M41 13 H49 V23" fill="{accent}"/>
+		<path d="M26 55 V40 H38 V55" fill="{gold}"/>
+		<path d="M16 37 H22 V44 H16 Z M42 37 H48 V44 H42 Z" fill="{sky}" stroke-width="2.5"/>""",
+	"cash_bundle": """<g transform="rotate(-10 32 32)">
+		<path d="M7 30 H55 V52 H7 Z" fill="{mint}"/>
+		<path d="M9 21 H57 V43 H9 Z" fill="{mint}"/>
+		<path d="M7 13 H55 V37 H7 Z" fill="{leaf}"/>
+		<circle cx="31" cy="25" r="8" fill="{paper}"/>
+		<path d="M41 13 H49 V52 H41 Z" fill="{gold}"/></g>""",
+	"penthouse": """<path d="M17 26 H47 V57 H17 Z" fill="{sky}"/>
+		<path d="M23 32 H29 V39 H23 Z M35 32 H41 V39 H35 Z M23 44 H29 V51 H23 Z M35 44 H41 V51 H35 Z"
+			fill="{paper}" stroke-width="2.5"/>
+		<path d="M15 24 L13 6 L23 14 L32 4 L41 14 L51 6 L49 24 Z" fill="{gold}"/>""",
+	"payday": """<g transform="rotate(-18 24 36)"><path d="M11 14 H37 V53 H11 Z" fill="{sky}"/></g>
+		<g transform="rotate(12 40 36)"><path d="M26 12 H54 V54 H26 Z" fill="{paper}"/>
+		<circle cx="40" cy="33" r="9" fill="{gold}"/><path d="M40 28 V38 M35 33 H45" stroke-width="3"/></g>""",
+	"toll_booth": """<path d="M9 24 H23 V57 H9 Z" fill="{gold}"/>
+		<path d="M6 24 L16 14 L26 24 Z" fill="{red}"/>
+		<path d="M12 31 H20 V39 H12 Z" fill="{sky}" stroke-width="2.5"/>
+		<g transform="rotate(-14 21 46)"><path d="M21 41 H60 V50 H21 Z" fill="{paper}"/>
+		<path d="M27 41 H35 L31 50 H23 Z M43 41 H51 L47 50 H39 Z" fill="{red}" stroke-width="2"/></g>
+		<circle cx="21" cy="46" r="4" fill="{steel}"/>""",
+	"rent_hike": """<path d="M32 5 L55 31 H42 V46 H22 V31 H9 Z" fill="{gold}"/>
+		<path d="M18 51 H46 V59 H18 Z" fill="{mint}"/>
+		<path d="M27 30 L32 24 L37 30" fill="none" stroke="{paper}"/>""",
+	"collector": """<path d="M16 25 L10 17 M48 25 L54 17" fill="none"/>
+		<ellipse cx="11" cy="14" rx="9" ry="4" fill="{paper}"/>
+		<ellipse cx="53" cy="14" rx="9" ry="4" fill="{paper}"/>
+		<path d="M14 30 Q14 20 32 20 Q50 20 50 30 Q50 41 32 41 Q14 41 14 30 Z" fill="{steel}"/>
+		<circle cx="32" cy="30" r="6.5" fill="{red}"/>
+		<circle cx="30" cy="28" r="2" fill="{paper}" stroke="none"/>
+		<path d="M32 41 V46" fill="none"/>
+		<path d="M26 47 H38 L43 55 Q42 60 32 60 Q22 60 21 55 Z" fill="{gold}"/>""",
+	"tax_day": """<g fill="{gold}">
+		<path d="M10 46 V53 C10 58 20 60 30 60 C40 60 50 58 50 53 V46"/>
+		<ellipse cx="30" cy="46" rx="20" ry="7"/>
+		<path d="M10 36 V43 C10 48 20 50 30 50 C40 50 50 48 50 43 V36" />
+		<ellipse cx="30" cy="36" rx="20" ry="7"/>
+		<g transform="rotate(-18 36 20)"><ellipse cx="36" cy="18" rx="17" ry="12"/></g></g>
+		<path d="M36 11 V26 M41 14 Q32 11 32 16 Q32 19 36 19 Q41 19 40 23 Q38 26 31 23" fill="none" stroke-width="3"/>""",
+	"crowbar": """<path d="M10 56 L42 22 Q50 13 56 19 L58 29" fill="none" stroke-width="14" stroke-linecap="butt"/>
+		<path d="M11 55 L42 22 Q50 13 56 19 L57.6 27" fill="none" stroke="{steel}" stroke-width="6" stroke-linecap="butt"/>
+		<path d="M16 50 L30 35" stroke="{red}" stroke-width="7" stroke-linecap="butt"/>
+		<path d="M51 27 L57 24 L58 31 L64 28 L62 42 L54 40 Z" fill="{steel}" stroke-width="3.5"/>
+		<path d="M5 61 L8 49 L18 58 Z" fill="{steel}" stroke-width="3.5"/>
+		<path d="M8 18 L16 22 M17 8 L21 17 M6 31 L14 32" fill="none" stroke-width="3.5"/>""",
+	"big_job": """<path d="M7 8 H57 V54 H7 Z" fill="{steel}"/>
+		<path d="M13 14 H51 V48 H13 Z" fill="{sd}"/>
+		<path d="M13 54 V60 H21 V54 M43 54 V60 H51 V54" fill="{sd}"/>
+		<circle cx="29" cy="31" r="12" fill="{paper}"/>
+		<path d="M29 19 V23 M29 39 V43 M17 31 H21 M37 31 H41" stroke-width="2.5"/>
+		<path d="M29 31 L35 24" stroke="{red}" stroke-width="4"/>
+		<circle cx="29" cy="31" r="3" fill="{ink}"/>
+		<path d="M46 25 V37" stroke="{gold}" stroke-width="5"/>""",
+	"swap_meet": """<path d="M9 16 H40 V8 L58 21 L40 34 V26 H9 Z" fill="{mint}"/>
+		<path d="M55 38 H24 V30 L6 43 L24 56 V48 H55 Z" fill="{gold}"/>""",
+	"stun_dart": """<path d="M20 44 L44 20" stroke-width="12"/>
+		<path d="M20 44 L44 20" stroke="{violet}" stroke-width="5"/>
+		<path d="M40 14 L60 4 L50 24 Z" fill="{steel}"/>
+		<path d="M24 40 L8 38 L4 50 L17 47 Z M24 40 L26 56 L14 60 L17 47 Z" fill="{red}"/>
+		<path d="M50 36 L58 40 M46 44 L50 52" fill="none" stroke-width="3.5"/>""",
+	"alarm": """<path d="M13 46 Q18 42 18 30 Q18 12 32 12 Q46 12 46 30 Q46 42 51 46 Z" fill="{gold}"/>
+		<circle cx="32" cy="10" r="4" fill="{gold}"/>
+		<path d="M24 52 Q32 62 40 52 Z" fill="{red}"/>
+		<path d="M10 46 H54 V52 H10 Z" fill="{gold}"/>
+		<path d="M8 17 Q3 26 7 35 M56 17 Q61 26 57 35" fill="none" stroke-width="3.5"/>
+		<path d="M24 26 Q25 19 30 18" fill="none" stroke="{paper}"/>""",
+	"glue_trap": """<path d="M7 47 Q4 37 17 39 Q18 29 30 34 Q38 24 46 35 Q62 34 58 46 Q62 57 46 55 Q36 62 26 55 Q9 60 7 47 Z"
+			fill="{leaf}"/>
+		<circle cx="23" cy="20" r="6" fill="{leaf}"/><circle cx="43" cy="13" r="4" fill="{leaf}"/>
+		<circle cx="25" cy="46" r="3.5" fill="{paper}" stroke="none"/>
+		<circle cx="42" cy="44" r="6" fill="{mint}" stroke-width="2.5"/>""",
+	"smoke_bomb": """<circle cx="25" cy="43" r="17" fill="{violet}"/>
+		<path d="M30 25 L40 30 L36 37 L27 31 Z" fill="{steel}"/>
+		<path d="M36 28 Q40 20 46 24" fill="none"/>
+		<circle cx="19" cy="38" r="4.5" fill="{paper}" stroke="none"/>
+		<path d="M44 34 Q33 31 37 22 Q33 9 46 10 Q52 2 58 11 Q66 16 58 24 Q62 35 50 33 Q48 36 44 34 Z" fill="{paper}"/>""",
+	"grapple": """<path d="M8 58 Q4 40 20 40 Q34 40 30 32 L38 24" fill="none" stroke-width="9"/>
+		<path d="M8 58 Q4 40 20 40 Q34 40 30 32 L38 24" fill="none" stroke="{gold}" stroke-width="3"/>
+		<path d="M34 19 L43 28 L50 21 L41 12 Z" fill="{violet}"/>
+		<path d="M44 16 Q42 5 29 7 L35 11 M47 18 Q58 20 56 33 L52 27 M46 17 Q57 6 58 7"
+			fill="none" stroke-width="5"/>""",
+	"coin": """<circle cx="32" cy="32" r="26" fill="{gold}"/><circle cx="32" cy="32" r="17" fill="none" stroke="{gd}"/>
+		<path d="M32 22 V42" stroke="{gd}" stroke-width="6"/>""",
+	"crown": """<path d="M9 50 L5 14 L20 28 L32 8 L44 28 L59 14 L55 50 Z" fill="{gold}"/>
+		<path d="M9 50 H55 V58 H9 Z" fill="{gold}"/>""",
+	"bell": """<path d="M13 46 Q18 42 18 28 Q18 12 32 12 Q46 12 46 28 Q46 42 51 46 Z" fill="{red}"/>
+		<circle cx="32" cy="52" r="6" fill="{red}"/>""",
+	"vault": """<path d="M6 26 L32 6 L58 26 Z" fill="{gold}"/>
+		<path d="M10 26 H54 V58 H10 Z" fill="{paper}"/><circle cx="32" cy="42" r="10" fill="{steel}"/>
+		<path d="M32 32 V52 M22 42 H42" stroke-width="3"/>""",
+	"star": """<path d="M32 5 L40 23 L60 25 L45 39 L49 59 L32 49 L15 59 L19 39 L4 25 L24 23 Z" fill="{gold}"/>""",
+	# Player symbols, in the order of Tokens.PLAYER_SYMBOLS.
+	"symbol_0": """<circle cx="32" cy="32" r="23" fill="{accent}" stroke-width="7"/>""",
+	"symbol_1": """<path d="M32 7 L58 54 H6 Z" fill="{accent}" stroke-width="7"/>""",
+	"symbol_2": """<path d="M11 11 H53 V53 H11 Z" fill="{accent}" stroke-width="7"/>""",
+	"symbol_3": """<path d="M32 5 L58 32 L32 59 L6 32 Z" fill="{accent}" stroke-width="7"/>""",
+	"symbol_4": """<path d="M32 4 L40 23 L61 25 L45 39 L50 60 L32 49 L14 60 L19 39 L3 25 L24 23 Z"
+		fill="{accent}" stroke-width="6"/>""",
+	"symbol_5": """<path d="M22 6 H42 V22 H58 V42 H42 V58 H22 V42 H6 V22 H22 Z" fill="{accent}" stroke-width="7"/>""",
+	# Street marks: the "icon" field of the city file.
+	"street_diamond": """<path d="M32 6 L56 32 L32 58 L8 32 Z" fill="{accent}" stroke-width="6"/>""",
+	"street_drop": """<path d="M32 5 Q54 32 52 42 Q50 59 32 59 Q14 59 12 42 Q10 32 32 5 Z" fill="{accent}" stroke-width="6"/>""",
+	"street_crown": """<path d="M9 52 L5 15 L21 29 L32 9 L43 29 L59 15 L55 52 Z" fill="{accent}" stroke-width="6"/>""",
+	"street_leaf": """<path d="M10 54 Q6 10 56 8 Q56 56 10 54 Z" fill="{accent}" stroke-width="6"/>
+		<path d="M10 54 L40 24" fill="none"/>""",
+	"street_square": """<path d="M10 10 H54 V54 H10 Z" fill="{accent}" stroke-width="6"/>""",
+	"street_note": """<path d="M5 17 H59 V47 H5 Z" fill="{accent}" stroke-width="6"/><circle cx="32" cy="32" r="8" fill="{paper}"/>""",
+	"street_flower": """<g fill="{accent}" stroke-width="5"><circle cx="32" cy="15" r="11"/><circle cx="49" cy="28" r="11"/>
+		<circle cx="42" cy="48" r="11"/><circle cx="22" cy="48" r="11"/><circle cx="15" cy="28" r="11"/></g>
+		<circle cx="32" cy="33" r="9" fill="{paper}"/>""",
+	"street_coin": """<circle cx="32" cy="32" r="24" fill="{accent}" stroke-width="6"/><circle cx="32" cy="32" r="10" fill="{paper}"/>""",
+}
+
+## 128x128 portraits of the four characters; {mask} is the shared burglar face.
+const PORTRAITS: Dictionary = {
+	"oinkers": """<path d="M28 40 L22 8 L52 26 Z M100 40 L106 8 L76 26 Z" fill="{pink}"/>
+		<path d="M44 106 V118 H56 V110 M84 106 V118 H72 V110" fill="{pd}"/>
+		<ellipse cx="64" cy="70" rx="48" ry="44" fill="{pink}"/>
+		<path d="M52 28 H76 V34 H52 Z" fill="{ink}"/><circle cx="64" cy="21" r="10" fill="{gold}"/>
+		<circle cx="14" cy="80" r="9" fill="{paper}"/><circle cx="114" cy="80" r="9" fill="{paper}"/>
+		{mask}
+		<ellipse cx="64" cy="83" rx="17" ry="13" fill="{pd}"/>
+		<ellipse cx="57" cy="83" rx="3" ry="5" fill="{ink}" stroke="none"/>
+		<ellipse cx="71" cy="83" rx="3" ry="5" fill="{ink}" stroke="none"/>""",
+	"vaultie": """<path d="M36 104 V118 H52 V104 M76 104 V118 H92 V104" fill="{sd}"/>
+		<path d="M46 20 Q46 6 64 6 Q82 6 82 20" fill="none" stroke-width="8"/>
+		<path d="M24 24 Q24 18 30 18 H98 Q104 18 104 24 V102 Q104 108 98 108 H30 Q24 108 24 102 Z" fill="{steel}"/>
+		<path d="M33 62 H95 V99 H33 Z" fill="{sl}"/>
+		<circle cx="13" cy="80" r="9" fill="{paper}"/><circle cx="115" cy="80" r="9" fill="{paper}"/>
+		{mask}
+		<circle cx="58" cy="81" r="14" fill="{paper}"/><circle cx="58" cy="81" r="4" fill="{gold}"/>
+		<path d="M58 81 L66 73 M58 68 V71 M45 81 H48 M58 91 V94" fill="none" stroke-width="3"/>
+		<path d="M81 70 H89 V94 H81 Z" fill="{gold}"/>""",
+	"sackett": """<path d="M50 108 V118 H60 V110 M78 108 V118 H68 V110" fill="{tl}"/>
+		<path d="M46 30 L36 8 Q50 14 56 6 Q64 14 72 6 Q78 14 92 8 L82 30 Z" fill="{tan}"/>
+		<path d="M46 28 H82 Q118 62 112 88 Q108 112 64 112 Q20 112 16 88 Q10 62 46 28 Z" fill="{tan}"/>
+		<path d="M43 30 H85" stroke="{ink}" stroke-width="10"/><path d="M45 30 H83" stroke="{gold}" stroke-width="4"/>
+		<circle cx="14" cy="90" r="9" fill="{paper}"/><circle cx="114" cy="90" r="9" fill="{paper}"/>
+		{mask}
+		<path d="M75 80 Q64 72 56 80 Q55 88 65 89 Q76 91 72 98 Q64 104 53 97 M64 71 V106" fill="none" stroke-width="5"/>""",
+	"ching": """<path d="M40 104 V118 H54 V104 M74 104 V118 H88 V104" fill="{red}"/>
+		<path d="M36 14 Q64 2 92 14 V30 H36 Z" fill="{gold}"/>
+		<path d="M30 30 Q30 24 36 24 H92 Q98 24 98 30 V72 H30 Z" fill="{red}"/>
+		<path d="M20 68 H108 V106 Q108 110 104 110 H24 Q20 110 20 106 Z" fill="{red}"/>
+		<g fill="{paper}" stroke-width="3"><circle cx="40" cy="78" r="5"/><circle cx="56" cy="78" r="5"/>
+		<circle cx="72" cy="78" r="5"/><circle cx="88" cy="78" r="5"/></g>
+		<path d="M36 90 H92 V102 H36 Z" fill="{gold}"/><path d="M56 96 H72" />
+		<circle cx="12" cy="86" r="9" fill="{paper}"/><circle cx="116" cy="86" r="9" fill="{paper}"/>
+		{mask}""",
+}
+
+static var _cache: Dictionary = {}
+
+
+## A 64x64 picture by name. accent colours the parts that change (roofs, symbols, marks).
+static func icon(id: String, accent: Color = Tokens.ALARM_RED) -> Texture2D:
+	var key: String = "i:%s:%s" % [id, accent.to_html()]
+	if not _cache.has(key):
+		var body: String = ICONS.get(id, ICONS["star"])
+		_cache[key] = _raster(64, body, accent, ICON_SCALE)
+	return _cache[key]
+
+
+static func portrait(character: String) -> Texture2D:
+	var key: String = "p:" + character
+	if not _cache.has(key):
+		var body: String = str(PORTRAITS.get(character, PORTRAITS["oinkers"]))
+		var y: int = 46 if character == "ching" else (50 if character == "vaultie" else 58)
+		_cache[key] = _raster(128, body.replace("{mask}", _mask(y)), Tokens.INK, PORTRAIT_SCALE)
+	return _cache[key]
+
+
+## The player's shape in the player's colour; symbol is one of Tokens.PLAYER_SYMBOLS.
+static func player_symbol(symbol: String, color: Color) -> Texture2D:
+	return icon("symbol_%d" % maxi(Tokens.PLAYER_SYMBOLS.find(symbol), 0), color)
+
+
+## A picture that keeps its shape inside a square of the given side.
+static func rect(parent: Node, texture: Texture2D, side: float) -> TextureRect:
+	var node: TextureRect = TextureRect.new()
+	node.texture = texture
+	node.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	node.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	node.custom_minimum_size = Vector2(side, side)
+	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(node)
+	return node
+
+
+static func _mask(y: int) -> String:
+	return ("""<g transform="translate(0 %d)"><path d="M26 -2 Q44 -12 64 -4 Q84 -12 102 -2 Q104 14 86 15 Q72 16 64 7 """ % y) \
+			+ """Q56 16 42 15 Q24 14 26 -2 Z" fill="{ink}"/>
+		<ellipse cx="47" cy="3" rx="8" ry="7" fill="{paper}" stroke="none"/>
+		<ellipse cx="81" cy="3" rx="8" ry="7" fill="{paper}" stroke="none"/>
+		<circle cx="49" cy="4" r="3.5" fill="{ink}" stroke="none"/>
+		<circle cx="79" cy="4" r="3.5" fill="{ink}" stroke="none"/></g>"""
+
+
+static func _palette(accent: Color) -> Dictionary:
+	var tan: Color = Tokens.LOOT_GOLD.lerp(Tokens.GREY_FLOOR, 0.55)
+	var values: Dictionary = {"ink": Tokens.INK, "paper": Tokens.PAPER, "gold": Tokens.LOOT_GOLD,
+			"gd": Tokens.LOOT_GOLD.darkened(0.3), "red": Tokens.ALARM_RED, "mint": Tokens.CASH_MINT,
+			"leaf": Tokens.CASH_MINT.lerp(Tokens.PAPER, 0.4), "violet": Tokens.GADGET_VIOLET,
+			"pink": Tokens.PINK, "pd": Tokens.PINK.darkened(0.18), "steel": Tokens.STEEL,
+			"sd": Tokens.STEEL.darkened(0.25), "sl": Tokens.STEEL.lightened(0.3), "sky": Tokens.SKY,
+			"tan": tan, "tl": tan.darkened(0.25), "accent": accent}
+	var hex: Dictionary = {}
+	for name: String in values:
+		hex[name] = "#" + (values[name] as Color).to_html(false)
+	return hex
+
+
+static func _raster(units: int, body: String, accent: Color, scale: float) -> Texture2D:
+	var svg: String = ("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"%d\" height=\"%d\" viewBox=\"0 0 %d %d\">" \
+			% [units, units, units, units]) \
+			+ "<g stroke=\"{ink}\" stroke-width=\"4\" stroke-linejoin=\"round\" stroke-linecap=\"round\" fill=\"none\">" \
+			+ body + "</g></svg>"
+	var image: Image = Image.new()
+	var error: Error = image.load_svg_from_string(svg.format(_palette(accent)), scale)
+	if error != OK:
+		push_error("Bad SVG art")
+		return PlaceholderTexture2D.new()
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)

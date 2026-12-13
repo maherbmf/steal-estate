@@ -80,3 +80,120 @@ STREET_BLUE_CHIP,Blue Chip Blvd
 STREET_GREENBACK,Greenback Ave
 STREET_ROSE_GOLD,Rose Gold Way
 STREET_COPPER,Copper Ct
+MENU_NAME,Your name
+MENU_PRACTICE,Practice alone
+MENU_HOST_LAN,Host on this network
+MENU_ADDRESS,Host's IP address
+MENU_JOIN_LAN,Join that address
+MENU_HOST_STEAM,Host with Steam
+MENU_NO_STEAM,Steam is not running: Steam play is off.
+MENU_TEST_FLOOR,Movement test floor
+MENU_CONNECTING,Connecting...
+MENU_LEAVE,Leave
+MENU_CANCEL,Cancel
+MSG_CONNECT_FAILED,Could not connect.
+MSG_HOST_LEFT,The host left. The match has ended.
+MSG_HOST_FAILED,Could not host. Is another copy already hosting?
+MSG_STEAM_FAILED,Steam could not do that.
+REFUSED_RUNNING,That match has already started.
+REFUSED_FULL,That match is full.
+LOBBY_TITLE,Lobby
+LOBBY_START,Start match
+LOBBY_INVITE,Invite friends
+LOBBY_ADDRESS,Friends on this network join: %s
+LOBBY_WAIT,Waiting for the host to start...
+LOBBY_CHARACTER,Character
+LOBBY_POCKET,Pocket card (only you see this)
+RESULTS_TITLE,Results
+RESULTS_STREETS,streets
+RESULTS_STREET_ONE,street
+RESULTS_REMATCH,Rematch
+RESULTS_COPY,Copy match summary
+AWARD_SAFECRACKER,Safe Cracker
+AWARD_TACKLER,Bulldozer
+AWARD_LANDLORD,Toll King
+AWARD_BANKER,Top Banker
+AWARD_DEVELOPER,Developer
+AWARD_HUSTLER,Card Shark
+AWARD_TOUGH,Human Pinball
+AWARD_GOOD_SPORT,Good Sport
+HUD_VAULT,VAULT
+HUD_CARRIED,Carried %.1fK (unsafe)
+HUD_VAULT_CASH,VAULT %.1fK
+HUD_DEEDS,%d deeds
+HUD_TACKLE_READY,Tackle ready (F)
+HUD_TACKLE_WAIT,Tackle %.1f s
+HUD_PROMPT,E: %s
+PHASE_WARMUP,Get ready
+PHASE_RUSH,VAULT RUSH
+PHASE_SUDDEN,SUDDEN DEATH
+PROMPT_CRATE,hold to take the drop
+PROMPT_ZIP,ride the zip line
+PROMPT_CASH,cash this card
+PROMPT_JOB,hold to crack the next safe
+PROMPT_DEED,hold to claim
+PROMPT_ALARM,hold to install the alarm
+PROMPT_CROWBAR,hold to break in
+PROMPT_BIG_JOB,hold to start The Big Job
+PROMPT_SWAP_MEET,hold to swap
+HINT_HOLD_AT_DOOR,Walk to the door and hold E
+HINT_NO_BUILDING,You have no building to swap
+HINT_CRACK,Press E when the needle is in the green. Q: leave
+PICK_RIVAL,Send the Collector after...
+PICK_BUILDING,Give away which building?
+LABEL_IN_TRANSIT,Deed stolen!
+LABEL_ALARM,[alarm]
+ALERT_STREET,%s completed %s!
+ALERT_ROBBERY,Someone is cracking %s!
+ALERT_ALARM,ALARM! %s is marked
+ALERT_BIG_JOB,%s started The Big Job on %s!
+ALERT_STOLEN,%s stole %s
+ALERT_DROP,Rare card dropping at the clock tower
+ALERT_RUSH,VAULT RUSH! Tolls doubled
+ALERT_SUDDEN,Sudden death: next deposit wins
+ALERT_DEBT,You are in debt: your cheapest building is exposed
+ALERT_DROPPED,%s disconnected
+ALERT_BACK,%s is back
+busy,You are busy
+match not running,The match has not started
+not your card,You no longer have that card
+already interacting,Already doing something
+go to the door,Go to the door
+wrong street,Wrong street for that Deed
+already owned,Already owned
+not your building,Not your building
+already has an alarm,It already has an alarm
+pick a rival,Pick a rival
+stand on a street you have completed,Stand on a street you have completed
+already has a penthouse,It already has a penthouse
+only at your own vault,Only at your own vault
+needs a rival building,Needs a rival building
+bank your deed first,Bank your deed first
+needs a complete rival street,Needs a rival's complete street
+a Big Job is already running,A Big Job is already running
+pick one of your buildings,Pick one of your buildings
+out of range,Out of range
+cannot land there,Cannot land there
+no zip line here,No zip line here
+nothing to take,Nothing to take
+too far,Too far
+hand is full,Your hand is full
+cooling down,Tackle is cooling down
+too late,Too late
+HUD_STREETS,STREETS
+HUD_CARRYING,CARRYING
+HUD_UNSAFE,Unsafe!
+HUD_EMPTY,Empty
+HUD_SAFE,Safe
+HUD_TACKLE,TACKLE
+HUD_STATUS_DEED,Bank that deed!
+HUD_STATUS_DEBT,IN DEBT
+HUD_STATUS_HIKE,Rent x2
+MENU_HELP,How to play
+MENU_BACK,Back
+HELP_GOAL,"Goal: complete 3 streets (all 3 buildings of a colour) to win at once. If the clock runs out, the richest player wins."
+HELP_CLAIM,"Claim: hold a Deed card, walk to a free building of its street and hold E. A completed street charges rivals a toll."
+HELP_MONEY,"Money: cash you carry is unsafe. Walk into your own vault to bank it. In your vault, E turns the selected card into money."
+HELP_STEAL,"Steal: hold E at a rival building with a Crowbar, open the safe, then carry their Deed home to your vault."
+HELP_TACKLE,Tackle rivals to make them drop cash and stolen Deeds. You cannot be tackled inside your own vault.
+HELP_KEYS,"WASD move, Shift sprint, Space jump, F tackle, E use at a place, left click play card, 1-7 or wheel pick a card, hold Q to discard, Esc pause."

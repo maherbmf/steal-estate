@@ -21,7 +21,7 @@
   "grapple": {"charges": 3, "range_m": 18, "speed_mps": 22},
   "stun_dart": {"speed_mps": 30, "range_m": 25, "hit_radius_m": 0.8},
   "collector": {"fee_k": 5, "speed_factor": 1.15, "timeout_s": 15, "hit_radius_m": 1},
-  "tax_day": {"drop_k": 2},
+  "tax_day": {"drop_k": 2, "scatter_m": 2.5},
   "payday": {"draw": 2, "overflow": 1},
   "tackle": {"lunge_m": 4, "lunge_s": 0.25, "knockdown_s": 1.5, "cash_drop_frac": 0.5, "miss_recovery_s": 0.8, "cooldown_s": 3, "immunity_s": 1, "rewind_max_ms": 150, "hit_radius_m": 1.1},
   "move": {"run_mps": 6, "sprint_mps": 8.5, "stamina_s": 5, "stamina_regen_s": 3, "regen_delay_s": 1, "stamina_restart_s": 0.5, "jump_m": 1.4, "gravity_mps2": 24, "air_control": 0.6, "coyote_s": 0.1, "jump_buffer_s": 0.12, "mantle_m": 1.6, "mantle_min_m": 0.15, "mantle_time_s": 0.25, "accel_s": 0.15, "stop_s": 0.1, "camera_fov": 75, "lag_slack_m": 2.5},
@@ -35,5 +35,6 @@
   "net": {"send_hz": 20, "interp_ms": 100, "reconnect_window_s": 30},
   "interact": {"range_m": 3},
   "zipline": {"speed_mps": 14},
-  "items": {"own_drop_delay_s": 1, "pickup_m": 1.2, "cash_life_s": 60}
+  "items": {"own_drop_delay_s": 1, "pickup_m": 1.2, "cash_life_s": 60},
+  "lag_presets": {"off": [0, 0, 0], "good": [20, 0, 0], "average": [80, 15, 0.01], "bad": [150, 40, 0.03], "terrible": [250, 80, 0.08]}
 }

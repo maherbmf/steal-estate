@@ -12,3 +12,17 @@ Format: date | area | decision | why | who decided
 | 2026-12-13 | Movement | Starting values not in the spec: gravity 24, air control 0.6, coyote time 0.1 s, jump buffer 0.12 s, climb time 0.25 s, sprint usable again after 0.5 s recovered. Marked `_suggested` in rules.json | Needed to build it; tune at CP1 | Claude, not yet approved |
 | 2026-12-13 | Camera | Starting values: 4.5 m back, 0.6 m over the shoulder, 1.5 m high, pitch -60 to +45 | Starting point for CP1 | Claude, not yet approved |
 | 2026-12-13 | Builds | Test builds are debug exports so the F1 panel works; they are zipped in build/, not published | Publishing a release on a public repository needs the humans' OK | Claude |
+| 2026-12-13 | Process | Built M2-M6 without waiting for the CP0-CP3 gates | The owner asked for the full prototype in one go; risk: network or feel problems found later mean rework | Owner |
+| 2026-12-13 | Look (spec 19.4) | Look B (full detail) chosen and built now, although the plan said grey boxes only | Owner asked for finished graphics and picked B when asked. Longer Phase 3 art work and Look Gate still to come | Owner |
+| 2026-12-13 | Art pipeline (spec 10.2) | Models are built by GDScript at run time, not exported from Blender | Blender is not installed on the dev PC and the humans would have had to run scripts by hand | Claude, not yet approved |
+| 2026-12-13 | City layout | 8 vault slots at 45 degrees instead of 6 evenly spaced | Six even slots could not fit without overlapping blocks | Claude |
+| 2026-12-13 | Netcode | Own message bus (Net.send) with host snapshots, instead of MultiplayerSpawner/Synchronizer | One path for ENet and Steam, and the lag simulator covers every message | Claude |
+| 2026-12-13 | Netcode | Movement is decided by each client and sanity-checked by the host | Responsive movement; spec 7.1 | Claude, per spec |
+| 2026-12-13 | Rules | Toll income goes to the owner's vault | Spec did not say | Claude, not yet approved |
+| 2026-12-13 | Rules | Collector fee goes to the sender's carried cash when the drone returns | Spec did not say | Claude, not yet approved |
+| 2026-12-13 | Rules | In debt, "safe-crack time halved" means half the lock stops | Simplest reading | Claude, not yet approved |
+| 2026-12-13 | Rules | Toll Booth and Penthouse are played standing on your own completed street; The Big Job card is used up when started | Spec did not say | Claude, not yet approved |
+| 2026-12-13 | Rules | Your own dropped items cannot be picked back up for 1 s; cash on land expires after 60 s; bridges stop floating items; Sudden Death ends after 120 s | Needed to make drops and endings work | Claude, not yet approved |
+| 2026-12-13 | Rules | Tax Day cash lands 2.5 m from the victim and they cannot grab it for 1 s | At 0.8 m the victim picked it straight back up, so the card did nothing | Claude, not yet approved |
+| 2026-12-13 | Rules | Rare drop weights: Big Job 3, Penthouse, Grapple, Stun Dart, Collector 2 each, Swap Meet 1 | Spec did not give them | Claude, not yet approved |
+| 2026-12-13 | Numbers | Added values the spec lacked (interaction range, hit radii, zip and grapple speed, smoke throw distance); listed as _suggested in rules.json | Needed to build; tune in playtests | Claude, not yet approved |
