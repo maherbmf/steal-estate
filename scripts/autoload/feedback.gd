@@ -24,6 +24,8 @@ const SOUNDS: Dictionary[StringName, StringName] = {
 	&"rush_start": &"rush_start",
 	&"card_draw": &"card_draw",
 	&"card_play": &"card_play",
+	&"card_offer": &"card_draw",
+	&"income": &"deposit",
 	&"discard": &"card_play",
 	&"action_start": &"action_start",
 	&"grapple": &"grapple",

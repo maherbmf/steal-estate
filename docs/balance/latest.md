@@ -1,36 +1,80 @@
 # Steal Estate balance report
 
-Made 2026-12-13 by `tools/balance/simulate.py` from the current files in `data/` (205,680 pretend matches, seed 1).
+Made 2026-12-13 by `tools/balance/simulate.py` from the current files in `data/` (45,120 pretend matches, seed 1).
 
 **This is a rough computer model, not playtesting.** No person played anything and nothing here was measured in the game. The rules and numbers are real; how players behave, how long they take and how often a tackle lands are **guesses** (listed at the end). Treat every figure as a hint about where to look, then check it with real matches.
 
-## Headlines
+## Snowball: does getting ahead decide it?
 
-1. **Cashing cards looks far more valuable than owning buildings.** This part is plain arithmetic: a player is dealt up to about 105 cards in a match, worth 1.9K each on average, so up to roughly 195K if every one is cashed. Three complete streets plus their bonuses are worth about 48K. Cashing takes no hold time and nobody can tackle you inside your own vault. In the model, cash makes up 77% at 2, 87% at 4, 90% at 6 players of the winner's final worth.
-2. **Staying in your vault all match beats fair share with 4 and 6 players** (extra check). One player who never leaves and cashes everything won 4% of 2-player matches (fair share 50%); 36% of 4-player matches (fair share 25%); 45% of 6-player matches (fair share 17%). Rivals cannot enter your vault zone, so their only defence is to finish 3 streets first (which in this model happens often with 2 players).
-3. **Ching looks much too strong.** Ching is +25% at 2, +86% at 4, +123% at 6 players compared with fair share. +1K on a card worth 1.9K on average is about half as much money again, every time. With that bonus ignored (a test inside the model only), 4-player results were: Ching -2%, Oinkers +6%, Sackett -3%, Vaultie -1%.
-4. **Characters outside fair share by more than 10%:** Ching at 2 players (+25%); Sackett at 2 players (-10%); Ching at 4 players (+86%); Oinkers at 4 players (-24%); Sackett at 4 players (-31%); Vaultie at 4 players (-32%); Ching at 6 players (+123%); Oinkers at 6 players (-36%); Sackett at 6 players (-41%); Vaultie at 6 players (-44%). When one character wins a lot more, the others must win less, so read this together with point 3.
-5. **No pocket card stands out.** Averaged over the characters, every one is within 5% of fair share. One chosen card among up to about 105 dealt makes little difference in this model.
-6. **Ending early by 3 streets** happened in 48% at 2, 22% at 4, 12% at 6 players. The first complete street took about 2:04 at 2, 2:08 at 4, 2:06 at 6 players.
-7. **Tax Day probably does nothing to its victims** (found while reading the code, not tested in the game). The dropped cash lands 0.8 m from the victim and pickup reach is 1.2 m, so they scoop it straight back up. Please have this checked before judging that card.
+1.0x is fair share. All players in a match share one style here, so style cannot explain who leads. A leader winning more than fair is normal in any game; near fair-share-times-players means it is already decided.
+
+| What | 2 players | 4 players | 6 players |
+|---|---|---|---|
+| First player to claim wins | 1.05x (52% of matches) | 1.15x (29% of matches) | 1.12x (19% of matches) |
+| Leader after 1:30 wins | 1.19x (60% of matches) | 1.56x (39% of matches) | 1.71x (28% of matches) |
+| Leader after 4:00 wins | 1.48x (74% of matches) | 2.12x (53% of matches) | 2.51x (42% of matches) |
+
+## Where the winner's worth comes from
+
+Share of everything the winner gained (bundles cashed, income, tolls received, deeds and street bonuses held at the end). Money paid out and scooped or crate money are not counted.
+
+| Source | 2 players | 4 players | 6 players |
+|---|---|---|---|
+| cash | 7% | 8% | 8% |
+| income | 66% | 68% | 63% |
+| tolls | 9% | 12% | 18% |
+| deeds | 12% | 10% | 9% |
+| streets | 6% | 3% | 2% |
+
+## Sitting in the vault
+
+One player never leaves, takes Cash Bundles whenever offered and cashes them. Win rate against fair share: 0.00x at 2 players, 0.00x at 4 players, 0.00x at 6 players.
+
+## One number changed at a time (data/ itself is unchanged)
+
+**2 players**
+
+| Change | First claimer | Leader 1:30 | Leader 4:00 | 3-street finish | Income share | Bundle share | claimer / thief / banker |
+|---|---|---|---|---|---|---|---|
+| (nothing changed) | 1.04x | 1.19x | 1.47x | 38% | 66% | 7% | +12% / +24% / +15% |
+| income.interval_s 40 | 1.04x | 1.20x | 1.48x | 38% | 50% | 11% | +9% / +24% / +19% |
+| income off | 1.00x | 1.08x | 1.39x | 36% | 0% | 25% | +14% / +23% / +20% |
+| income.interval_s 10 | 1.06x | 1.23x | 1.49x | 39% | 80% | 4% | +12% / +27% / +13% |
+| win.street_bonus_k 10 | 1.04x | 1.19x | 1.48x | 38% | 63% | 7% | +12% / +25% / +15% |
+| win.streets_to_win 2 | 1.02x | 1.17x | 1.27x | 92% | 60% | 7% | +14% / +23% / +15% |
+| deck.weights.crowbar 18 | 1.07x | 1.22x | 1.47x | 43% | 65% | 7% | +16% / +31% / +14% |
+| draw.interval_s 15 | 1.01x | 1.21x | 1.51x | 46% | 63% | 9% | +19% / +24% / +16% |
+
+**4 players**
+
+| Change | First claimer | Leader 1:30 | Leader 4:00 | 3-street finish | Income share | Bundle share | claimer / thief / banker |
+|---|---|---|---|---|---|---|---|
+| (nothing changed) | 1.24x | 1.50x | 2.11x | 11% | 67% | 8% | +33% / +23% / +19% |
+| income.interval_s 40 | 1.20x | 1.45x | 1.91x | 11% | 50% | 12% | +29% / +23% / +23% |
+| income off | 1.21x | 1.24x | 1.70x | 12% | 0% | 28% | +30% / +23% / +25% |
+| income.interval_s 10 | 1.29x | 1.53x | 2.30x | 11% | 81% | 4% | +31% / +27% / +17% |
+| win.street_bonus_k 10 | 1.24x | 1.45x | 2.11x | 11% | 65% | 8% | +33% / +25% / +19% |
+| win.streets_to_win 2 | 1.15x | 1.25x | 1.68x | 77% | 64% | 8% | +37% / +25% / +16% |
+| deck.weights.crowbar 18 | 1.20x | 1.38x | 2.00x | 15% | 66% | 7% | +23% / +31% / +30% |
+| draw.interval_s 15 | 1.26x | 1.53x | 2.14x | 16% | 63% | 9% | +31% / +20% / +33% |
 
 ## How matches go
 
 | What | 2 players | 4 players | 6 players |
 |---|---|---|---|
-| Matches where someone completed a street | 99% | 99% | 100% |
-| Average time to the first complete street (when there is one) | 2:04 | 2:08 | 2:06 |
-| Ended early by 3 complete streets | 48% | 22% | 12% |
-| Match length: shortest tenth ends by | 3:35 | 6:14 | 8:14 |
+| Matches where someone completed a street | 100% | 100% | 100% |
+| Average time to the first complete street (when there is one) | 2:35 | 2:29 | 2:24 |
+| Ended early by 3 complete streets | 37% | 11% | 5% |
+| Match length: shortest tenth ends by | 5:15 | 8:48 | 9:00 |
 | Match length: typical (middle) | 9:00 | 9:00 | 9:00 |
-| Theft attempts per match (Crowbar, Swap Meet, Big Job stage) | 9.8 | 23.9 | 37.7 |
-| Successful thefts per match | 6.6 | 15.4 | 23.8 |
-| Attempts stopped by an Alarm per match | 1.5 | 4.6 | 7.8 |
-| Knockdowns per match (depends heavily on guesses) | 2.0 | 6.9 | 15.1 |
-| Toll money paid per match | 24K | 59K | 104K |
-| Card-cashing money per match, all players | 198K | 491K | 780K |
-| Winner's final worth | 141K | 183K | 204K |
-| Part of the winner's worth that is cash | 77% | 87% | 90% |
+| Theft attempts per match (Crowbar, Swap Meet, Big Job stage) | 10.5 | 24.0 | 37.0 |
+| Successful thefts per match | 7.5 | 16.5 | 25.1 |
+| Attempts stopped by an Alarm per match | 1.0 | 3.1 | 5.0 |
+| Knockdowns per match (depends heavily on guesses) | 2.4 | 8.3 | 17.0 |
+| Toll money paid per match | 23K | 48K | 82K |
+| Card-cashing money per match, all players | 26K | 61K | 94K |
+| Winner's final worth | 173K | 194K | 190K |
+| Part of the winner's worth that is cash | 82% | 87% | 88% |
 
 Match length is measured after the warm-up; the full length is 9:00.
 
@@ -40,14 +84,14 @@ Share of matches where that street was never completed by anyone.
 
 | Street | Tier | 2 players | 4 players | 6 players |
 |---|---|---|---|---|
-| Gold Bar Blvd | high | 12% | 25% | 30% |
-| Red Ink Rd | low | 14% | 33% | 42% |
-| Royalty Row | mid | 13% | 29% | 37% |
-| Mint St | low | 14% | 34% | 44% |
-| Blue Chip Blvd | high | not on map | 26% | 31% |
-| Greenback Ave | mid | not on map | 32% | 40% |
-| Rose Gold Way | mid | not on map | not on map | 36% |
-| Copper Ct | low | not on map | not on map | 44% |
+| Gold Bar Blvd | high | 10% | 22% | 26% |
+| Red Ink Rd | low | 11% | 30% | 36% |
+| Royalty Row | mid | 12% | 27% | 29% |
+| Mint St | low | 13% | 31% | 36% |
+| Blue Chip Blvd | high | not on map | 23% | 25% |
+| Greenback Ave | mid | not on map | 30% | 36% |
+| Rose Gold Way | mid | not on map | not on map | 31% |
+| Copper Ct | low | not on map | not on map | 39% |
 
 ## Who wins
 
@@ -57,64 +101,64 @@ Share of matches where that street was never completed by anyone.
 
 | Character | 2 players | 4 players | 6 players |
 |---|---|---|---|
-| Ching | +25% **TOO STRONG** | +86% **TOO STRONG** | +123% **TOO STRONG** |
-| Oinkers | -4% | -24% **TOO WEAK** | -36% **TOO WEAK** |
-| Sackett | -10% **too weak? (close to the line)** | -31% **TOO WEAK** | -41% **TOO WEAK** |
-| Vaultie | -10% | -32% **TOO WEAK** | -44% **TOO WEAK** |
+| Oinkers | -1% | +3% | +13% **too strong? (close to the line)** |
+| Ching | +3% | +2% | +4% |
+| Vaultie | -3% | +1% | -10% **too weak? (close to the line)** |
+| Sackett | -0% | -7% | -6% |
 
 ### Pocket cards
 
 | Pocket card | 2 players | 4 players | 6 players |
 |---|---|---|---|
-| Payday | +2% | +4% | +3% |
-| Deed | +5% | +3% | +0% |
-| Crowbar | +2% | +2% | +1% |
-| Smoke Bomb | -1% | +2% | +3% |
-| Penthouse | -1% | +3% | +0% |
-| Collector | -1% | -0% | +2% |
-| Swap Meet | -1% | -0% | +1% |
-| Toll Booth | -1% | -2% | +2% |
-| Stun Dart | +1% | +1% | -3% |
-| Cash Bundle | -1% | -1% | +1% |
-| Grapple | +0% | -1% | -1% |
-| Alarm | -1% | -2% | -1% |
-| Tax Day | -1% | -2% | -3% |
-| Rent Hike | -1% | -3% | -2% |
-| Glue Trap | -1% | -3% | -3% |
+| Deed | +8% | +20% **too strong? (close to the line)** | +6% |
+| Crowbar | +12% **too strong? (close to the line)** | +10% | +10% **too strong? (close to the line)** |
+| Payday | +3% | +11% **too strong? (close to the line)** | +13% **too strong? (close to the line)** |
+| Alarm | +3% | +13% **too strong? (close to the line)** | +3% |
+| Cash Bundle | +1% | +1% | +6% |
+| Stun Dart | -7% | +7% | +1% |
+| Tax Day | -1% | -11% **too weak? (close to the line)** | +10% **too strong? (close to the line)** |
+| Smoke Bomb | -4% | +4% | -2% |
+| Penthouse | -6% | -3% | +5% |
+| Grapple | -4% | +0% | -5% |
+| Toll Booth | -0% | -1% | -12% **too weak? (close to the line)** |
+| Rent Hike | +0% | -12% **too weak? (close to the line)** | -6% |
+| Swap Meet | -0% | -11% **too weak? (close to the line)** | -8% |
+| Glue Trap | -3% | -15% **too weak? (close to the line)** | -10% **too weak? (close to the line)** |
+| Collector | -4% | -15% **too weak? (close to the line)** | -11% **too weak? (close to the line)** |
 
 ### Character and pocket card together
 
 All 60 pairs were tried. Single pairs have fewer matches behind them, so they are noisier (the ± figure is the likely wobble).
 
-**2 players** (15 pairs clearly beyond 10%; about 1,907+ tries each)
+**2 players** (1 pairs clearly beyond 10%; about 104+ tries each)
 
 | Best five | vs fair | Worst five | vs fair |
 |---|---|---|---|
-| Ching + Grapple | +30% ±4% | Vaultie + Smoke Bomb | -14% ±4% |
-| Ching + Deed | +28% ±4% | Vaultie + Rent Hike | -14% ±4% |
-| Ching + Crowbar | +27% ±4% | Sackett + Swap Meet | -13% ±4% |
-| Ching + Collector | +27% ±4% | Sackett + Toll Booth | -13% ±4% |
-| Ching + Payday | +26% ±4% | Vaultie + Glue Trap | -13% ±4% |
+| Oinkers + Deed | +27% ±17% | Oinkers + Glue Trap | -22% ±17% |
+| Oinkers + Crowbar | +18% ±16% | Vaultie + Stun Dart | -19% ±17% |
+| Vaultie + Glue Trap | +18% ±17% | Vaultie + Cash Bundle | -13% ±16% |
+| Ching + Crowbar | +17% ±16% | Oinkers + Stun Dart | -12% ±16% |
+| Sackett + Crowbar | +17% ±16% | Oinkers + Rent Hike | -12% ±16% |
 
-**4 players** (60 pairs clearly beyond 10%; about 2,530+ tries each)
-
-| Best five | vs fair | Worst five | vs fair |
-|---|---|---|---|
-| Ching + Penthouse | +92% ±8% | Sackett + Glue Trap | -38% ±6% |
-| Ching + Payday | +91% ±8% | Vaultie + Toll Booth | -37% ±6% |
-| Ching + Grapple | +90% ±8% | Sackett + Collector | -36% ±6% |
-| Ching + Deed | +90% ±8% | Vaultie + Glue Trap | -35% ±6% |
-| Ching + Collector | +89% ±8% | Sackett + Rent Hike | -35% ±6% |
-
-**6 players** (60 pairs clearly beyond 10%; about 2,855+ tries each)
+**4 players** (3 pairs clearly beyond 10%; about 161+ tries each)
 
 | Best five | vs fair | Worst five | vs fair |
 |---|---|---|---|
-| Ching + Cash Bundle | +136% ±11% | Vaultie + Grapple | -51% ±6% |
-| Ching + Smoke Bomb | +131% ±11% | Vaultie + Penthouse | -51% ±6% |
-| Ching + Payday | +129% ±11% | Sackett + Cash Bundle | -51% ±6% |
-| Ching + Grapple | +127% ±11% | Vaultie + Rent Hike | -50% ±6% |
-| Ching + Penthouse | +125% ±11% | Sackett + Tax Day | -48% ±6% |
+| Oinkers + Smoke Bomb | +40% ±28% | Sackett + Glue Trap | -42% ±20% |
+| Vaultie + Crowbar | +33% ±29% | Sackett + Tax Day | -36% ±21% |
+| Vaultie + Deed | +29% ±27% | Ching + Collector | -29% ±23% |
+| Oinkers + Payday | +29% ±27% | Oinkers + Toll Booth | -25% ±24% |
+| Ching + Deed | +26% ±27% | Sackett + Smoke Bomb | -23% ±23% |
+
+**6 players** (2 pairs clearly beyond 10%; about 167+ tries each)
+
+| Best five | vs fair | Worst five | vs fair |
+|---|---|---|---|
+| Oinkers + Payday | +40% ±33% | Vaultie + Grapple | -44% ±24% |
+| Oinkers + Grapple | +37% ±37% | Vaultie + Toll Booth | -36% ±25% |
+| Oinkers + Tax Day | +28% ±34% | Vaultie + Collector | -27% ±27% |
+| Oinkers + Cash Bundle | +28% ±35% | Sackett + Collector | -25% ±29% |
+| Ching + Crowbar | +24% ±34% | Sackett + Stun Dart | -20% ±28% |
 
 ### Play styles (these are invented, not observed)
 
@@ -122,10 +166,10 @@ Each pretend player followed one of four simple styles, picked at random. This s
 
 | Style | 2 players | 4 players | 6 players |
 |---|---|---|---|
-| claimer | +43% | +18% | +11% |
-| thief | +11% | +1% | +10% |
-| banker | -14% | +8% | +12% |
-| random | -41% | -27% | -32% |
+| claimer | +19% | +31% | +24% |
+| thief | +21% | +29% | +35% |
+| banker | +16% | +19% | +24% |
+| random | -58% | -79% | -84% |
 
 ## How much do the guesses matter? (4 players)
 
@@ -133,86 +177,85 @@ The same model, re-run with some guesses changed. A finding that survives every 
 
 | Changed guess | Ching | Oinkers | Sackett | Vaultie | Best pocket | Worst pocket | Any street done | Thefts |
 |---|---|---|---|---|---|---|---|---|
-| (nothing changed) | +85% | -23% | -33% | -28% | Payday +11% | Glue Trap -9% | 99% | 15.4 |
-| Locks are harder | +88% | -25% | -31% | -31% | Grapple +8% | Tax Day -7% | 99% | 14.3 |
-| Locks are easier | +87% | -25% | -28% | -32% | Payday +5% | Stun Dart -6% | 99% | 16.1 |
-| Much less fighting | +85% | -22% | -29% | -32% | Deed +6% | Toll Booth -6% | 100% | 17.3 |
-| Much more fighting | +90% | -24% | -31% | -33% | Tax Day +7% | Smoke Bomb -7% | 99% | 12.9 |
-| Walking routes longer | +85% | -23% | -30% | -31% | Swap Meet +10% | Penthouse -5% | 99% | 13.5 |
-| Cashing is slow and put off | +96% | -28% | -32% | -33% | Penthouse +12% | Toll Booth -7% | 99% | 14.5 |
-| Ching's bonus ignored (test only) | -2% | +6% | -3% | -1% | Payday +11% | Glue Trap -12% | 99% | 15.5 |
+| (nothing changed) | +2% | -3% | -5% | +6% | Crowbar +48% | Collector -47% | 100% | 16.5 |
+| Locks are harder | -6% | +4% | +2% | -0% | Payday +21% | Tax Day -38% | 100% | 15.5 |
+| Locks are easier | +4% | +3% | -2% | -5% | Crowbar +48% | Collector -29% | 100% | 17.5 |
+| Much less fighting | -2% | +10% | -19% | +12% | Payday +30% | Penthouse -26% | 100% | 18.8 |
+| Much more fighting | +15% | +4% | -8% | -11% | Crowbar +32% | Rent Hike -27% | 99% | 13.5 |
+| Walking routes longer | +14% | -8% | +2% | -9% | Crowbar +32% | Rent Hike -30% | 100% | 14.9 |
+| Cashing is slow and put off | -1% | +9% | -4% | -5% | Grapple +17% | Swap Meet -22% | 100% | 16.5 |
+| Ching's bonus ignored (test only) | -2% | -2% | -4% | +8% | Crowbar +42% | Collector -35% | 100% | 16.4 |
 
 ## What to try in real matches
 
+- Note who claims first and who leads at 4 minutes, then who wins.
 - Have one person stay in their vault and cash every card for a whole match. Do they win? Is it fun for anyone?
-- Write down, per match: time of the first complete street, how many thefts worked, and how much of the winner's worth was cash.
-- Play Tax Day on a friend and watch whether their cash actually ends up on the ground for others.
-- If Ching keeps winning, look at the +1K per cashed card first.
+- Time the first complete street and count thefts that worked.
 - No rules or numbers were changed by this report. Any change is your decision.
 
 ## Every character and pocket card pair
 
 Win chance compared with fair share. Bold means more than 10% away from fair.
 
-**2 players** (each figure can easily be off by about ±4%)
+**2 players** (each figure can easily be off by about ±17%)
 
 | Pocket card | Ching | Oinkers | Sackett | Vaultie |
 |---|---|---|---|---|
-| Alarm | **+22%** | -8% | **-10%** | -8% |
-| Cash Bundle | **+22%** | -1% | **-12%** | **-12%** |
-| Collector | **+27%** | -6% | **-12%** | **-13%** |
-| Crowbar | **+27%** | -2% | -9% | -9% |
-| Deed | **+28%** | -2% | -5% | -2% |
-| Glue Trap | **+25%** | -8% | -10% | **-13%** |
-| Grapple | **+30%** | -8% | **-13%** | -7% |
-| Payday | **+26%** | +1% | -8% | -9% |
-| Penthouse | **+23%** | -7% | **-12%** | -9% |
-| Rent Hike | **+22%** | -2% | -8% | **-14%** |
-| Smoke Bomb | **+25%** | -5% | -10% | **-14%** |
-| Stun Dart | **+25%** | -3% | -10% | -8% |
-| Swap Meet | **+25%** | -7% | **-13%** | -9% |
-| Tax Day | **+24%** | -5% | **-11%** | **-10%** |
-| Toll Booth | **+23%** | -3% | **-13%** | **-12%** |
+| Alarm | **+12%** | -6% | +8% | -4% |
+| Cash Bundle | **+14%** | -1% | +5% | **-13%** |
+| Collector | +6% | -4% | -10% | -7% |
+| Crowbar | **+17%** | **+18%** | **+17%** | -3% |
+| Deed | **+12%** | **+27%** | **-11%** | +6% |
+| Glue Trap | -4% | **-22%** | -4% | **+18%** |
+| Grapple | -2% | +5% | **-11%** | -6% |
+| Payday | -6% | +6% | +7% | +6% |
+| Penthouse | -3% | -9% | -3% | -8% |
+| Rent Hike | **+11%** | **-12%** | +7% | -4% |
+| Smoke Bomb | -3% | -2% | -3% | -6% |
+| Stun Dart | -9% | **-12%** | **+12%** | **-19%** |
+| Swap Meet | -1% | -4% | -8% | **+11%** |
+| Tax Day | +1% | +1% | -6% | -2% |
+| Toll Booth | +2% | +4% | -2% | -6% |
 
-**4 players** (each figure can easily be off by about ±6%)
-
-| Pocket card | Ching | Oinkers | Sackett | Vaultie |
-|---|---|---|---|---|
-| Alarm | **+83%** | **-29%** | **-30%** | **-29%** |
-| Cash Bundle | **+82%** | **-25%** | **-29%** | **-34%** |
-| Collector | **+89%** | **-23%** | **-36%** | **-31%** |
-| Crowbar | **+84%** | **-19%** | **-27%** | **-30%** |
-| Deed | **+90%** | **-22%** | **-28%** | **-29%** |
-| Glue Trap | **+88%** | **-27%** | **-38%** | **-35%** |
-| Grapple | **+90%** | **-25%** | **-35%** | **-32%** |
-| Payday | **+91%** | **-24%** | **-24%** | **-31%** |
-| Penthouse | **+92%** | **-24%** | **-27%** | **-30%** |
-| Rent Hike | **+80%** | **-23%** | **-35%** | **-33%** |
-| Smoke Bomb | **+84%** | **-21%** | **-28%** | **-30%** |
-| Stun Dart | **+89%** | **-26%** | **-32%** | **-30%** |
-| Swap Meet | **+81%** | **-22%** | **-26%** | **-33%** |
-| Tax Day | **+85%** | **-28%** | **-33%** | **-34%** |
-| Toll Booth | **+86%** | **-20%** | **-32%** | **-37%** |
-
-**6 players** (each figure can easily be off by about ±8%)
+**4 players** (each figure can easily be off by about ±25%)
 
 | Pocket card | Ching | Oinkers | Sackett | Vaultie |
 |---|---|---|---|---|
-| Alarm | **+122%** | **-36%** | **-40%** | **-47%** |
-| Cash Bundle | **+136%** | **-34%** | **-51%** | **-42%** |
-| Collector | **+124%** | **-31%** | **-39%** | **-45%** |
-| Crowbar | **+116%** | **-36%** | **-38%** | **-39%** |
-| Deed | **+118%** | **-41%** | **-39%** | **-38%** |
-| Glue Trap | **+124%** | **-43%** | **-43%** | **-46%** |
-| Grapple | **+127%** | **-36%** | **-44%** | **-51%** |
-| Payday | **+129%** | **-29%** | **-37%** | **-45%** |
-| Penthouse | **+125%** | **-35%** | **-37%** | **-51%** |
-| Rent Hike | **+121%** | **-37%** | **-43%** | **-50%** |
-| Smoke Bomb | **+131%** | **-35%** | **-40%** | **-44%** |
-| Stun Dart | **+115%** | **-38%** | **-44%** | **-43%** |
-| Swap Meet | **+121%** | **-39%** | **-39%** | **-40%** |
-| Tax Day | **+115%** | **-37%** | **-48%** | **-41%** |
-| Toll Booth | **+123%** | **-32%** | **-40%** | **-43%** |
+| Alarm | **+15%** | **+24%** | **+12%** | +2% |
+| Cash Bundle | **+16%** | **-10%** | -9% | +8% |
+| Collector | **-29%** | **-20%** | -10% | -5% |
+| Crowbar | **-11%** | +6% | **+15%** | **+33%** |
+| Deed | **+26%** | **+21%** | +5% | **+29%** |
+| Glue Trap | +2% | -1% | **-42%** | **-16%** |
+| Grapple | -7% | **+18%** | +1% | **-13%** |
+| Payday | +4% | **+29%** | +2% | **+12%** |
+| Penthouse | -5% | +4% | -2% | -8% |
+| Rent Hike | **-12%** | **-12%** | **-16%** | -6% |
+| Smoke Bomb | +3% | **+40%** | **-23%** | -4% |
+| Stun Dart | **+19%** | +1% | +8% | -1% |
+| Swap Meet | -2% | **-17%** | **-12%** | **-14%** |
+| Tax Day | +4% | **-13%** | **-36%** | +4% |
+| Toll Booth | +5% | **-25%** | **+13%** | +2% |
+
+**6 players** (each figure can easily be off by about ±31%)
+
+| Pocket card | Ching | Oinkers | Sackett | Vaultie |
+|---|---|---|---|---|
+| Alarm | +6% | +5% | **-17%** | **+20%** |
+| Cash Bundle | +2% | **+28%** | +9% | **-14%** |
+| Collector | +5% | +3% | **-25%** | **-27%** |
+| Crowbar | **+24%** | +10% | +2% | +4% |
+| Deed | +7% | **+18%** | -1% | +2% |
+| Glue Trap | -8% | -7% | -9% | **-16%** |
+| Grapple | +8% | **+37%** | **-12%** | **-44%** |
+| Payday | -5% | **+40%** | -8% | **+18%** |
+| Penthouse | +6% | **+17%** | **+14%** | **-19%** |
+| Rent Hike | **-14%** | **+11%** | -8% | **-17%** |
+| Smoke Bomb | +8% | **+11%** | **-10%** | **-19%** |
+| Stun Dart | +3% | +7% | **-20%** | **+12%** |
+| Swap Meet | -9% | **-13%** | -0% | -10% |
+| Tax Day | +3% | **+28%** | **+18%** | -9% |
+| Toll Booth | **+12%** | -9% | **-13%** | **-36%** |
 
 ## The guesses behind the model
 
@@ -230,8 +273,9 @@ Win chance compared with fair share. Bold means more than 10% away from fair.
 - Lag, safe-ground pushing and dodging are not modelled.
 
 **Choosing what to do**
+- Offered 1 of 2, a player takes the card a simple score likes best (deeds that extend a street, money, a way to steal); the random style picks blindly. With a full hand they throw away a useless card first.
 - Four fixed styles: claimer (claims first), thief (steals first), banker (goes home often, plays fewer attacks), random.
-- Players go home when they hold a few spare cards or a lot of cash, and everyone heads home near the end. Cashing one card takes 0.6 s; a new decision takes 0.8 s.
+- Players go home when they hold one or two Cash Bundles or a lot of cash, and everyone heads home near the end. Cashing one card takes 0.6 s; a new decision takes 0.8 s.
 - Each player runs for a crate 55% of the time.
 - Pocket card, character and style are all picked at random, and nobody changes plan because of what a rival picked.
 - There is no teaming up against the leader. Real friends will do that, so real leaders are probably weaker than here.

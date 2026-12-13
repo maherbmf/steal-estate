@@ -50,7 +50,8 @@ static func private_state(sim: MatchSim, peer: int) -> Dictionary:
 		safe["start"] = player.crack["start"]
 		safe["building"] = player.crack["building"]
 	return {"hand": player.hand.duplicate(true), "alarms": alarms, "safe": safe,
-			"grapple": player.grapple_left, "pocket": player.pocket}
+			"grapple": player.grapple_left, "pocket": player.pocket,
+			"offer": player.offer.duplicate(true), "next_draw": player.next_draw_at}
 
 
 ## Things that move every tick, sent with the movement packets.

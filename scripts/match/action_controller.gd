@@ -55,6 +55,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		_holding = false
 		if not session.me().get("action", {}).is_empty():
 			session.request("cancel")
+	elif event.is_action_pressed(&"pick_left"):
+		session.request("pick", {"index": 0})
+	elif event.is_action_pressed(&"pick_right"):
+		session.request("pick", {"index": 1})
 	elif event.is_action_pressed(&"tackle"):
 		view.tackle()
 
@@ -122,7 +126,7 @@ func context() -> Dictionary:
 			return _option("PROMPT_ZIP", func() -> void: session.request("zip"))
 	if held.is_empty():
 		held = {"id": "", "uid": 0}
-	if CityLayout.flat_distance(at, view.own_vault()) <= view.layout.n("vault_zone_m") and held["uid"] != 0:
+	if CityLayout.flat_distance(at, view.own_vault()) <= view.layout.n("vault_zone_m") and held["id"] == "cash_bundle":
 		return _option("PROMPT_CASH", func() -> void: session.request("cash", {"uid": held["uid"]}))
 	var building: String = view.layout.building_near(at, reach)
 	if building.is_empty():

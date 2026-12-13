@@ -40,13 +40,13 @@ func _draw() -> void:
 	draw_texture_rect(Art.icon(id, street_color), Rect2(centre - Vector2(48, 48), Vector2(96, 96)), false)
 	var font: Font = Style.heavy_font()
 	if street_name.is_empty():
-		_value(Vector2(AREA.x * 0.5, AREA.y - 31.0))
+		if id == "cash_bundle":
+			_value(Vector2(AREA.x * 0.5, AREA.y - 31.0))
 	else:
 		var band: Rect2 = Rect2(6, AREA.y - 48, AREA.x - 12, 40)
 		draw_style_box(Style.box(street_color, 0.0, 10, 0.0, 3), band)
 		draw_texture_rect(Art.badge("street_" + street_icon, street_color),
 				Rect2(AREA.x * 0.5 - 25, AREA.y - 53, 50, 50), false)
-		_value(Vector2(AREA.x - 34.0, HEADER + 18.0))
 	if not key_label.is_empty():
 		var badge: Vector2 = Vector2(6, 4)
 		draw_circle(badge, 21.0, Tokens.PAPER, true, -1.0, true)

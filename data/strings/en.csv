@@ -239,3 +239,5 @@ SET_OFF,Off
 SET_COPY,Copy log
 SET_COPIED,Copied
 SET_MUSIC,Music
+HELP_T_INCOME,Income
+HELP_T_CHOOSE,New card

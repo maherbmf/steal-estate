@@ -39,6 +39,28 @@ static func deposit(sim: MatchSim, player: SimPlayer) -> void:
 	Flow.sudden_deposit(sim, player)
 
 
+## Every owned building pays its owner on a shared timer, straight into the vault.
+static func pay_income(sim: MatchSim) -> void:
+	if sim.phase == MatchSim.Phase.SUDDEN or sim.now < sim.next_income_at:
+		return
+	sim.next_income_at = sim.now + Rules.f(&"income.interval_s")
+	for peer: int in sim.players:
+		var player: SimPlayer = sim.players[peer]
+		var total: float = 0.0
+		var from: Array[String] = []
+		for id: String in sim.buildings:
+			if sim.buildings[id]["owner"] != peer or sim.deeds.has(id):
+				continue
+			var street: String = sim.layout.buildings[id]["street"]
+			total += Rules.f(StringName("tiers.%s.income_k" % sim.layout.streets[street]["tier"]))
+			from.append(id)
+		if total <= 0.0:
+			continue
+		player.vault += total
+		player.stats["banked"] += total
+		sim.emit(&"income", {"player": peer, "amount": total, "buildings": from}, peer)
+
+
 static func bag_size(carried: float) -> int:
 	var size: int = 0
 	for step: Variant in Rules.value(&"economy.bag_steps_k"):

@@ -20,9 +20,11 @@ func begin(player_count: int = 3, characters: Array = []) -> void:
 	for peer: int in sim.players:
 		sim.players[peer].hand.clear()
 		sim.players[peer].next_draw_at = 9999.0
+		sim.players[peer].offer.clear()
 		place(peer, Vector3(-4 + index * 4, 0, 10))
 		index += 1
 	sim.next_drop_at = 9999.0
+	sim.next_income_at = 9999.0
 	sim.events.clear()
 
 

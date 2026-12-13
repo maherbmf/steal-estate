@@ -70,6 +70,8 @@ static func cash_card(sim: MatchSim, player: SimPlayer, uid: int) -> String:
 		return "not your card"
 	if not sim.in_own_vault(player) or not player.can_act(sim.now):
 		return "only at your own vault"
+	if card["id"] != "cash_bundle":
+		return "only cash bundles"
 	cancel(sim, player)
 	var value: float = float(card["value"]) + player.perk_value("cash_card_bonus_k", 0.0)
 	player.vault += value

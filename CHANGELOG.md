@@ -15,3 +15,4 @@
 - Fixes: bad or malformed messages from a player can no longer cause errors on the host; picking up a dropped Deed while cracking no longer leaves you with two; sudden death ends at once when the tied players leave; no zip line or grapple while glued; no grappling into a rival vault; a discarded half-used Grapple no longer shortens the next one.
 - Background music loop (made by tools/audio/generate_music.py) with its own volume in Settings.
 - The Big Job now ends if the thief abandons it: 15 s after breaking off a safe, or 45 s without starting the next one after a finished stage.
+- Card pacing and money changed: a choice of 2 cards every 20 s (10 s in Vault Rush), hand of 5, only Cash Bundles turn into money, every building pays 0.5 / 1 / 1.5K every 20 s, coins fly to your vault.

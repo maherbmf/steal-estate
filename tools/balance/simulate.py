@@ -11,6 +11,7 @@ Usage: python tools/balance/simulate.py [--scale 1.0] [--jobs N] [--seed 1]
 from __future__ import annotations
 
 import argparse
+import copy
 import csv
 import datetime
 import heapq
@@ -32,7 +33,7 @@ OUT = ROOT / "docs" / "balance" / "latest.md"
 GUESS = {
     "detour": 1.15,          # walking distance vs straight line (buildings in the way)
     "react_s": 0.8,          # pause before each new decision
-    "cash_card_s": 0.6,      # time to cash or discard one card
+    "cash_card_s": 0.6,      # time to cash one Cash Bundle
     "stop_hit": 0.75,        # chance to hit one dial stop at full zone width
     "respond": 0.75,         # chance an owner drops what they are doing to defend
     "catch_cracker": 0.9,    # tackle success on a player stuck at a safe
@@ -48,8 +49,9 @@ GUESS = {
 }
 
 POLICIES = ["claimer", "thief", "banker", "random"]
+SOURCES = ["cash", "income", "tolls", "deeds", "streets"]
 # How many spare (to-be-cashed) cards make each style head home.
-BANK_AT = {"claimer": 4, "thief": 4, "banker": 2, "random": 4}
+BANK_AT = {"claimer": 2, "thief": 2, "banker": 1, "random": 2}
 
 
 def load_data() -> dict:
@@ -169,6 +171,7 @@ class Player:
         self.deed = None            # building index being carried
         self.toll_ready: dict = {}
         self.stolen = 0
+        self.got = Counter()        # money received, by source
 
     def find(self, cid, street=None):
         for card in self.hand:
@@ -198,6 +201,8 @@ class Match:
         self.job = None                        # (thief, street)
         self.crate = None
         self.winner, self.how, self.end = None, "", 0.0
+        self.first_claimer = None
+        self.leaders = {}
         m = self.r["match"]
         self.rush_at = m["warmup_s"] + m["main_s"]
         self.over_at = self.rush_at + m["rush_s"]
@@ -287,6 +292,77 @@ class Match:
         if bonus > 0 and self.net(p) < min(self.net(q) for q in self.players if q is not p):
             table["crowbar"] *= 1 + bonus
         self.give(p, self.weighted(list(table), list(table.values())))
+
+    def pick_score(self, p, card):
+        """How much this player wants an offered card (a guess at sensible play)."""
+        cid = card["id"]
+        mine = [b for b in range(len(self.owner)) if self.held(b) == p.i]
+        rivals_own = any(o >= 0 and o != p.i for o in self.owner)
+        have = p.find(cid) is not None
+        if cid == "cash_bundle":
+            v = 2 + 1.5 * (card["value"] + self.perk(p, "cash_card_bonus_k", 0.0))
+            v += 2 if p.policy == "banker" else 0
+        elif cid == "deed":
+            idx = self.members(card["street"])
+            held = sum(c["id"] == "deed" and c["street"] == card["street"] for c in p.hand)
+            if held >= sum(self.owner[b] < 0 for b in idx):
+                return 0.0
+            v = 9 + 5 * sum(self.owner[b] == p.i for b in idx) + self.r["tiers"][self.city.streets[card["street"]]["tier"]]["deed_k"]
+            v += 3 if p.policy == "claimer" else 0
+        elif cid in ("crowbar", "swap_meet"):
+            v = 3 if have or not rivals_own else (9 if cid == "crowbar" else 7)
+            v += 4 if p.policy == "thief" else 0
+        elif cid == "big_job":
+            v = 16 if any(o >= 0 and o != p.i for o in self.street_owner.values()) else 2
+        elif cid in ("penthouse", "toll_booth", "rent_hike"):
+            v = 7 if self.complete(p.i) and not have else 1.5
+        elif cid == "alarm":
+            v = 6 if mine and not have else 2
+        else:
+            v = {"payday": 8, "collector": 5, "tax_day": 4}.get(cid, 2.5 if have else 3.5)
+        return v
+
+    def roll_card(self, p):
+        table = dict(self.r["deck"]["weights"])
+        bonus = self.r["comeback"]["last_place_crowbar"]
+        if bonus > 0 and self.net(p) < min(self.net(q) for q in self.players if q is not p):
+            table["crowbar"] *= 1 + bonus
+        return self.weighted(list(table), list(table.values()))
+
+    def offer(self, p):
+        """deck.gd make_offer + pick: choose 1 of 2; no offer with a full hand."""
+        limit = self.r["hand"]["limit"]
+        if len(p.hand) >= limit:          # throw away a useless non-money card first
+            keep = {id(c) for c in self.wanted(p)}
+            junk = [c for c in p.hand if c["id"] != "cash_bundle" and id(c) not in keep]
+            if junk:
+                self.spend(p, min(junk, key=lambda c: self.pick_score(p, c)))
+        if len(p.hand) >= limit:
+            self.stats["offers_missed"] += 1
+            return
+        cards, seen = [], set()
+        for attempt in range(20):
+            if len(cards) >= self.r["draw"]["choices"]:
+                break
+            cid = self.roll_card(p)
+            street = self.roll_street(p) if cid == "deed" else None
+            if (cid, street) in seen and attempt < 19:
+                continue
+            seen.add((cid, street))
+            value = self.d["cards"][cid]["cash_value"]
+            if cid == "cash_bundle":
+                cb = self.r["cash_bundle"]
+                value = self.weighted(cb["values"], cb["weights"])
+            cards.append({"id": cid, "value": value, "street": street})
+        card = self.choose(p, cards)
+        if card["id"] == "grapple" and p.grapple <= 0:
+            p.grapple = self.r["grapple"]["charges"]
+        p.hand.append(card)
+
+    def choose(self, p, cards):
+        if p.policy == "random":
+            return self.rng.choice(cards)
+        return max(cards, key=lambda c: self.pick_score(p, c) + self.rng.random())
 
     def deal(self, p):
         used = []
@@ -381,6 +457,7 @@ class Match:
         for _ in range(times):
             paid = self.charge(p, self.hiked(owner, amount))
             owner.vault += paid
+            owner.got["tolls"] += paid
             self.stats["toll_k"] += paid
 
     # --- knockdowns and carried deeds
@@ -603,11 +680,11 @@ class Match:
                 ok = self.rng.random() < 0.6
             if ok:
                 keep.append(card)
-        return keep[: self.r["hand"]["limit"] - 2]
+        return [c for c in keep if c["id"] != "cash_bundle"][: self.r["hand"]["limit"] - 1]
 
     def spare(self, p):
-        keep = {id(c) for c in self.wanted(p)}
-        return [c for c in p.hand if id(c) not in keep]
+        """Cards that can be turned into money: only Cash Bundles."""
+        return [c for c in p.hand if c["id"] == "cash_bundle"]
 
     def arrive_home(self, p):
         p.vault += p.carried
@@ -630,6 +707,7 @@ class Match:
             self.spend(p, card)
             amount = card["value"] + (self.perk(p, "cash_card_bonus_k", 0.0) if self.g["cash_perk"] else 0.0)
             p.vault += amount
+            p.got["cash"] += amount
             self.stats["cashed_k"] += amount
         self.arrive_home(p)
 
@@ -770,7 +848,7 @@ class Match:
             pool = [fn for _, fn in ranked] + ([home] if not at_home else [])
             if pool and self.rng.random() < 0.85:
                 return self.rng.choice(pool)()
-        heavy = len(spare) >= bank_at or (full and spare) or p.carried >= 8
+        heavy = len(spare) >= bank_at or (full and bool(spare)) or p.carried >= 8
         if not at_home and heavy:
             back = self.city.dist[p.place][p.home] / 25
             home_score = 8 + 3 * len(spare) + p.carried / 2 - back + (6 if p.policy == "banker" else 0)
@@ -788,6 +866,8 @@ class Match:
         self.toll(p, self.city.buildings[b]["street"], 2.0)
         if self.owner[b] < 0 and card in p.hand:
             self.spend(p, card)
+            if self.first_claimer is None:
+                self.first_claimer = p.i
             self.set_owner(b, p.i)
         self.think(p)
 
@@ -874,6 +954,9 @@ class Match:
             self.push(warm + draw_s, "draw", p.i)
         self.push(warm + self.r["drop"]["interval_s"], "crate_call")
         self.push(self.rush_at, "rush")
+        self.push(warm + self.r["income"]["interval_s"], "income")
+        for mark in (90, 240):
+            self.push(warm + mark, "snap", mark)
         while self.queue and self.winner is None:
             t, _, kind, args = heapq.heappop(self.queue)
             if t >= self.over_at:
@@ -885,15 +968,20 @@ class Match:
                     fn(self.players[pi], *rest)
             elif kind == "draw":
                 p = self.players[args[0]]
-                if len(p.hand) >= self.r["hand"]["limit"]:
-                    spare = self.spare(p)
-                    # A full hand away from home: throw away the weakest card (cheap to do).
-                    if spare and p.place != p.home and spare[-1]["value"] <= 1:
-                        self.spend(p, spare[-1])
-                if len(p.hand) < self.r["hand"]["limit"]:
-                    self.draw(p)
+                self.offer(p)
                 factor = self.r["draw"]["rush_interval_factor"] if self.rush() else 1.0
                 self.push(t + draw_s * factor, "draw", p.i)
+            elif kind == "income":
+                for b in range(len(self.owner)):
+                    o = self.held(b)
+                    if o >= 0:
+                        amount = self.r["tiers"][self.city.buildings[b]["tier"]]["income_k"]
+                        self.players[o].vault += amount
+                        self.players[o].got["income"] += amount
+                        self.stats["income_k"] += amount
+                self.push(t + self.r["income"]["interval_s"], "income")
+            elif kind == "snap":
+                self.leaders[args[0]] = max(self.players, key=lambda q: (self.net(q), self.rng.random())).i
             elif kind == "rush":
                 self.call_crate()
             elif kind == "crate_call":
@@ -926,6 +1014,7 @@ class Camper(Match):
         if p.i != 0:
             return super().think(p)
         p.task = "vault"
+        p.hand = [c for c in p.hand if c["id"] == "cash_bundle"]
         if p.hand:
             self.later(p, self.now + self.g["cash_card_s"], self.cash, p.hand[0])
         else:
@@ -937,6 +1026,11 @@ class Camper(Match):
         p.vault += p.carried
         p.carried = 0.0
         self.think(p)
+
+    def choose(self, p, cards):
+        if p.i != 0:
+            return super().choose(p, cards)
+        return max(cards, key=lambda c: (c["id"] == "cash_bundle", c["value"]))
 
     def respond(self, thief, b, window, delay=0.0):
         if self.owner[b] != 0:
@@ -963,6 +1057,15 @@ def run_batch(job):
     if players not in _CITIES:
         _CITIES[players] = City(_DATA["city"], players)
     city = _CITIES[players]
+    data = _DATA
+    if "rules" in overrides:
+        data = {**_DATA, "rules": copy.deepcopy(_DATA["rules"])}
+        for path, value in overrides["rules"].items():
+            *keys, last = path.split(".")
+            node = data["rules"]
+            for key in keys:
+                node = node[key]
+            node[last] = value
     guess = {**GUESS, **overrides}
     chars = sorted(_DATA["chars"])
     pockets = sorted(c for c, v in _DATA["cards"].items() if not v["drop_only"] and v["cash_value"] <= 3)
@@ -971,8 +1074,11 @@ def run_batch(job):
     lengths, firsts = [], []
     for m in range(matches):
         setup = [(pick.choice(chars), pick.choice(pockets), pick.choice(POLICIES)) for _ in range(players)]
+        if mode == "same":      # one shared style per match, so style cannot explain who leads
+            style = pick.choice(POLICIES[:3])
+            setup = [(c, k, style) for c, k, _ in setup]
         cls = Camper if mode == "camper" else Match
-        match = cls(_DATA, city, setup, seed * 1_000_003 + m, guess).run()
+        match = cls(data, city, setup, seed * 1_000_003 + m, guess).run()
         t["matches"] += 1
         for p in match.players:
             won = p.i == match.winner
@@ -983,6 +1089,15 @@ def run_batch(job):
         for k, v in match.stats.items():
             t[("stat", k)] += v
         t[("how", match.how)] += 1
+        for label, seat in [("first", match.first_claimer)] + list(match.leaders.items()):
+            if seat is not None:
+                t[("lead_seen", label)] += 1
+                t[("lead_won", label)] += seat == match.winner
+        w = match.players[match.winner]
+        for key in ("cash", "income", "tolls"):
+            t[("src", key)] += w.got[key]
+        t[("src", "deeds")] += sum(match.value(b) for b in range(len(match.owner)) if match.held(b) == w.i)
+        t[("src", "streets")] += len(match.complete(w.i)) * data["rules"]["win"]["street_bonus_k"]
         winner = match.players[match.winner]
         t["winner_cash"] += winner.vault + winner.carried * _DATA["rules"]["win"]["carried_cash_factor"]
         t["winner_net"] += match.net(winner)
@@ -1073,52 +1188,42 @@ def report(data, results, extra, matches_total, seed):
          "lands are **guesses** (listed at the end). Treat every figure as a hint about where to look, "
          "then check it with real matches.", ""]
 
-    # headlines
-    L += ["## Headlines", ""]
-    flagged_chars, flagged_pockets = [], []
-    for n in sizes:
-        for c in chars:
-            i, e, _ = share(results[n], "char", c)
-            if verdict(i, e) != "ok":
-                flagged_chars.append(f"{who(c)} at {n} players ({i - 1:+.0%})")
-        for c in pockets:
-            i, e, _ = share(results[n], "pocket", c)
-            if verdict(i, e) != "ok":
-                flagged_pockets.append(f"{name(c)} at {n} players ({i - 1:+.0%})")
-    pocket_spread = max(abs(share(results[n], "pocket", c)[0] - 1) for n in sizes for c in pockets)
-    ching = ", ".join(f"{share(results[n], 'char', 'ching')[0] - 1:+.0%} at {n}" for n in sizes) if "ching" in chars else ""
-    camp = extra["camper"]
-    camp_rate = {n: camp[n]["t"][("won", "seat", 0)] / camp[n]["t"]["matches"] for n in camp}
-    strong = [str(n) for n in camp if camp_rate[n] * n > 1.10]
-    camp_title = (f"**Staying in your vault all match beats fair share with {' and '.join(strong)} players**" if strong
-                  else "**Staying in your vault all match did not beat fair share**")
-    camp_text = "; ".join(f"{pct(camp_rate[n])} of {n}-player matches (fair share {pct(1 / n)})" for n in camp)
-    off = extra["what_if"][-1][1]
-    others = [c for c in chars if c != "ching"]
-    off_text = ", ".join(f"{who(c)} {share(off, 'char', c)[0] - 1:+.0%}" for c in chars)
-    ratio = lambda k: ", ".join(f"{fn(results[n])} at {n}" for n, fn in ((n, k) for n in sizes))
-    L += [f"1. **Cashing cards looks far more valuable than owning buildings.** This part is plain arithmetic: a player is "
-          f"dealt up to about {draws:.0f} cards in a match, worth {mean:.1f}K each on average, so up to roughly "
-          f"{draws * mean:.0f}K if every one is cashed. Three complete streets plus their bonuses are worth about {three}K. "
-          f"Cashing takes no hold time and nobody can tackle you inside your own vault. In the model, cash makes up "
-          f"{ratio(lambda r: pct(r['t']['winner_cash'] / max(r['t']['winner_net'], 1)))} players of the winner's final worth.",
-          f"2. {camp_title} (extra check). One player who never leaves and cashes everything "
-          f"won {camp_text}. Rivals cannot enter your vault zone, so their only defence is to finish 3 streets first "
-          f"(which in this model happens often with 2 players).",
-          f"3. **Ching looks much too strong.** Ching is {ching or 'not in the data'} players compared with fair share. "
-          f"+1K on a card worth {mean:.1f}K on average is about half as much money again, every time. "
-          f"With that bonus ignored (a test inside the model only), 4-player results were: {off_text}.",
-          "4. **Characters outside fair share by more than 10%:** " + ("; ".join(flagged_chars) if flagged_chars else "none")
-          + ". When one character wins a lot more, the others must win less, so read this together with point 3.",
-          ("5. **Pocket cards outside fair share by more than 10%:** " + "; ".join(flagged_pockets)
-           + ". These are much less certain than the points above (see the table of changed guesses)." if flagged_pockets else
-           f"5. **No pocket card stands out.** Averaged over the characters, every one is within {pocket_spread:.0%} of fair share. "
-           f"One chosen card among up to about {draws:.0f} dealt makes little difference in this model."),
-          f"6. **Ending early by 3 streets** happened in {ratio(lambda r: pct(r['t'][('how', 'streets')] / r['t']['matches']))} players. "
-          f"The first complete street took about {ratio(lambda r: clock(r['firsts'].mean()) if len(r['firsts']) else 'never')} players.",
-          "7. **Tax Day probably does nothing to its victims** (found while reading the code, not tested in the game). "
-          "The dropped cash lands 0.8 m from the victim and pickup reach is 1.2 m, so they scoop it straight back up. "
-          "Please have this checked before judging that card.", ""]
+    def lead(r, key):
+        return r["t"][("lead_won", key)] / max(r["t"][("lead_seen", key)], 1) * r["players"]
+
+    def src(r):
+        total = sum(r["t"][("src", k)] for k in SOURCES)
+        return {k: r["t"][("src", k)] / max(total, 1) for k in SOURCES}
+
+    def camp(res):
+        return res["t"][("won", "seat", 0)] / res["t"]["matches"] * res["players"]
+
+    same = extra["same"]
+    L += ["## Snowball: does getting ahead decide it?", "",
+          "1.0x is fair share. All players in a match share one style here, so style cannot explain who leads. "
+          "A leader winning more than fair is normal in any game; near fair-share-times-players means it is already decided.", ""]
+    rows = [[label] + [f"{lead(same[n], key):.2f}x ({lead(same[n], key) / n:.0%} of matches)" for n in sizes]
+            for label, key in (("First player to claim wins", "first"), ("Leader after 1:30 wins", 90), ("Leader after 4:00 wins", 240))]
+    L += table(["What"] + [f"{n} players" for n in sizes], rows) + [""]
+    L += ["## Where the winner's worth comes from", "",
+          "Share of everything the winner gained (bundles cashed, income, tolls received, deeds and street bonuses held at the end). "
+          "Money paid out and scooped or crate money are not counted.", ""]
+    L += table(["Source"] + [f"{n} players" for n in sizes],
+               [[k] + [pct(src(results[n])[k]) for n in sizes] for k in SOURCES]) + [""]
+    L += ["## Sitting in the vault", "",
+          "One player never leaves, takes Cash Bundles whenever offered and cashes them. Win rate against fair share: "
+          + ", ".join(f"{camp(extra['camper'][n]):.2f}x at {n} players" for n in sizes) + ".", ""]
+    L += ["## One number changed at a time (data/ itself is unchanged)", ""]
+    for n in (2, 4):
+        rows = []
+        for label, mixed, alike in extra["rules"][n]:
+            r = mixed["t"]
+            rows.append([label, f"{lead(alike, 'first'):.2f}x", f"{lead(alike, 90):.2f}x", f"{lead(alike, 240):.2f}x",
+                         pct(r[("how", "streets")] / r["matches"]), pct(src(mixed)["income"]), pct(src(mixed)["cash"]),
+                         " / ".join(f"{share(mixed, 'policy', p)[0] - 1:+.0%}" for p in POLICIES[:3])])
+        L += [f"**{n} players**", ""]
+        L += table(["Change", "First claimer", "Leader 1:30", "Leader 4:00", "3-street finish", "Income share",
+                    "Bundle share", "claimer / thief / banker"], rows) + [""]
 
     # match shape
     L += ["## How matches go", ""]
@@ -1200,10 +1305,9 @@ def report(data, results, extra, matches_total, seed):
     L += table(["Changed guess"] + [who(c) for c in chars] + ["Best pocket", "Worst pocket", "Any street done", "Thefts"], rows) + [""]
 
     L += ["## What to try in real matches", "",
+          "- Note who claims first and who leads at 4 minutes, then who wins.",
           "- Have one person stay in their vault and cash every card for a whole match. Do they win? Is it fun for anyone?",
-          "- Write down, per match: time of the first complete street, how many thefts worked, and how much of the winner's worth was cash.",
-          "- Play Tax Day on a friend and watch whether their cash actually ends up on the ground for others.",
-          "- If Ching keeps winning, look at the +1K per cashed card first.",
+          "- Time the first complete street and count thefts that worked.",
           "- No rules or numbers were changed by this report. Any change is your decision.", ""]
 
     L += ["## Every character and pocket card pair", "",
@@ -1238,8 +1342,9 @@ def report(data, results, extra, matches_total, seed):
           "- Lag, safe-ground pushing and dodging are not modelled.",
           "",
           "**Choosing what to do**",
+          "- Offered 1 of 2, a player takes the card a simple score likes best (deeds that extend a street, money, a way to steal); the random style picks blindly. With a full hand they throw away a useless card first.",
           "- Four fixed styles: claimer (claims first), thief (steals first), banker (goes home often, plays fewer attacks), random.",
-          f"- Players go home when they hold a few spare cards or a lot of cash, and everyone heads home near the end. Cashing one card takes {G['cash_card_s']} s; a new decision takes {G['react_s']} s.",
+          f"- Players go home when they hold one or two Cash Bundles or a lot of cash, and everyone heads home near the end. Cashing one card takes {G['cash_card_s']} s; a new decision takes {G['react_s']} s.",
           f"- Each player runs for a crate {pct(G['crate_go'])} of the time.",
           "- Pocket card, character and style are all picked at random, and nobody changes plan because of what a rival picked.",
           "- There is no teaming up against the leader. Real friends will do that, so real leaders are probably weaker than here.",
@@ -1275,12 +1380,27 @@ def main():
         ("Cashing is slow and put off", {"cash_card_s": 2.0, "bank_at": 1.5}),
         ("Ching's bonus ignored (test only)", {"cash_perk": False}),
     ]
+    changes = [
+        ("(nothing changed)", {}),
+        ("income.interval_s 40", {"income.interval_s": 40}),
+        ("income off", {"income.interval_s": 100000}),
+        ("income.interval_s 10", {"income.interval_s": 10}),
+        ("win.street_bonus_k 10", {"win.street_bonus_k": 10}),
+        ("win.streets_to_win 2", {"win.streets_to_win": 2}),
+        ("deck.weights.crowbar 18", {"deck.weights.crowbar": 18}),
+        ("draw.interval_s 15", {"draw.interval_s": 15}),
+    ]
     with ProcessPoolExecutor(max_workers=args.jobs) as pool:
         results = {p: simulate(pool, p, n(c), args.seed + p) for p, c in ((2, 60000), (4, 40000), (6, 30000))}
         extra = {"camper": {p: simulate(pool, p, n(4000), args.seed + 50 + p, mode="camper") for p in results},
+                 "same": {p: simulate(pool, p, n(24000), args.seed + 70 + p, mode="same") for p in results},
+                 "rules": {p: [(label, simulate(pool, p, n(12000), args.seed + 80 + p, {"rules": o}),
+                                simulate(pool, p, n(12000), args.seed + 85 + p, {"rules": o}, "same"))
+                               for label, o in changes] for p in (2, 4)},
                  "what_if": [(label, simulate(pool, 4, n(8000), args.seed + 90, o)) for label, o in what_ifs]}
     total = sum(r["t"]["matches"] for r in list(results.values()) + list(extra["camper"].values())
-                + [r for _, r in extra["what_if"]])
+                + [r for _, r in extra["what_if"]] + list(extra["same"].values())
+                + [r for rows in extra["rules"].values() for row in rows for r in row[1:]])
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(report(data, results, extra, total, args.seed), encoding="utf-8")
     print("Wrote docs/balance/latest.md")

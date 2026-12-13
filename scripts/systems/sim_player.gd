@@ -41,6 +41,8 @@ var swimming: bool = false
 var connected: bool = true
 var remove_at: float = 0.0
 var next_draw_at: float = 0.0
+## Cards waiting for the player to pick one of them.
+var offer: Array[Dictionary] = []
 var toll_ready: Dictionary = {}
 var booth_next: Dictionary = {}
 var inside: Dictionary = {}

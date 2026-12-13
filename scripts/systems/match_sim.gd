@@ -25,6 +25,7 @@ var drones: Dictionary = {}
 var crate: Dictionary = {}
 var big_job: Dictionary = {}
 var next_drop_at: float = 0.0
+var next_income_at: float = 0.0
 var results: Array = []
 ## Tied player ids during sudden death.
 var tied: Array = []
@@ -83,6 +84,7 @@ func start(roster: Dictionary, seed_value: int) -> void:
 		Deck.deal_start(self, players[peer])
 	phase = Phase.WARMUP
 	phase_ends = Rules.f(&"match.warmup_s")
+	next_income_at = phase_ends + Rules.f(&"income.interval_s")
 
 
 func vault_of(player: SimPlayer) -> Vector3:
@@ -117,6 +119,7 @@ func step(delta: float) -> void:
 	Gadgets.tick(self, delta)
 	Pickups.world_tick(self, delta)
 	Drops.tick(self)
+	Economy.pay_income(self)
 	Flow.check_win(self)
 
 
@@ -146,6 +149,8 @@ func request(peer: int, kind: String, args: Dictionary) -> String:
 					float(args.get("view_age", 0.0)))
 		"press":
 			return Heists.press(self, player, float(args.get("t", 0.0)), float(args.get("rtt", 0.0)))
+		"pick":
+			return Deck.pick(self, player, int(args.get("index", -1)))
 		"crate":
 			return Drops.begin_pickup(self, player)
 		"zip":
@@ -162,7 +167,7 @@ static func _clean(args: Dictionary) -> Dictionary:
 		var value: Variant = args[key]
 		var ok: bool = false
 		match str(key):
-			"uid", "rival", "view_age", "t", "rtt":
+			"uid", "rival", "view_age", "t", "rtt", "index":
 				ok = (value is int or value is float) and is_finite(value)
 			"dir", "point":
 				ok = value is Vector3 and (value as Vector3).is_finite()

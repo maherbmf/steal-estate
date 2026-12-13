@@ -6,7 +6,7 @@ func test_spec_numbers_load() -> void:
 	var rules: Node = tree.root.get_node("Rules")
 	near(rules.f(&"move.run_mps"), 6.0, 0.001, "run speed")
 	near(rules.f(&"tackle.knockdown_s"), 1.5, 0.001, "knockdown")
-	equal(rules.i(&"hand.limit"), 7, "hand limit")
+	equal(rules.i(&"hand.limit"), 5, "hand limit")
 	equal(rules.b(&"comeback.announce_drops"), true, "announced drops on")
 	equal(rules.b(&"controls.smart_play"), false, "smart play off")
 

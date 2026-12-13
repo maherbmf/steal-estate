@@ -55,7 +55,7 @@ func test_vault_rush_doubles_tolls_and_speeds_draws() -> void:
 	check(not sim.crate.is_empty(), "a drop at once")
 	p(1).next_draw_at = sim.now
 	run(0.1)
-	near(p(1).next_draw_at - sim.now, 3.0, 0.2, "draws twice as fast")
+	near(p(1).next_draw_at - sim.now, 10.0, 0.2, "draws twice as fast")
 
 
 func test_drop_is_announced_then_taken_by_holding() -> void:

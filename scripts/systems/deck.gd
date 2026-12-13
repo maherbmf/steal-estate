@@ -14,6 +14,7 @@ static func make(sim: MatchSim, card_id: String, street: String = "") -> Diction
 
 static func deal_start(sim: MatchSim, player: SimPlayer) -> void:
 	player.hand.clear()
+	player.offer.clear()
 	var used: Array[String] = []
 	for index: int in Rules.i(&"hand.start_deeds"):
 		var street: String = roll_street(sim, used)
@@ -34,8 +35,35 @@ static func tick(sim: MatchSim, player: SimPlayer) -> void:
 	if sim.phase == MatchSim.Phase.RUSH:
 		interval *= Rules.f(&"draw.rush_interval_factor")
 	player.next_draw_at = sim.now + interval
-	if player.hand.size() < Rules.i(&"hand.limit"):
-		draw(sim, player)
+	if player.offer.is_empty() and player.hand.size() < Rules.i(&"hand.limit"):
+		make_offer(sim, player)
+
+
+## Cards to choose between; they join the hand only when picked.
+static func make_offer(sim: MatchSim, player: SimPlayer) -> void:
+	var seen: Array[String] = []
+	for attempt: int in 20:
+		if player.offer.size() >= Rules.i(&"draw.choices"):
+			break
+		var id: String = roll_card(sim, player)
+		var street: String = roll_street(sim, [], player) if id == "deed" else ""
+		if seen.has(id + street) and attempt < 19:
+			continue
+		seen.append(id + street)
+		player.offer.append(make(sim, id, street))
+	sim.emit(&"card_offer", {}, player.id)
+
+
+static func pick(sim: MatchSim, player: SimPlayer, index: int) -> String:
+	if index < 0 or index >= player.offer.size():
+		return "nothing to pick"
+	if player.hand.size() >= Rules.i(&"hand.limit"):
+		return "hand full"
+	var card: Dictionary = player.offer[index]
+	player.offer.clear()
+	_give(sim, player, card)
+	sim.emit(&"card_draw", {"card": card["id"]}, player.id)
+	return ""
 
 
 static func draw(sim: MatchSim, player: SimPlayer) -> void:

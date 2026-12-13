@@ -5,6 +5,7 @@ extends Node3D
 
 const PLAYER_SCENE: PackedScene = preload("res://scenes/player/player.tscn")
 const Guides := preload("res://scripts/match/guides.gd")
+const OfferPanel := preload("res://scripts/ui/offer_panel.gd")
 
 var session: ClientSession
 var layout: CityLayout
@@ -53,6 +54,9 @@ func setup(client: ClientSession, count: int, spawn: Vector3) -> void:
 	var guides: Guides = Guides.new()
 	guides.view = self
 	add_child(guides)
+	var offers: OfferPanel = OfferPanel.new()
+	offers.view = self
+	add_child(offers)
 	session.corrected.connect(player.teleport)
 	session.game_event.connect(_show_effect)
 	session.rejected.connect(_on_rejected)
@@ -167,7 +171,8 @@ func _on_rejected(kind: String, reason: String) -> void:
 		player.limits.lunge_left_s = 0.0
 		_lunged_ms = -1000000
 	# A dial press inside the pause after a miss does nothing, so say nothing.
-	if reason != "ignored":
+	# A full hand or a double press on the card choice needs no words either.
+	if not reason in ["ignored", "hand full", "nothing to pick"]:
 		toast(reason)
 
 

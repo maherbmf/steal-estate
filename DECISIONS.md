@@ -29,3 +29,5 @@ Format: date | area | decision | why | who decided
 | 2026-12-13 | UI | Pictures replace words wherever possible; card names, player names and one-word button labels stay | Owner asked for minimum reading | Owner |
 | 2026-12-13 | Glue Trap | A rooted player cannot use a zip line or grapple (as with tackle) | The spec says rooted; rides escaped it | Not yet approved |
 | 2026-12-13 | The Big Job | Expires 15 s after the thief breaks off a safe (owner approved); 45 s to start the next safe after a finished stage (`big_job.next_stage_s`) | An abandoned job blocked all later ones; 45 s leaves time to bank and walk back | 15 s: owner. 45 s: not yet approved |
+| 2026-12-13 | Card pacing | Pick 1 of 2 cards every 20 s (10 s in Vault Rush); hand 5, start with 4; unpicked choices wait, they do not stack. Overrides spec 4 | First playtest: cards too fast, no strategy | Owner |
+| 2026-12-13 | Money | Only Cash Bundles can be cashed; every owned building pays 0.5 / 1 / 1.5K (low / mid / high) every 20 s into the vault; none in sudden death. Overrides spec 4 | Cashing any card beat building | Owner asked; amounts not yet approved |

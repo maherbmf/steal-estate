@@ -12,11 +12,12 @@ const STEPS: Array = [
 	["HELP_T_CLAIM", Tokens.CASH_MINT, ["deed", ">", "door", "&interact", ">", "flag", "=   ",
 			"street3", "rival", ">", "coin"]],
 	["HELP_T_BANK", Tokens.CASH_MINT, ["bag", "warn", ">", "vault", "lock", "=   ",
-			"payday", "vault", "@interact", ">", "coin"]],
+			"cash_bundle", "vault", "@interact", ">", "coin"]],
 	["HELP_T_STEAL", Tokens.ALARM_RED, ["crowbar", ">", "rival", "door", "&interact", ">", "dial", ">",
 			"deed", ">", "vault"]],
 	["HELP_T_TACKLE", Tokens.ALARM_RED, ["@tackle", "tackle", ">", "stars", "bag", "deed", "=   ",
 			"vault", "shield"]],
+	["HELP_T_INCOME", Tokens.LOOT_GOLD, ["flag", ">", "hourglass", ">", "coin", ">", "vault", "lock"]],
 ]
 ## Title key, pictures. Keys named with # have no action of their own to look up.
 const CONTROLS: Array = [
@@ -27,6 +28,7 @@ const CONTROLS: Array = [
 	["HELP_T_TACKLE", ["@tackle"], ["@tackle"]],
 	["HELP_T_CARD", ["@play_card"], ["@play_card"]],
 	["HELP_T_PICK", ["#1-7", "wheel"], ["#LB", "#RB"]],
+	["HELP_T_CHOOSE", ["#Z", "#X"], ["#◀", "#▶"]],
 	["HELP_T_DROP", ["&discard", "trash"], ["&discard", "trash"]],
 	["HELP_T_PAUSE", ["@pause"], ["@pause"]],
 ]
