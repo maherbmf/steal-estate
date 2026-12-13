@@ -28,3 +28,4 @@ Format: date | area | decision | why | who decided
 | 2026-12-13 | Numbers | Added values the spec lacked (interaction range, hit radii, zip and grapple speed, smoke throw distance); listed as _suggested in rules.json | Needed to build; tune in playtests | Claude, not yet approved |
 | 2026-12-13 | UI | Pictures replace words wherever possible; card names, player names and one-word button labels stay | Owner asked for minimum reading | Owner |
 | 2026-12-13 | Glue Trap | A rooted player cannot use a zip line or grapple (as with tackle) | The spec says rooted; rides escaped it | Not yet approved |
+| 2026-12-13 | The Big Job | Expires 15 s after the thief breaks off a safe (owner approved); 45 s to start the next safe after a finished stage (`big_job.next_stage_s`) | An abandoned job blocked all later ones; 45 s leaves time to bank and walk back | 15 s: owner. 45 s: not yet approved |

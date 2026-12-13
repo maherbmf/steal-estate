@@ -14,3 +14,4 @@
 - Settings screen (volume, mouse and stick speed, invert Y, fullscreen, vsync, quality, less motion) with a Copy log button for bug reports.
 - Fixes: bad or malformed messages from a player can no longer cause errors on the host; picking up a dropped Deed while cracking no longer leaves you with two; sudden death ends at once when the tied players leave; no zip line or grapple while glued; no grappling into a rival vault; a discarded half-used Grapple no longer shortens the next one.
 - Background music loop (made by tools/audio/generate_music.py) with its own volume in Settings.
+- The Big Job now ends if the thief abandons it: 15 s after breaking off a safe, or 45 s without starting the next one after a finished stage.

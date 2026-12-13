@@ -203,15 +203,27 @@ static func _succeed(sim: MatchSim, player: SimPlayer, building: String) -> void
 	if sim.big_job.get("thief", 0) == player.id \
 			and sim.layout.buildings[building]["street"] == sim.big_job["street"]:
 		sim.big_job["done"].append(building)
+		sim.big_job["between"] = true
 	Ownership.refresh(sim)
 
 
-## A knocked-down thief has a window to come back to the job.
+## A thief who is knocked down or breaks off has a short window to come back. After a finished
+## stage there is a longer one to reach the next door.
 static func _tick_job(sim: MatchSim, player: SimPlayer) -> void:
 	if sim.big_job.get("thief", 0) != player.id:
 		return
-	var waiting: float = sim.big_job["resume_until"]
-	if waiting > 0.0 and sim.now > waiting:
+	var working: bool = player.lock != null or player.action.get("kind", "") == "crack_start"
+	var carrying: String = carried_by(sim, player.id)
+	if working or (not carrying.is_empty()
+			and sim.layout.buildings[carrying]["street"] == sim.big_job["street"]):
+		sim.big_job["resume_until"] = 0.0
+		if working:
+			sim.big_job["between"] = false
+	elif float(sim.big_job["resume_until"]) <= 0.0:
+		var window: StringName = &"big_job.next_stage_s" if sim.big_job.get("between", false) \
+				else &"big_job.resume_window_s"
+		sim.big_job["resume_until"] = sim.now + Rules.f(window)
+	elif sim.now > float(sim.big_job["resume_until"]):
 		sim.big_job = {}
 		return
 	# End the job once nothing on the street is left to rob, or it would block all later ones.

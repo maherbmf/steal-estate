@@ -13,7 +13,7 @@
   "toll": {"passive_cooldown_s": 10, "booth_duration_s": 30, "booth_interval_s": 2, "rush_multiplier": 2, "penthouse_bonus": 0.5, "rent_hike_multiplier": 2},
   "crack": {"start_hold_s": 1, "stops": 3, "zone_deg": 40, "zone_shrink_deg": 6, "miss_penalty_s": 1.5, "owner_alert_delay_s": 2, "rush_time_factor": 0.75, "alarm_reveal_s": 8, "latency_tolerance_ms": 120, "needle_dps": 200, "speed_step": 0.25},
   "deed_item": {"sprint_penalty": 0.1, "return_s": 10},
-  "big_job": {"stages": 3, "stops_per_stage": 2, "resume_window_s": 15},
+  "big_job": {"stages": 3, "stops_per_stage": 2, "resume_window_s": 15, "next_stage_s": 45},
   "swap_meet": {"hold_s": 2},
   "alarm": {"install_hold_s": 1, "max_per_building": 1},
   "glue_trap": {"root_s": 3, "life_s": 60, "visible_m": 6, "max_active": 2, "radius_m": 0.9},

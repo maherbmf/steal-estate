@@ -164,3 +164,27 @@ func test_big_job_resume_window() -> void:
 	check(not sim.big_job.is_empty(), "still open")
 	run(1.5)
 	check(sim.big_job.is_empty(), "expired after 15 s")
+
+
+func test_big_job_expires_when_the_thief_walks_off() -> void:
+	begin(3)
+	own(2, "mint")
+	place(1, door("mint:0"))
+	use(1, give(1, "big_job"), {"target": "mint:0"})
+	run(3.0)
+	check(not sim.big_job.is_empty(), "running while at the safe")
+	place(1, sim.layout.vaults[p(1).vault_index])
+	run(14.0)
+	check(not sim.big_job.is_empty(), "still open")
+	run(1.5)
+	check(sim.big_job.is_empty(), "abandoned job expired")
+
+
+func test_big_job_gives_longer_between_stages() -> void:
+	begin(3)
+	own(2, "mint")
+	sim.big_job = {"thief": 1, "street": "mint", "done": ["mint:0"], "resume_until": 0.0, "between": true}
+	run(44.0)
+	check(not sim.big_job.is_empty(), "time to walk to the next door")
+	run(1.5)
+	check(sim.big_job.is_empty(), "expired in the end")
