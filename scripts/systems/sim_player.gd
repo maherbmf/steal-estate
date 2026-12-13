@@ -21,6 +21,18 @@ var vault: float = 0.0
 ## Each {uid, id, value, street}.
 var hand: Array[Dictionary] = []
 
+var health: float = 100.0
+var ammo: int = 0
+var reload_until: float = 0.0
+var fire_ready_at: float = 0.0
+## Non-zero while dead; respawn at that time.
+var dead_until: float = 0.0
+## Spawn protection; firing ends it.
+var protected_until: float = 0.0
+var hurt_at: float = -100.0
+## A blast is pushing them, so faster movement is believable until then.
+var shoved_until: float = 0.0
+
 var knocked_until: float = 0.0
 var immune_until: float = 0.0
 var rooted_until: float = 0.0
@@ -58,7 +70,7 @@ var toll_ready: Dictionary = {}
 var booth_next: Dictionary = {}
 var inside: Dictionary = {}
 var stats: Dictionary = {"claims": 0, "heists": 0, "tackles": 0, "banked": 0.0,
-		"tolls": 0.0, "cards": 0, "knocked": 0}
+		"tolls": 0.0, "cards": 0, "knocked": 0, "kills": 0, "deaths": 0}
 
 
 func perk() -> Dictionary:

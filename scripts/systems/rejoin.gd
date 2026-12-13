@@ -18,7 +18,7 @@ static func move(sim: MatchSim, old: int, new: int) -> void:
 	for id: String in sim.deeds:
 		if sim.deeds[id]["carrier"] == old:
 			sim.deeds[id]["carrier"] = new
-	for store: Dictionary in [sim.traps, sim.darts, sim.drones]:
+	for store: Dictionary in [sim.traps, sim.darts, sim.drones, sim.shots]:
 		for id: int in store:
 			for field: String in ["owner", "target"]:
 				if store[id].get(field, 0) == old:

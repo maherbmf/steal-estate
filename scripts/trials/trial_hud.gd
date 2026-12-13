@@ -8,7 +8,7 @@ const Times := preload("res://scripts/trials/trial_times.gd")
 const STEPS: Dictionary = {
 	"claim": ["walk", ">", "door", "&interact", "flag"],
 	"cash": ["walk", ">", "bag", ">", "vault"],
-	"dummy": ["walk", ">", "@tackle", "tackle"],
+	"dummy": ["walk", ">", "@tackle", "tackle", "=  ", "@shoot", "gun_ching"],
 	"crack": ["walk", ">", "door", "&interact", "dial"],
 	"reach": ["run", ">", "flag"],
 	"bank": ["deed", ">", "vault"],

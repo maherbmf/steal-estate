@@ -34,6 +34,18 @@ const SOUNDS: Dictionary[StringName, StringName] = {
 	&"smoke": &"smoke",
 	&"dart_fire": &"dart_fire",
 	&"dart_hit": &"dart_hit",
+	&"shot_oinkers": &"gun_oinkers",
+	&"shot_vaultie": &"gun_vaultie",
+	&"shot_sackett": &"gun_sackett",
+	&"shot_ching": &"gun_ching",
+	&"reload_oinkers": &"reload_oinkers",
+	&"reload_vaultie": &"reload_vaultie",
+	&"reload_sackett": &"reload_sackett",
+	&"reload_ching": &"reload_ching",
+	&"pouch_burst": &"pouch_burst",
+	&"hit_marker": &"hit_marker",
+	&"killed": &"knockdown",
+	&"respawn": &"get_up",
 	&"trap_set": &"trap_set",
 	&"splash": &"splash",
 	&"drop_incoming": &"drop_incoming",
@@ -286,6 +298,9 @@ func event(type: String, data: Dictionary, me: int) -> void:
 	played.emit(event_name, position)
 	_announce(event_name)
 	# What happens to the local player is not positional.
+	# Our own shots were heard when we pulled the trigger.
+	if type.begins_with("shot_") and data.get("player", 0) == me:
+		return
 	var mine: bool = false
 	for key: String in ["player", "target", "from", "to"]:
 		mine = mine or data.get(key, 0) == me

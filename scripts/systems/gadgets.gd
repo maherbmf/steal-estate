@@ -51,7 +51,7 @@ static func tax_day(sim: MatchSim, player: SimPlayer) -> void:
 	var by: int = player.id if player != null else 0
 	for peer: int in sim.players:
 		var rival: SimPlayer = sim.players[peer]
-		if peer == by or not rival.connected or sim.now < rival.exempt_until:
+		if peer == by or not rival.connected or sim.now < rival.exempt_until or Combat.is_dead(rival):
 			continue
 		var paid: float = Economy.charge(sim, rival, Rules.f(&"tax_day.drop_k"))
 		if paid > 0.0:
@@ -138,7 +138,8 @@ static func _tick_drones(sim: MatchSim, delta: float) -> void:
 			if reached:
 				owner.carried += drone["fee"]
 				sim.drones.erase(id)
-		elif sim.in_own_vault(target) or sim.now >= drone["until"] or (reached and sim.now < target.exempt_until):
+		elif sim.in_own_vault(target) or Combat.is_dead(target) or sim.now >= drone["until"] \
+				or (reached and sim.now < target.exempt_until):
 			sim.drones.erase(id)
 			sim.emit(&"collector_failed", {"player": drone["owner"]})
 		elif reached:

@@ -9,37 +9,61 @@ const FLAGS: Array[Color] = [Color(0.95, 0.30, 0.26), Color(1.0, 0.78, 0.20), Co
 
 
 static func lamp(kit: MeshKit, at: Vector3) -> void:
-	kit.cylinder(MeshKit.METAL, at, 0.22, 0.25, IRON, 0.14, 8)
-	kit.cylinder(MeshKit.METAL, at + Vector3(0, 0.25, 0), 0.08, 3.1, IRON, 0.06, 8)
-	kit.box(MeshKit.GLOW, at + Vector3(0, 3.62, 0), Vector3(0.34, 0.46, 0.34), Color(1.0, 0.86, 0.55))
-	kit.cylinder(MeshKit.METAL, at + Vector3(0, 3.85, 0), 0.34, 0.24, IRON, 0.0, 4)
-	kit.cylinder(MeshKit.METAL, at + Vector3(0, 3.34, 0), 0.16, 0.06, IRON, 0.24, 4)
+	kit.cylinder(MeshKit.METAL, at, 0.16, 0.45, IRON, 0.1, 12)
+	kit.cylinder(MeshKit.METAL, at + Vector3(0, 0.45, 0), 0.065, 3.5, IRON, 0.045, 12)
+	for y: float in [0.45, 1.1, 3.6]:
+		kit.cylinder(MeshKit.METAL, at + Vector3(0, y, 0), 0.1, 0.05, IRON, -1.0, 12)
+	kit.cylinder(MeshKit.METAL, at + Vector3(0, 3.95, 0), 0.1, 0.07, IRON, 0.19, 8)
+	kit.cylinder(MeshKit.GLOW, at + Vector3(0, 4.02, 0), 0.14, 0.34, Color(1.0, 0.90, 0.68), 0.2, 8)
+	kit.cylinder(MeshKit.METAL, at + Vector3(0, 4.36, 0), 0.26, 0.16, IRON, 0.05, 8)
+	kit.sphere(MeshKit.METAL, at + Vector3(0, 4.56, 0), Vector3.ONE * 0.05, IRON)
 
 
+static func bin(kit: MeshKit, at: Vector3) -> void:
+	kit.cylinder(MeshKit.METAL, at, 0.27, 0.9, Color(0.20, 0.27, 0.24), 0.3, 14)
+	kit.cylinder(MeshKit.METAL, at + Vector3(0, 0.9, 0), 0.34, 0.06, IRON, -1.0, 14)
+	kit.cylinder(MeshKit.METAL, at + Vector3(0, 0.96, 0), 0.3, 0.1, IRON, 0.12, 14)
+
+
+## A trunk, a few boughs and a crown of many small leaves.
 static func tree(kit: MeshKit, at: Vector3, random: RandomNumberGenerator, size: float = 1.0) -> void:
-	kit.cylinder(MeshKit.WOOD, at, 0.22 * size, 2.0 * size, Color(0.42, 0.29, 0.18), 0.15 * size, 8)
-	var green: Color = Color(0.27, 0.56, 0.22).lerp(Color(0.45, 0.68, 0.20), random.randf())
-	for index: int in 7:
-		var offset: Vector3 = Vector3(random.randf_range(-0.8, 0.8), random.randf_range(2.1, 3.4),
-				random.randf_range(-0.8, 0.8)) * size
-		kit.sphere(MeshKit.LEAF, at + offset, Vector3.ONE * random.randf_range(0.6, 0.95) * size,
-				green.darkened(random.randf() * 0.18), 6, 9)
+	var bark: Color = Color(0.34, 0.28, 0.22)
+	kit.cylinder(MeshKit.WOOD, at, 0.2 * size, 2.3 * size, bark, 0.13 * size, 10)
+	for bough: int in 5:
+		var lean: Basis = Basis(Vector3.UP, TAU * bough / 5.0) * Basis(Vector3.RIGHT, random.randf_range(0.45, 0.85))
+		kit.cylinder(MeshKit.WOOD, at + Vector3(0, 2.0 * size, 0), 0.09 * size, 1.5 * size, bark, 0.02, 6, lean)
+	for cluster: int in 16:
+		var centre: Vector3 = Vector3(random.randf_range(-1.0, 1.0), random.randf_range(-0.75, 0.9),
+				random.randf_range(-1.0, 1.0)).limit_length(1.15) * size + at + Vector3(0, 3.3 * size, 0)
+		var green: Color = Color(0.20, 0.33, 0.12).lerp(Color(0.38, 0.46, 0.16), random.randf())
+		for leaf: int in 55:
+			var spot: Vector3 = centre + Vector3(random.randf() - 0.5, random.randf() - 0.5,
+					random.randf() - 0.5) * 1.05 * size
+			var a: Vector3 = Vector3(random.randf() - 0.5, random.randf() - 0.5, random.randf() - 0.5).normalized() * 0.12 * size
+			var b: Vector3 = a.cross(Vector3(random.randf() - 0.5, 1.0, random.randf() - 0.5)).normalized() * 0.075 * size
+			var normal: Vector3 = ((spot - centre) + Vector3.UP * 0.4).normalized()
+			kit.triangle(MeshKit.LEAF, spot - a, spot + b, spot + a, green, normal)
+			kit.triangle(MeshKit.LEAF, spot - a, spot + a, spot - b, green, normal)
 
 
 static func planter(kit: MeshKit, at: Vector3, along: Vector3, random: RandomNumberGenerator) -> void:
-	var size: Vector3 = Vector3(0.45, 0.35, 0.45) + along.abs() * 1.2
-	kit.box(MeshKit.WOOD, at + Vector3(0, 0.18, 0), size, Color(0.50, 0.33, 0.20))
+	var size: Vector3 = Vector3(0.45, 0.4, 0.45) + along.abs() * 1.2
+	kit.box(MeshKit.CONCRETE, at + Vector3(0, 0.2, 0), size, Color(0.48, 0.46, 0.43))
+	# A clipped shrub, so the planter is not bare when small leaves are hidden.
+	kit.box(MeshKit.LEAF, at + Vector3(0, 0.45, 0), size * Vector3(0.82, 0.3, 0.82), Color(0.17, 0.28, 0.11))
 	var bloom: Color = House.BLOOMS[random.randi() % House.BLOOMS.size()]
-	for index: int in 7:
-		var spot: Vector3 = at + along * (-0.72 + index * 0.24) + Vector3(0, 0.42, 0)
-		kit.detail().sphere(MeshKit.LEAF, spot, Vector3.ONE * 0.17, Color(0.28, 0.55, 0.22), 4, 6)
-		kit.detail().sphere(MeshKit.SMOOTH, spot + Vector3(0, 0.15, random.randf_range(-0.06, 0.06)),
-				Vector3.ONE * 0.09, bloom, 3, 5)
+	for index: int in 320:
+		var spot: Vector3 = at + along * random.randf_range(-0.75, 0.75) + Vector3(random.randf_range(-0.16, 0.16),
+				random.randf_range(0.4, 0.68), random.randf_range(-0.16, 0.16))
+		var a: Vector3 = Vector3(random.randf() - 0.5, random.randf() - 0.5, random.randf() - 0.5).normalized() * 0.055
+		var b: Vector3 = a.cross(Vector3.UP).normalized() * 0.032
+		kit.detail().triangle(MeshKit.LEAF, spot - a, spot + b, spot + a,
+				bloom if index % 7 == 0 else Color(0.20, 0.34, 0.13), Vector3.UP)
 
 
 static func bench(kit: MeshKit, at: Vector3, facing: Vector3) -> void:
 	var basis: Basis = Basis(Vector3.UP.cross(facing), Vector3.UP, facing)
-	var wood: Color = Color(0.62, 0.40, 0.22)
+	var wood: Color = Color(0.50, 0.34, 0.20)
 	kit.box(MeshKit.WOOD, at + Vector3(0, 0.45, 0), Vector3(1.8, 0.09, 0.55), wood, basis)
 	kit.box(MeshKit.WOOD, at + basis * Vector3(0, 0.85, -0.25), Vector3(1.8, 0.4, 0.08), wood, basis)
 	for side: float in [-0.75, 0.75]:

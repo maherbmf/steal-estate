@@ -10,6 +10,7 @@ const Guides := preload("res://scripts/match/guides.gd")
 const OfferPanel := preload("res://scripts/ui/offer_panel.gd")
 const Pings := preload("res://scripts/match/pings.gd")
 const VoiceChat := preload("res://scripts/voice/voice_chat.gd")
+const Gunplay := preload("res://scripts/match/gunplay.gd")
 
 var session: ClientSession
 var layout: CityLayout
@@ -18,6 +19,7 @@ var camera: CameraRig
 var controls: LocalInput
 var actions: ActionController
 var markers: Markers
+var gunplay: Gunplay
 var avatars: Dictionary = {}
 
 var _labels: Dictionary = {}
@@ -56,6 +58,9 @@ func setup(client: ClientSession, count: int, spawn: Vector3,
 	actions.session = session
 	actions.view = self
 	add_child(actions)
+	gunplay = Gunplay.new()
+	gunplay.view = self
+	add_child(gunplay)
 	var guides: Guides = Guides.new()
 	guides.view = self
 	add_child(guides)
@@ -191,7 +196,7 @@ func _on_rejected(kind: String, reason: String) -> void:
 		_lunged_ms = -1000000
 	# A dial press inside the pause after a miss does nothing, so say nothing.
 	# A full hand or a double press on the card choice needs no words either.
-	if not reason in ["ignored", "hand full", "nothing to pick"]:
+	if kind != "fire" and not reason in ["ignored", "hand full", "nothing to pick"]:
 		toast(reason)
 
 

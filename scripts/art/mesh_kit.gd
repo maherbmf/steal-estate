@@ -15,6 +15,11 @@ const GLASS: StringName = &"glass"
 const GLOW: StringName = &"glow"
 const METAL: StringName = &"metal"
 const LEAF: StringName = &"leaf"
+const STONE: StringName = &"stone"
+const CONCRETE: StringName = &"concrete"
+const ASPHALT: StringName = &"asphalt"
+const FABRIC: StringName = &"fabric"
+const PANE: StringName = &"pane"
 
 ## Geometry of one surface kind. Members, so that appending never copies the arrays.
 class Surface:

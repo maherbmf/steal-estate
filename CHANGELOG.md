@@ -16,3 +16,6 @@
 - Background music loop (made by tools/audio/generate_music.py) with its own volume in Settings.
 - The Big Job now ends if the thief abandons it: 15 s after breaking off a safe, or 45 s without starting the next one after a finished stage.
 - Card pacing and money changed: a choice of 2 cards every 20 s (10 s in Vault Rush), hand of 5, only Cash Bundles turn into money, every building pays 0.5 / 1 / 1.5K every 20 s, coins fly to your vault.
+- Full game first pass: 39 cards, second city Tabletop Town, three solo time trials, online lobby and quick match, match twists, pings and voice, profile with achievements and cosmetics, three safe types, more settings, adaptive music and voices, launch documents.
+- Third-person shooting: health, death and respawn, a different weapon for each character, aim view, kill feed. Play card moved from left mouse to C.
+- Semi-realistic look: textured streets and buildings, photographed sky, new lighting, materials on the characters.

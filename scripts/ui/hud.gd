@@ -5,6 +5,7 @@ extends CanvasLayer
 
 const Style := preload("res://scripts/art/ui_theme.gd")
 const HandView := preload("res://scripts/ui/hand_view.gd")
+const CombatHud := preload("res://scripts/ui/combat_hud.gd")
 const RingGauge := preload("res://scripts/ui/ring_gauge.gd")
 const StreetTracker := preload("res://scripts/ui/street_tracker.gd")
 const Art := preload("res://scripts/art/card_icons.gd")
@@ -95,6 +96,10 @@ func _ready() -> void:
 	_dial = DialView.new()
 	_dial.view = view
 	_place(root, _dial, Control.PRESET_CENTER, Rect2(-160, -262, 320, 320))
+	var combat: CombatHud = CombatHud.new()
+	combat.view = view
+	combat.session = session
+	root.add_child(combat)
 	session.game_event.connect(_on_event)
 
 

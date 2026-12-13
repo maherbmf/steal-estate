@@ -5,6 +5,8 @@ extends Node3D
 const Props := preload("res://scripts/art/character_props.gd")
 const Rig := preload("res://scripts/art/character_rig.gd")
 const TUMBLE_RATE: float = 18.0
+## Name tags are kept small so they do not fill the screen while aiming.
+const TAG_PIXEL_SIZE: float = 0.0032
 ## How far each character's back is from its middle, so the bag hangs outside it.
 const BACK_M: Dictionary = {"oinkers": 0.47, "vaultie": 0.34, "sackett": 0.46, "ching": 0.36}
 
@@ -25,6 +27,8 @@ func _init(character: String, color: Color) -> void:
 	_rig = body.get_child(body.get_child_count() - 1) as Rig
 	GreyBox.label(self, Vector3(0, 2.2, 0), "")
 	tag = get_child(get_child_count() - 1) as Label3D
+	tag.pixel_size = TAG_PIXEL_SIZE
+	tag.position.y = 2.35
 	# Both hang on the rig, so they turn, lean and tumble with the character.
 	Props.cash_bag(bag)
 	bag.position = Vector3(0, 0.82, BACK_M.get(_rig.character, 0.45))

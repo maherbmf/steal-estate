@@ -106,7 +106,9 @@ func _stand(parent: Node, row: Dictionary, index: int) -> void:
 	UiKit.label(numbers, str(index + 1), [62, 50, 42][index], Tokens.INK).horizontal_alignment = \
 			HORIZONTAL_ALIGNMENT_CENTER
 	Picto.strip(numbers, ["coin", "=%.1fK" % row["net"]], 58.0)
-	Picto.strip(numbers, ["street3", "=%d" % row["streets"]], 50.0)
+	# Streets, then takedowns and deaths, on one line so the podium grows no taller.
+	Picto.strip(numbers, ["street3", "=%d " % row["streets"], "crosshair",
+			"=%d" % row["stats"].get("kills", 0), "stars", "=%d" % row["stats"].get("deaths", 0)], 46.0)
 	var awards: VBoxContainer = VBoxContainer.new()
 	awards.add_theme_constant_override(&"separation", 0)
 	stack.add_child(awards)
@@ -131,6 +133,9 @@ func _also_ran(parent: Node, row: Dictionary, index: int) -> void:
 	_symbol(who, row, index)
 	UiKit.label(who, "%s  %.1fK" % [row["name"], row["net"]], UiKit.SMALL, Tokens.INK)
 	_medals(text, row["awards"], 56.0)
+	# Takedowns and deaths beside the medals, so the chip is no taller.
+	Picto.strip(line, ["crosshair", "=%d" % row["stats"].get("kills", 0), "stars",
+			"=%d" % row["stats"].get("deaths", 0)], 34.0)
 
 
 func _symbol(parent: Node, row: Dictionary, index: int) -> void:

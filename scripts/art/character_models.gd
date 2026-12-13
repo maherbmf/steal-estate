@@ -46,7 +46,7 @@ static func _legs(rig: Rig, hip: float, half_width: float, limb: Color, shoe: Co
 		rig.legs.append(leg)
 		var kit: Kit = Kit.new()
 		var floor_y: float = -hip
-		kit.tube(Kit.GLOSS, Kit.curve(Vector3.ZERO, Vector3(side * 0.01, floor_y * 0.5, -0.05),
+		kit.tube(Kit.MATTE, Kit.curve(Vector3.ZERO, Vector3(side * 0.01, floor_y * 0.5, -0.05),
 				Vector3(side * 0.01, floor_y + 0.13, 0.0), 5), 0.078, 0.062, limb, 8)
 		kit.box(Kit.MATTE, Vector3(0, floor_y + 0.035, -0.05), Vector3(0.2, 0.07, 0.31), 0.035, WHITE)
 		kit.ball(Kit.GLOSS, Vector3(0, floor_y + 0.095, -0.035), Vector3(0.095, 0.075, 0.135), shoe, 14, 8)
@@ -66,7 +66,7 @@ static func _arms(rig: Rig, shoulder: Vector3, limb: Color, reach: float = 0.29)
 		rig.arms.append(arm)
 		var kit: Kit = Kit.new()
 		var hand: Vector3 = Vector3(side * 0.13, -reach, -0.04)
-		kit.tube(Kit.GLOSS, Kit.curve(Vector3.ZERO, Vector3(side * 0.17, -0.02, 0.01), hand, 7), 0.064, 0.05, limb, 8)
+		kit.tube(Kit.MATTE, Kit.curve(Vector3.ZERO, Vector3(side * 0.17, -0.02, 0.01), hand, 7), 0.064, 0.05, limb, 8)
 		var aim: Basis = Basis(Vector3.BACK, side * 0.3)
 		var down: Vector3 = aim * Vector3.DOWN
 		var across: Vector3 = aim * Vector3.RIGHT
@@ -277,7 +277,7 @@ static func _oinkers(rig: Rig, color: Color) -> void:
 # --- Vaultie -----------------------------------------------------------------
 
 static func _vaultie(rig: Rig, color: Color) -> void:
-	var steel: Color = Color("7d98c8")
+	var steel: Color = Color("a9b4c2")
 	var trim: Color = Color("48608f")
 	var mid: float = 0.93
 	var size: Vector3 = Vector3(0.82, 0.92, 0.64)
@@ -288,7 +288,7 @@ static func _vaultie(rig: Rig, color: Color) -> void:
 	_legs(rig, 0.47, 0.22, trim, color)
 	_arms(rig, Vector3(size.x * 0.5 - 0.01, mid + 0.02, 0.0), trim, 0.3)
 	var kit: Kit = Kit.new()
-	kit.box(Kit.GLOSS, Vector3(0, mid, 0), size, 0.09, steel)
+	kit.box(Kit.METAL, Vector3(0, mid, 0), size, 0.09, steel)
 	for end: float in [-1.0, 1.0]:
 		kit.box(Kit.GLOSS, Vector3(0, mid + end * (size.y * 0.5 - 0.025), 0), Vector3(0.88, 0.085, 0.7), 0.038, trim)
 	var eye_y: float = mid + 0.23
@@ -300,7 +300,7 @@ static func _vaultie(rig: Rig, color: Color) -> void:
 	_knot(kit, Vector3(size.x * 0.39, eye_y, size.z * 0.5 + 0.035))
 	# Door with its gold line, hinges and rivets.
 	var door_y: float = mid - 0.17
-	kit.box(Kit.GLOSS, Vector3(0, door_y, front - 0.012), Vector3(0.64, 0.44, 0.05), 0.022, Color("6d88ba"))
+	kit.box(Kit.METAL, Vector3(0, door_y, front - 0.012), Vector3(0.64, 0.44, 0.05), 0.022, Color("9aa6b4"))
 	for edge: float in [-1.0, 1.0]:
 		kit.box(Kit.METAL_FLAT, Vector3(0, door_y + edge * 0.19, front - 0.04), Vector3(0.56, 0.01, 0.006), 0.003, GOLD, Basis.IDENTITY, 1)
 		kit.box(Kit.METAL_FLAT, Vector3(edge * 0.28, door_y, front - 0.04), Vector3(0.01, 0.39, 0.006), 0.003, GOLD, Basis.IDENTITY, 1)
@@ -384,7 +384,7 @@ static func _sack_radius(y: float) -> float:
 
 
 static func _sackett(rig: Rig, color: Color) -> void:
-	var burlap: Color = Color("c58c42")
+	var burlap: Color = Color("b08f62")
 	var limb: Color = Color("a06f30")
 	rig.setup(0.47)
 	rig.head_y = 1.55

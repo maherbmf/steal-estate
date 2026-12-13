@@ -168,6 +168,25 @@ def oink() -> np.ndarray:
     return fade(mix((0.0, first), (0.13, second)))
 
 
+def gun_sounds() -> dict[str, tuple[float, np.ndarray]]:
+    """Cartoon weapons: coins, a safe door, a pouch thump and a till."""
+    return {
+        "gun_oinkers": (-10.0, mix((0.0, tinkle(61, 3, 0.07)), (0.0, noise(0.04, 60.0, 2, 62)))),
+        "gun_vaultie": (-4.0, mix((0.0, thump(0.35, 190.0, 40.0)), (0.0, noise(0.22, 18.0, 6, 63)))),
+        "gun_sackett": (-7.0, mix((0.0, thump(0.18, 260.0, 90.0)), (0.02, tinkle(64, 4, 0.15)))),
+        "gun_ching": (-6.0, mix((0.0, noise(0.08, 45.0, 1, 65)), (0.0, sweep(0.1, C6, C5, 30.0)),
+                                (0.04, note(C6 * 2, 0.18, decay=22.0)))),
+        "reload_oinkers": (-10.0, mix((0.0, tinkle(66, 10, 0.6)), (0.65, thump(0.08, 300.0, 120.0)))),
+        "reload_vaultie": (-9.0, mix((0.0, noise(0.1, 30.0, 8, 67)), (0.5, thump(0.15, 140.0, 60.0)),
+                                     (1.0, thump(0.2, 110.0, 45.0)))),
+        "reload_sackett": (-10.0, mix((0.0, noise(0.25, 10.0, 14, 68)), (0.4, tinkle(69, 6, 0.3)))),
+        "reload_ching": (-8.0, mix((0.0, thump(0.1, 220.0, 90.0)), (0.25, note(C6, 0.3, decay=9.0)),
+                                   (0.37, note(C6 * 1.5, 0.45, decay=7.0)))),
+        "pouch_burst": (-5.0, mix((0.0, thump(0.25, 150.0, 45.0)), (0.0, tinkle(70, 14, 0.4)))),
+        "hit_marker": (-9.0, note(C6 * 1.5, 0.07, decay=50.0)),
+    }
+
+
 def character_sounds() -> dict[str, tuple[float, np.ndarray]]:
     """Object noises only (spec 10.3): steps and knockdowns for each character."""
     clank = ((1.0, 1.0), (2.76, 0.6), (5.4, 0.35), (8.9, 0.2))
@@ -233,7 +252,7 @@ def announcer_stings() -> dict[str, tuple[float, np.ndarray]]:
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     loud = {name: (0.0, wave) for name, wave in sounds().items()}
-    for name, (level_db, wave) in (loud | quiet_sounds() | character_sounds() | announcer_stings()).items():
+    for name, (level_db, wave) in (loud | quiet_sounds() | character_sounds() | gun_sounds() | announcer_stings()).items():
         wave = fade(wave * (PEAK * 10 ** (level_db / 20) / np.max(np.abs(wave))))
         sf.write(OUT / f"{name}.wav", wave, RATE, subtype="PCM_16")
         print(f"{name}.wav  {len(wave) / RATE:.2f} s")

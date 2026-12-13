@@ -6,11 +6,12 @@ extends RefCounted
 const Art := preload("res://scripts/art/card_icons.gd")
 const Tabletop := preload("res://scripts/world/city_tabletop.gd")
 const WALL_H: float = 6.0
-const COBBLE_COLOR: Color = Color(0.56, 0.50, 0.47)
-const PAVE_COLOR: Color = Color(0.78, 0.70, 0.56)
-const LANE_COLOR: Color = Color(0.76, 0.42, 0.32)
-const EDGE: Color = Color(0.95, 0.91, 0.82)
-const BANK: Color = Color(0.70, 0.56, 0.44)
+const COBBLE_COLOR: Color = Color(0.48, 0.45, 0.41)
+const PAVE_COLOR: Color = Color(0.45, 0.44, 0.42)
+const ROAD_COLOR: Color = Color(0.24, 0.24, 0.25)
+const PAINT_COLOR: Color = Color(0.78, 0.77, 0.72)
+const EDGE: Color = Color(0.66, 0.64, 0.59)
+const BANK: Color = Color(0.52, 0.48, 0.42)
 
 
 ## Returns what changes during a match: {buildings: {id: Label3D}, flags: {id: Node3D},
@@ -78,32 +79,25 @@ static func _ground(parent: Node3D, layout: CityLayout, kit: MeshKit) -> void:
 	var inner: float = layout.n("island_half")
 	var outer: float = layout.canal_outer()
 	var floor_y: float = layout.n("water_floor_y")
-	_slab(parent, kit, Rect2(-inner, -inner, inner * 2, inner * 2), 0.0, -floor_y, MeshKit.PAVING, PAVE_COLOR, BANK)
+	_slab(parent, kit, Rect2(-inner, -inner, inner * 2, inner * 2), 0.0, -floor_y, MeshKit.COBBLE, COBBLE_COLOR, BANK)
 	for rect: Rect2 in [Rect2(-half, -half, half * 2, half - outer), Rect2(-half, outer, half * 2, half - outer),
 			Rect2(-half, -outer, half - outer, outer * 2), Rect2(outer, -outer, half - outer, outer * 2)]:
-		_slab(parent, kit, rect, 0.0, -floor_y, MeshKit.COBBLE, COBBLE_COLOR, BANK)
+		_slab(parent, kit, rect, 0.0, -floor_y, MeshKit.PAVING, PAVE_COLOR, BANK)
 	_slab(parent, kit, Rect2(-outer, -outer, outer * 2, outer * 2), floor_y, 1.0, MeshKit.PAVING,
-			Color(0.20, 0.34, 0.40), BANK)
-	# Raised pavements round each block, and a ring round the plaza.
+			Color(0.20, 0.22, 0.20), BANK)
+	# Warmer flagstones on each block, and rings of setts round the tower.
 	for quadrant: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 		var centre: Vector2 = quadrant * layout.n("block_center")
 		var side: float = layout.n("block_size")
-		kit.box(MeshKit.PAVING, Vector3(centre.x, 0.011, centre.y), Vector3(side, 0.02, side), PAVE_COLOR)
+		kit.box(MeshKit.PAVING, Vector3(centre.x, 0.006, centre.y), Vector3(side, 0.012, side),
+				Color(0.55, 0.50, 0.43))
 	for radius: float in [7.0, 11.0]:
 		for index: int in 64:
 			var angle: float = TAU * index / 64.0
-			kit.box(MeshKit.SMOOTH, Vector3(cos(angle) * radius, 0.012, sin(angle) * radius),
-					Vector3(0.35, 0.02, radius * TAU / 64.0 - 0.08), EDGE, Basis(Vector3.UP, -angle))
-	# A brick-coloured walkway up the middle of each wide street, with stone edges.
-	var lane_from: float = outer + 1.0
-	for quarter: int in 4:
-		var turn: Basis = Basis(Vector3.UP, quarter * PI * 0.5)
-		var long: float = (half if quarter != 0 else layout.z_max()) - lane_from
-		var middle: Vector3 = turn * Vector3(0, 0, lane_from + long * 0.5)
-		kit.box(MeshKit.BRICK, middle + Vector3(0, 0.008, 0), (turn * Vector3(6.0, 0.012, long)).abs(), LANE_COLOR)
-		for side: float in [-3.15, 3.15]:
-			kit.box(MeshKit.SMOOTH, middle + turn * Vector3(side, 0.012, 0),
-					(turn * Vector3(0.3, 0.016, long)).abs(), EDGE)
+			kit.box(MeshKit.CONCRETE, Vector3(cos(angle) * radius, 0.008, sin(angle) * radius),
+					Vector3(0.35, 0.016, radius * TAU / 64.0 - 0.02), EDGE, Basis(Vector3.UP, -angle))
+	_roads(layout, kit)
+	_lawns(layout, kit)
 	# Stone kerbs along both banks, broken where bridges land.
 	var bridge: float = layout.n("bridge_width")
 	for edge: float in [inner, outer]:
@@ -113,8 +107,8 @@ static func _ground(parent: Node3D, layout: CityLayout, kit: MeshKit) -> void:
 			for part: float in [-1.0, 1.0]:
 				var length: float = reach - bridge * 0.5
 				var mid: float = part * (bridge * 0.5 + length * 0.5)
-				kit.box(MeshKit.SMOOTH, Vector3(mid, 0.05, side * (edge + lift)), Vector3(length, 0.12, 0.5), EDGE)
-				kit.box(MeshKit.SMOOTH, Vector3(side * (edge + lift), 0.05, mid), Vector3(0.5, 0.12, length), EDGE)
+				kit.box(MeshKit.CONCRETE, Vector3(mid, 0.05, side * (edge + lift)), Vector3(length, 0.12, 0.5), EDGE)
+				kit.box(MeshKit.CONCRETE, Vector3(side * (edge + lift), 0.05, mid), Vector3(0.5, 0.12, length), EDGE)
 	var span: float = outer - inner
 	for quarter: int in 4:
 		var turn: Basis = Basis(Vector3.UP, quarter * PI * 0.5)
@@ -122,18 +116,80 @@ static func _ground(parent: Node3D, layout: CityLayout, kit: MeshKit) -> void:
 		# Bridges reach the canal floor, so nothing passes underneath.
 		var size: Vector3 = (turn * Vector3(bridge, -floor_y, span)).abs()
 		_solid(parent, centre + Vector3(0, floor_y * 0.5, 0), size)
-		kit.box(MeshKit.BRICK, centre + Vector3(0, floor_y * 0.5 - 0.02, 0), size, Color(0.76, 0.70, 0.62))
+		kit.box(MeshKit.STONE, centre + Vector3(0, floor_y * 0.5 - 0.02, 0), size, Color(0.62, 0.58, 0.52))
 		kit.box(MeshKit.COBBLE, centre + Vector3(0, 0.006, 0), Vector3(size.x, 0.012, size.z), COBBLE_COLOR)
 		for side: float in [-1.0, 1.0]:
 			var rail: Vector3 = centre + turn * Vector3(side * (bridge * 0.5 - 0.12), 0, 0)
-			kit.box(MeshKit.SMOOTH, rail + Vector3(0, 0.55, 0), (turn * Vector3(0.18, 0.12, span)).abs(), EDGE)
-			for post: int in 9:
-				var at: Vector3 = rail + turn * Vector3(0, 0, -span * 0.5 + span * post / 8.0)
-				kit.cylinder(MeshKit.SMOOTH, at, 0.09, 0.55, EDGE, 0.07, 6)
-			for arch: int in 9:
-				var t: float = (arch - 4) / 4.5
-				var at: Vector3 = centre + turn * Vector3(side * bridge * 0.5, -0.3 - t * t * 0.9, t * span * 0.45)
-				kit.box(MeshKit.SMOOTH, at, (turn * Vector3(0.1, 0.32, 0.8)).abs(), EDGE)
+			kit.box(MeshKit.METAL, rail + Vector3(0, 1.0, 0), (turn * Vector3(0.09, 0.08, span)).abs(), Props.IRON)
+			kit.box(MeshKit.METAL, rail + Vector3(0, 0.55, 0), (turn * Vector3(0.04, 0.04, span)).abs(), Props.IRON)
+			for post: int in 25:
+				var at: Vector3 = rail + turn * Vector3(0, 0, -span * 0.5 + span * post / 24.0)
+				kit.cylinder(MeshKit.METAL, at, 0.028, 1.0, Props.IRON, -1.0, 6)
+			kit.box(MeshKit.CONCRETE, centre + turn * Vector3(side * bridge * 0.5, -0.2, 0),
+					(turn * Vector3(0.16, 0.18, span)).abs(), EDGE)
+
+
+## Flat lawns with stone edging in the open ground either side of each street. Walked over like
+## the paving: they have no height.
+static func _lawns(layout: CityLayout, kit: MeshKit) -> void:
+	var random: RandomNumberGenerator = RandomNumberGenerator.new()
+	random.seed = 11
+	for quadrant: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		for swap: bool in [false, true]:
+			var size: Vector2 = Vector2(26, 12) if swap else Vector2(12, 26)
+			var spot: Vector2 = Vector2(48, 17) if swap else Vector2(17, 48)
+			var centre: Vector3 = Vector3(quadrant.x * spot.x, 0, quadrant.y * spot.y)
+			if centre.z + size.y * 0.5 > layout.z_max() - 2.0:
+				continue
+			kit.box(MeshKit.ASPHALT, centre + Vector3(0, 0.01, 0), Vector3(size.x, 0.02, size.y), Color(0.29, 0.36, 0.15))
+			for side: float in [-0.5, 0.5]:
+				kit.box(MeshKit.CONCRETE, centre + Vector3(side * size.x, 0.03, 0), Vector3(0.25, 0.06, size.y + 0.25), EDGE)
+				kit.box(MeshKit.CONCRETE, centre + Vector3(0, 0.03, side * size.y), Vector3(size.x - 0.25, 0.06, 0.25), EDGE)
+			for clump: int in int(size.x * size.y * 7.0):
+				var root_at: Vector3 = centre + Vector3(random.randf_range(-0.48, 0.48) * size.x, 0.02,
+						random.randf_range(-0.48, 0.48) * size.y)
+				var green: Color = Color(0.25, 0.34, 0.12).lerp(Color(0.40, 0.45, 0.19), random.randf())
+				for blade: int in 3:
+					var at: Vector3 = root_at + Vector3(random.randf_range(-0.07, 0.07), 0, random.randf_range(-0.07, 0.07))
+					var tip: Vector3 = Vector3(random.randf_range(-0.04, 0.04), random.randf_range(0.05, 0.11),
+							random.randf_range(-0.04, 0.04))
+					var wide: Vector3 = Vector3(tip.z, 0, -tip.x).normalized() * 0.011
+					kit.detail().triangle(MeshKit.LEAF, at - wide, at + wide, at + tip, green, Vector3.UP)
+
+
+## Carriageways with kerbs and lane markings up the middle of each wide street and along the
+## walls. All of it is paint-thin, so nothing changes underfoot.
+static func _roads(layout: CityLayout, kit: MeshKit) -> void:
+	var half: float = layout.n("bound_half")
+	var from: float = layout.canal_outer() + 3.0
+	for quarter: int in 4:
+		var turn: Basis = Basis(Vector3.UP, quarter * PI * 0.5)
+		var far: float = half - 7.0 if quarter != 0 else minf(half - 7.0, layout.z_max() - 2.0)
+		if far - from < 4.0:
+			continue
+		var long: float = far - from
+		var edge: float = (half if quarter != 0 else layout.z_max()) - 9.5
+		var span: float = (minf(half, layout.z_max()) if quarter % 2 == 1 else half) - 9.5
+		var lift: float = 0.006 + 0.001 * (quarter % 2)
+		kit.box(MeshKit.ASPHALT, turn * Vector3(0, lift, edge), (turn * Vector3(span * 2.0, 0.012, 6.0)).abs(), ROAD_COLOR)
+		var middle: Vector3 = turn * Vector3(0, 0, from + long * 0.5)
+		kit.box(MeshKit.ASPHALT, middle + Vector3(0, 0.008, 0), (turn * Vector3(10.0, 0.016, long)).abs(), ROAD_COLOR)
+		for side: float in [-1.0, 1.0]:
+			kit.box(MeshKit.CONCRETE, middle + turn * Vector3(side * 5.15, 0.022, 0),
+					(turn * Vector3(0.3, 0.044, long)).abs(), EDGE)
+			kit.box(MeshKit.SMOOTH, middle + turn * Vector3(side * 4.65, 0.017, 0),
+					(turn * Vector3(0.12, 0.006, long)).abs(), PAINT_COLOR)
+		var along: float = from + 4.5
+		while along < far - 2.0:
+			kit.box(MeshKit.SMOOTH, turn * Vector3(0, 0.017, along), (turn * Vector3(0.12, 0.006, 2.2)).abs(), PAINT_COLOR)
+			along += 5.0
+		# A zebra crossing where the street meets the quay, and iron covers further on.
+		for stripe: int in 8:
+			kit.box(MeshKit.SMOOTH, turn * Vector3(-4.2 + stripe * 1.2, 0.019, from + 1.4),
+					(turn * Vector3(0.6, 0.006, 2.6)).abs(), PAINT_COLOR)
+		for cover: float in [from + 9.0, from + 27.0]:
+			if cover < far - 2.0:
+				kit.cylinder(MeshKit.CONCRETE, turn * Vector3(2.2, 0.008, cover), 0.38, 0.012, Color(0.28, 0.27, 0.25), -1.0, 24)
 
 
 ## A flat floor tile whose top is at the given height.
@@ -142,7 +198,7 @@ static func _slab(parent: Node3D, kit: MeshKit, rect: Rect2, top: float, thick: 
 	var center: Vector3 = Vector3(rect.get_center().x, top - thick * 0.5, rect.get_center().y)
 	var size: Vector3 = Vector3(rect.size.x, thick, rect.size.y)
 	_solid(parent, center, size)
-	kit.box(MeshKit.BRICK, center - Vector3(0, 0.02, 0), size, sides)
+	kit.box(MeshKit.STONE, center - Vector3(0, 0.02, 0), size, sides)
 	kit.box(kind, Vector3(center.x, top - 0.005, center.z), Vector3(size.x, 0.01, size.z), color)
 
 
@@ -160,21 +216,23 @@ static func _building(parent: Node3D, layout: CityLayout, data: Dictionary, kit:
 	if _is_tabletop(layout):
 		Tabletop.book(kit, random, base, width, depth, size.y, face, color)
 	else:
-		var walls: Color = color.lerp(Color(1.0, 0.95, 0.86), 0.22 + 0.16 * (int(data["index"]) % 2))
+		var walls: Color = Color.from_hsv(color.h, color.s * (0.22 + 0.1 * (int(data["index"]) % 2)),
+				0.80 - 0.08 * (int(data["index"]) % 3))
 		House.new(kit, random).build(base, width, depth, size.y, face, walls, color)
-	kit.box(MeshKit.SMOOTH, (data["door"] as Vector3) + Vector3(0, 0.016, 0), Vector3(1.6, 0.012, 1.6), color)
+	kit.box(MeshKit.FABRIC, (data["door"] as Vector3) + Vector3(0, 0.016, 0), Vector3(1.3, 0.012, 0.9), color.darkened(0.45),
+			Basis(Vector3.UP.cross(data["face"]), Vector3.UP, data["face"]))
 	# The street sign over the awning, with the street's own shape.
 	var sign_at: Vector3 = Vector3(centre.x, 3.72, centre.z) + face * (depth * 0.5 + 0.16)
 	var across: Vector3 = Vector3.UP.cross(face)
 	var basis: Basis = Basis(across, Vector3.UP, face)
-	kit.box(MeshKit.WOOD, sign_at, Vector3(4.6, 0.86, 0.12), Color(0.98, 0.83, 0.36), basis)
-	kit.box(MeshKit.SMOOTH, sign_at + face * 0.04, Vector3(4.36, 0.66, 0.1), Color(0.09, 0.11, 0.22), basis)
+	kit.box(MeshKit.METAL, sign_at, Vector3(4.6, 0.82, 0.12), House.BRASS, basis)
+	kit.box(MeshKit.SMOOTH, sign_at + face * 0.04, Vector3(4.46, 0.68, 0.1), color.darkened(0.72), basis)
 	Props.street_icon(kit, street["icon"], sign_at + face * 0.11 - across * 1.75, face, color.lightened(0.15))
 	var name_label: Label3D = Label3D.new()
 	name_label.text = TranslationServer.translate(street["name_key"])
 	name_label.font_size = 64
 	name_label.pixel_size = 0.0062
-	name_label.outline_size = 8
+	name_label.outline_size = 3
 	name_label.outline_modulate = Tokens.INK
 	name_label.modulate = Tokens.PAPER
 	name_label.transform = Transform3D(basis, sign_at + face * 0.11 + across * 0.3)
@@ -196,7 +254,7 @@ static func _flag(parent: Node3D, data: Dictionary) -> Node3D:
 			+ across * (float(data["width"]) * 0.5 - 1.4)
 	flag.position.y = 5.4
 	var material: StandardMaterial3D = StandardMaterial3D.new()
-	material.roughness = 0.7
+	material.roughness = 0.9
 	var cloth: BoxMesh = BoxMesh.new()
 	cloth.size = Vector3(1.1, 1.7, 0.06)
 	cloth.material = material
@@ -260,16 +318,16 @@ static func _tower(parent: Node3D, layout: CityLayout, kit: MeshKit) -> Label3D:
 	var side: float = tower["size"]
 	var high: float = tower["height"]
 	_solid(parent, Vector3(0, high * 0.5, 0), Vector3(side, high, side))
-	var stone: Color = Color(0.93, 0.87, 0.74)
-	kit.box(MeshKit.BRICK, Vector3(0, 1.2, 0), Vector3(side + 0.3, 2.4, side + 0.3), Color(0.72, 0.66, 0.58))
-	kit.box(MeshKit.PLASTER, Vector3(0, high * 0.5, 0), Vector3(side - 0.3, high, side - 0.3), stone)
+	var stone: Color = Color(0.70, 0.62, 0.50)
+	kit.box(MeshKit.STONE, Vector3(0, 1.2, 0), Vector3(side + 0.3, 2.4, side + 0.3), Color(0.60, 0.56, 0.50))
+	kit.box(MeshKit.BRICK, Vector3(0, high * 0.5, 0), Vector3(side - 0.3, high, side - 0.3), Color(0.62, 0.40, 0.30))
 	for y: float in [2.5, 9.0, 13.5, 19.0]:
-		kit.box(MeshKit.SMOOTH, Vector3(0, y, 0), Vector3(side + 0.5, 0.35, side + 0.5), House.TRIM)
+		kit.box(MeshKit.CONCRETE, Vector3(0, y, 0), Vector3(side + 0.5, 0.35, side + 0.5), stone)
 	for quarter: int in 4:
 		var turn: Basis = Basis(Vector3.UP, quarter * PI * 0.5)
 		var out: float = side * 0.5 - 0.1
 		for x: float in [-2.6, 2.6]:
-			kit.box(MeshKit.SMOOTH, turn * Vector3(x, high * 0.5, out), Vector3(0.55, high, 0.35), House.TRIM, turn)
+			kit.box(MeshKit.CONCRETE, turn * Vector3(x, high * 0.5, out), Vector3(0.55, high, 0.35), stone, turn)
 		for y: float in [5.6, 11.2]:
 			kit.box(MeshKit.SMOOTH, turn * Vector3(0, y, out), Vector3(1.3, 2.0, 0.1), House.FRAME, turn)
 			kit.box(MeshKit.GLASS, turn * Vector3(0, y, out + 0.07), Vector3(1.0, 1.7, 0.05), House.GLASS_COLOR, turn)
@@ -282,7 +340,7 @@ static func _tower(parent: Node3D, layout: CityLayout, kit: MeshKit) -> Label3D:
 			kit.box(MeshKit.SMOOTH, face + turn * Vector3(at.x, at.y, 0.2), Vector3(0.12, 0.12, 0.04), Tokens.INK, turn)
 		kit.box(MeshKit.SMOOTH, face + turn * Vector3(0, 0.45, 0.23), Vector3(0.13, 1.1, 0.04), Tokens.INK, turn)
 		kit.box(MeshKit.SMOOTH, face + turn * Vector3(0.35, 0, 0.24), Vector3(0.85, 0.15, 0.04), Tokens.INK, turn)
-	kit.cylinder(MeshKit.ROOF, Vector3(0, high, 0), side * 0.82, 6.0, Color(0.66, 0.27, 0.22), 0.0, 4,
+	kit.cylinder(MeshKit.ROOF, Vector3(0, high, 0), side * 0.82, 6.0, Color(0.42, 0.55, 0.52), 0.0, 4,
 			Basis(Vector3.UP, PI * 0.25))
 	kit.cylinder(MeshKit.METAL, Vector3(0, high + 5.6, 0), 0.08, 1.6, Color(0.98, 0.78, 0.25))
 	kit.sphere(MeshKit.METAL, Vector3(0, high + 6.3, 0), Vector3.ONE * 0.4, Color(0.98, 0.78, 0.25))
@@ -344,10 +402,11 @@ static func _row(kit: MeshKit, random: RandomNumberGenerator, from: Vector3, to:
 	while done < length - 2.0:
 		var width: float = minf(random.randf_range(7.0, 11.0), length - done)
 		var height: float = random.randf_range(6.5, 11.5)
-		var tint: Color = Color.from_hsv(random.randf(), random.randf_range(0.18, 0.38), 0.97)
+		var tint: Color = Color.from_hsv(random.randf_range(0.02, 0.17), random.randf_range(0.08, 0.28),
+				random.randf_range(0.62, 0.84))
 		var at: Vector3 = from + along * (done + width * 0.5) - front * 3.1
 		house.build(at, width - 0.15, 6.0, height, front, tint,
-				Color.from_hsv(random.randf(), 0.6, 0.75), false)
+				Color.from_hsv(random.randf(), 0.5, 0.55), false)
 		done += width
 
 
@@ -379,11 +438,12 @@ static func _dressing(layout: CityLayout, kit: MeshKit, random: RandomNumberGene
 		var across: Vector3 = Vector3.UP.cross(face)
 		for side: float in [-3.4, 3.4]:
 			Props.planter(kit, centre + face * 5.45 + across * side, across.abs(), random)
-	var near: float = layout.n("block_center") - layout.n("block_size") * 0.5
-	for along: float in [36.0, 48.0, 60.0]:
-		for sign: float in [-1.0, 1.0]:
-			Props.bunting(kit, Vector3(-near, 6.4, sign * along), Vector3(near, 6.4, sign * along))
-			Props.bunting(kit, Vector3(sign * along, 6.4, -near), Vector3(sign * along, 6.4, near))
+	# A bin against each shop front.
+	for id: String in layout.buildings:
+		var data: Dictionary = layout.buildings[id]
+		var face: Vector3 = data["face"]
+		var at: Vector3 = (data["center"] as Vector3) + face * 5.3 + Vector3.UP.cross(face) * 4.6
+		Props.bin(kit, Vector3(at.x, 0, at.z))
 	# Trees behind the vaults' side of town.
 	for along: float in [-52.0, -26.0, 26.0, 52.0]:
 		for spot: Vector3 in [Vector3(along, 0, -half + 1.6), Vector3(-half + 1.6, 0, along),

@@ -32,7 +32,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not enabled or session.me().is_empty():
 		return
 	if not session.mine.get("safe", {}).is_empty():
-		if event.is_action_pressed(&"interact") or event.is_action_pressed(&"play_card"):
+		if event.is_action_pressed(&"interact") or event.is_action_pressed(&"play_card") \
+				or event.is_action_pressed(&"shoot"):
 			session.request("press", {"t": safe_age, "rtt": Net.rtt})
 		elif event.is_action_pressed(&"discard"):
 			session.request("leave")
@@ -45,7 +46,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		selected = (selected + 1) % count
 	elif event.is_action_pressed(&"card_prev"):
 		selected = (selected + count - 1) % count
-	elif event.is_action_pressed(&"play_card") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+	elif event.is_action_pressed(&"play_card"):
 		play()
 	elif event.is_action_pressed(&"interact"):
 		var found: Dictionary = context()
@@ -82,7 +83,7 @@ func _process(delta: float) -> void:
 		_discard_s = 0.0
 
 
-## The left mouse button: cards that take effect from where you stand.
+## The play-card button: cards that take effect from where you stand.
 func play() -> void:
 	var held: Dictionary = card()
 	if held.is_empty():

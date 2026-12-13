@@ -15,3 +15,11 @@
 - **Pictures may need learning:** nobody new has tried them. Some (street, dial, debt icons) may not be obvious, and the in-match card descriptions are no longer written anywhere except as short lines in Help.
 - **Disconnected players:** a carried Deed stays with the frozen body for up to 30 s, and someone holding 3 streets can still win during that window.
 - **Cheating:** a modified client could backdate its safe-dial presses or ignore glue and knockdown movement limits.
+
+## Shooting, new look and full-game features (13 December 2026)
+- The tackle accuracy network test on a bad connection is borderline: one run landed 23 of 25 (needs 95%), the rerun passed.
+- Weapon numbers, respawn and protection times, and health regeneration have not been tried by people.
+- Not tested: gamepad, how the sounds sound, shooting with a slow connection, real Steam, voice chat with a person.
+- Custom key bindings saved before shooting may still have "play card" on left mouse; reset them in Settings.
+- Open squares look flat and empty; character faces and gloves still look like toys.
+- Tabletop Town has the new materials but was not redesigned.

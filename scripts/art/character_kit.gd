@@ -15,22 +15,31 @@ const CLOTH: StringName = &"cloth2"
 const GLINT: StringName = &"glint"
 
 const INK: Color = Color("17203a")
+## The thick cartoon line round each character; off for the semi-realistic look.
+const OUTLINES: bool = false
 
 const PAINT_SHADER: String = "
 shader_type spatial;
 render_mode %s;
-// UV.x picks the finish: gloss, matte, weave, metal, cloth. One surface can then hold them all.
-const float ROUGH[5] = {0.3, 0.65, 0.92, 0.28, 0.8};
-const float METALNESS[5] = {0.0, 0.0, 0.0, 0.85, 0.0};
-const float COAT[5] = {0.35, 0.05, 0.0, 0.3, 0.0};
-const float RIM_LIGHT[5] = {0.09, 0.08, 0.12, 0.12, 0.1};
-const float THREADS[5] = {0.0, 0.0, 0.34, 0.0, 0.1};
-const float LIFT[5] = {0.0, 0.0, 0.0, 0.07, 0.02};
+// UV.x picks the material: glazed ceramic, matte, burlap, brushed metal, cloth. One surface can
+// then hold them all.
+const float ROUGH[5] = {0.16, 0.55, 0.95, 0.34, 0.85};
+const float METALNESS[5] = {0.0, 0.0, 0.0, 0.9, 0.0};
+const float COAT[5] = {1.0, 0.1, 0.0, 0.2, 0.0};
+const float THREADS[5] = {0.0, 0.0, 1.0, 0.0, 0.55};
+uniform sampler2D weave_color : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D weave_normal : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
 instance uniform float flutter = 0.0;
 varying vec3 local_at;
+varying vec3 local_n;
+
+float hash(float x) {
+	return fract(sin(x * 91.7) * 43758.5453);
+}
 
 void vertex() {
 	local_at = VERTEX;
+	local_n = NORMAL;
 	float loose = 1.0 - COLOR.a;
 	VERTEX.z += sin(TIME * 11.0 + VERTEX.y * 9.0 + VERTEX.x * 6.0) * loose * (0.012 + flutter * 0.07);
 }
@@ -38,16 +47,30 @@ void vertex() {
 void fragment() {
 	int finish = int(UV.x + 0.5);
 	vec3 tint = pow(COLOR.rgb, vec3(2.2));
-	float thread = sin((local_at.x + local_at.z) * 150.0 + sin(local_at.y * 31.0)) * sin(local_at.y * 150.0);
-	float fade = clamp(1.0 - length(VERTEX) / 9.0, 0.0, 1.0);
-	tint *= 1.0 + THREADS[finish] * thread * 0.9 * fade;
+	vec3 weight = pow(abs(normalize(local_n)), vec3(4.0));
+	weight /= weight.x + weight.y + weight.z;
+	vec3 at = local_at * 2.2;
+	float thread = dot(weight, vec3(texture(weave_color, at.zy).g, texture(weave_color, at.xz).g,
+			texture(weave_color, at.xy).g)) / 0.13;
+	tint *= mix(1.0, clamp((thread - 1.0) * 1.6 + 1.0, 0.35, 1.9), THREADS[finish]);
+	float rough = ROUGH[finish];
+	vec3 bent = NORMAL;
+	if (finish == 3) {
+		// Brushing: fine horizontal streaks in the shine.
+		float streak = hash(floor(local_at.y * 420.0));
+		rough += (streak - 0.5) * 0.22;
+		tint *= 0.94 + 0.12 * streak;
+	}
+	if (THREADS[finish] > 0.0) {
+		vec2 m = texture(weave_normal, at.xy).rg * 2.0 - 1.0;
+		bent = normalize(NORMAL + vec3(m, 0.0) * THREADS[finish] * 1.1);
+	}
+	NORMAL = bent;
 	ALBEDO = tint;
-	ROUGHNESS = ROUGH[finish];
+	ROUGHNESS = clamp(rough, 0.05, 1.0);
 	METALLIC = METALNESS[finish];
 	CLEARCOAT = COAT[finish];
-	CLEARCOAT_ROUGHNESS = 0.12;
-	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	EMISSION = vec3(1.0, 0.9, 0.76) * edge * RIM_LIGHT[finish] + tint * LIFT[finish];
+	CLEARCOAT_ROUGHNESS = 0.04;
 }
 "
 
@@ -108,7 +131,9 @@ static func _make(kind: StringName) -> Material:
 	shader.code = PAINT_SHADER % mode
 	var paint: ShaderMaterial = ShaderMaterial.new()
 	paint.shader = shader
-	if kind == PAINT_INKED:
+	paint.set_shader_parameter("weave_color", load("res://assets/textures/fabric030/color.jpg"))
+	paint.set_shader_parameter("weave_normal", load("res://assets/textures/fabric030/normal.jpg"))
+	if kind == PAINT_INKED and OUTLINES:
 		var ink: Shader = Shader.new()
 		ink.code = OUTLINE_SHADER
 		var outline: ShaderMaterial = ShaderMaterial.new()
@@ -163,6 +188,8 @@ static func _grid_indices(columns: int, rows: int) -> PackedInt32Array:
 
 func ball(kind: StringName, at: Vector3, radius: Vector3, color: Color, sides: int = 14, rings: int = 9,
 		basis: Basis = Basis.IDENTITY) -> void:
+	sides = sides * 8 / 5
+	rings = rings * 8 / 5
 	var points: PackedVector3Array = PackedVector3Array()
 	var normals: PackedVector3Array = PackedVector3Array()
 	for ring: int in rings + 1:
@@ -212,6 +239,7 @@ func lathe(kind: StringName, at: Vector3, profile: PackedVector2Array, color: Co
 	var points: PackedVector3Array = PackedVector3Array()
 	var normals: PackedVector3Array = PackedVector3Array()
 	var last: int = profile.size() - 1
+	sides = sides * 8 / 5
 	for ring: int in profile.size():
 		var tangent: Vector2 = (profile[mini(ring + 1, last)] - profile[maxi(ring - 1, 0)]).normalized()
 		var out: Vector2 = Vector2(tangent.y, -tangent.x)
@@ -227,6 +255,7 @@ func lathe(kind: StringName, at: Vector3, profile: PackedVector2Array, color: Co
 ## A tube through `path`, thickness tapering from `start_radius` to `end_radius`, ends rounded.
 func tube(kind: StringName, path: PackedVector3Array, start_radius: float, end_radius: float, color: Color,
 		sides: int = 8, caps: bool = true) -> void:
+	sides = sides * 8 / 5
 	var points: PackedVector3Array = PackedVector3Array()
 	var normals: PackedVector3Array = PackedVector3Array()
 	var last: int = path.size() - 1

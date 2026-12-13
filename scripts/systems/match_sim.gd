@@ -22,6 +22,12 @@ var deeds: Dictionary = {}
 var cash: Dictionary = {}
 var traps: Dictionary = {}
 var smokes: Dictionary = {}
+## Lobbed projectiles in flight: id -> {owner, character, pos, vel, until}.
+var shots: Dictionary = {}
+## A trial's practice target: {pos, health}, or empty.
+var dummy: Dictionary = {}
+## Spread has its own numbers, so shooting never changes what the deck deals.
+var shot_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var darts: Dictionary = {}
 var drones: Dictionary = {}
 var crate: Dictionary = {}
@@ -62,6 +68,7 @@ func running() -> bool:
 ## {"city": id} picks the city. {"modifier": "random" | "off" | id}; without it rules lobby.modifiers.
 func start(roster: Dictionary, seed_value: int, options: Dictionary = {}) -> void:
 	rng.seed = seed_value
+	shot_rng.seed = seed_value + 1
 	# Before anything reads a number, so nothing is left over from the last match.
 	Rules.clear_modifier()
 	modifier = Modifiers.choose(str(options.get("modifier", Rules.value(&"lobby.modifiers"))), seed_value)
@@ -73,7 +80,7 @@ func start(roster: Dictionary, seed_value: int, options: Dictionary = {}) -> voi
 			optional_cards.append(str(id))
 	layout = CityLayout.create(roster.size(), str(options.get("city", CityLayout.DEFAULT_CITY)))
 	players.clear()
-	for store: Dictionary in [buildings, streets, deeds, cash, traps, smokes, darts, drones]:
+	for store: Dictionary in [buildings, streets, deeds, cash, traps, smokes, darts, drones, shots, dummy]:
 		store.clear()
 	crate = {}
 	big_job = {}
@@ -99,6 +106,7 @@ func start(roster: Dictionary, seed_value: int, options: Dictionary = {}) -> voi
 		player.look = (look as Dictionary).duplicate(true) if look is Dictionary else {}
 		player.vault_index = index % layout.vaults.size()
 		player.pos = layout.vaults[player.vault_index]
+		Combat.arm(player)
 		players[peer] = player
 		index += 1
 	for peer: int in players:
@@ -133,6 +141,7 @@ func step(delta: float) -> void:
 				Flow.remove_player(self, peer)
 			continue
 		_record(player)
+		Combat.tick(self, player, delta)
 		Rides.tick(self, player)
 		Pickups.player_tick(self, player)
 		Deck.tick(self, player)
@@ -141,6 +150,7 @@ func step(delta: float) -> void:
 		Tackle.tick(self, player)
 		Tolls.tick(self, player)
 	Gadgets.tick(self, delta)
+	Combat.tick_shots(self, delta)
 	Pickups.world_tick(self, delta)
 	Drops.tick(self)
 	Modifiers.tick(self)
@@ -172,6 +182,10 @@ func request(peer: int, kind: String, args: Dictionary) -> String:
 		"tackle":
 			return Tackle.start(self, player, args.get("dir", Vector3.FORWARD),
 					float(args.get("view_age", 0.0)))
+		"fire":
+			return Combat.fire(self, player, args)
+		"reload":
+			return Combat.reload(self, player)
 		"press":
 			return Heists.press(self, player, float(args.get("t", 0.0)), float(args.get("rtt", 0.0)))
 		"pick":
@@ -194,8 +208,10 @@ static func _clean(args: Dictionary) -> Dictionary:
 		match str(key):
 			"uid", "rival", "view_age", "t", "rtt", "index":
 				ok = (value is int or value is float) and is_finite(value)
-			"dir", "point":
+			"dir", "point", "origin":
 				ok = value is Vector3 and (value as Vector3).is_finite()
+			"aim":
+				ok = value is bool
 			"target", "own":
 				ok = value is String or value is StringName
 		if ok:

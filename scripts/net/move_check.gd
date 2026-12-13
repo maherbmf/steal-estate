@@ -11,6 +11,8 @@ static func allowed(sim: MatchSim, player: SimPlayer, to: Vector3, elapsed: floa
 	var top: float = Rules.f(&"move.sprint_mps") * 1.25
 	if sim.now < player.tackle_ready_at - Rules.f(&"tackle.cooldown_s") + 1.0:
 		top = lunge
+	if sim.now < player.shoved_until:
+		top = maxf(top, lunge)
 	var reach: float = top * clampf(elapsed, 0.0, 1.0) + Rules.f(&"move.lag_slack_m")
 	if CityLayout.flat_distance(player.pos, to) > reach:
 		return false

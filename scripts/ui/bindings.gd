@@ -8,6 +8,7 @@ const ACTIONS: Dictionary = {
 	&"move_forward": "BIND_FORWARD", &"move_back": "BIND_BACK", &"move_left": "BIND_LEFT",
 	&"move_right": "BIND_RIGHT", &"jump": "BIND_JUMP", &"sprint": "BIND_SPRINT",
 	&"interact": "BIND_INTERACT", &"tackle": "BIND_TACKLE", &"play_card": "BIND_PLAY",
+	&"shoot": "BIND_SHOOT", &"aim": "BIND_AIM", &"reload": "BIND_RELOAD",
 	&"discard": "BIND_DISCARD", &"ping": "BIND_PING", &"card_prev": "BIND_PREV",
 	&"card_next": "BIND_NEXT", &"pick_left": "BIND_PICK_LEFT", &"pick_right": "BIND_PICK_RIGHT",
 	&"card_slot_1": "BIND_CARD", &"card_slot_2": "BIND_CARD", &"card_slot_3": "BIND_CARD",

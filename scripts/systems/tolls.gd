@@ -13,6 +13,9 @@ static func amount(sim: MatchSim, street: String) -> float:
 
 
 static func tick(sim: MatchSim, player: SimPlayer) -> void:
+	# The dead owe nothing for where they fell.
+	if Combat.is_dead(player):
+		return
 	for street: String in sim.streets:
 		var state: Dictionary = sim.streets[street]
 		var inside: bool = sim.layout.on_street(player.pos, street)

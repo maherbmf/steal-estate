@@ -17,6 +17,9 @@ static var _current: CameraRig
 var yaw: float = 0.0
 var pitch: float = -0.25
 var look_enabled: bool = true
+## Held aim: closer over the shoulder, narrower view, slower look.
+var aiming: bool = false
+var _aim: float = 0.0
 
 var _mouse_scale: float = 1.0
 var _stick_scale: float = 1.0
@@ -66,13 +69,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseMotion:
 		var motion: Vector2 = (event as InputEventMouseMotion).screen_relative
-		_turn(motion * deg_to_rad(Rules.f(&"camera.mouse_deg_per_px")) * _mouse_scale)
+		_turn(motion * deg_to_rad(Rules.f(&"camera.mouse_deg_per_px")) * _mouse_scale * _look_factor())
 
 
 func _process(delta: float) -> void:
 	if look_enabled:
 		var stick: Vector2 = Input.get_vector(&"look_left", &"look_right", &"look_up", &"look_down")
-		_turn(stick * deg_to_rad(Rules.f(&"camera.stick_deg_per_s")) * _stick_scale * delta)
+		_turn(stick * deg_to_rad(Rules.f(&"camera.stick_deg_per_s")) * _stick_scale * _look_factor() * delta)
+	_aim = move_toward(_aim, 1.0 if aiming else 0.0, delta * 7.0)
+	arm.spring_length = lerpf(Rules.f(&"camera.distance_m"), Rules.f(&"combat.aim_distance_m"), _aim)
+	shoulder.position.x = lerpf(Rules.f(&"combat.hip_shoulder_m"), Rules.f(&"combat.aim_shoulder_m"), _aim)
+	camera.fov = lerpf(Rules.f(&"move.camera_fov"), Rules.f(&"combat.aim_fov"), _aim)
 	global_position = target.get_global_transform_interpolated().origin \
 			+ Vector3.UP * Rules.f(&"camera.height_m")
 	rotation = Vector3(pitch, yaw, 0.0)
@@ -87,6 +94,10 @@ func _turn(amount: Vector2) -> void:
 	yaw = wrapf(yaw - amount.x, -PI, PI)
 	pitch = clampf(pitch - amount.y * _pitch_sign, deg_to_rad(Rules.f(&"camera.pitch_min_deg")),
 			deg_to_rad(Rules.f(&"camera.pitch_max_deg")))
+
+
+func _look_factor() -> float:
+	return lerpf(1.0, Rules.f(&"combat.aim_look_factor"), _aim)
 
 
 func _on_setting_changed(section: String, _key: String) -> void:

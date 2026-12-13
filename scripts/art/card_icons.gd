@@ -8,6 +8,12 @@ const PORTRAIT_SCALE: float = 2.0
 
 ## The inside of each 64x64 icon. {name} is replaced by a palette colour.
 const ICONS: Dictionary = {
+	"mouse_right": """<rect x="14" y="4" width="36" height="56" rx="18" fill="{paper}"/><path d="M32 4 Q50 4 50 24 H32 Z" fill="{red}"/><path d="M14 24 H50 M32 4 V24"/>""",
+	"crosshair": """<circle cx="32" cy="32" r="20" fill="{paper}"/><path d="M32 3 V20 M32 44 V61 M3 32 H20 M44 32 H61"/><circle cx="32" cy="32" r="4" fill="{red}"/>""",
+	"gun_oinkers": """<circle cx="22" cy="34" r="19" fill="{red}"/><circle cx="17" cy="34" r="3" fill="{ink}"/><circle cx="28" cy="34" r="3" fill="{ink}"/><circle cx="47" cy="22" r="7" fill="{gold}"/><circle cx="55" cy="36" r="6" fill="{gold}"/><circle cx="46" cy="48" r="5" fill="{gold}"/>""",
+	"gun_vaultie": """<rect x="4" y="14" width="32" height="36" rx="5" fill="{paper}"/><circle cx="20" cy="32" r="8" fill="{gold}"/><rect x="34" y="23" width="26" height="18" rx="4" fill="{sky}"/>""",
+	"gun_sackett": """<path d="M20 24 Q6 40 14 52 Q24 62 36 52 Q44 40 30 24 Z" fill="{gold}"/><path d="M18 16 L25 24 L32 16 Z" fill="{gold}"/><path d="M38 18 Q52 10 58 30" fill="none"/><path d="M52 26 L58 31 L61 23" fill="none"/>""",
+	"gun_ching": """<rect x="6" y="28" width="28" height="18" rx="3" fill="{red}"/><rect x="32" y="31" width="28" height="7" rx="2" fill="{paper}"/><path d="M12 46 L10 58 H22 L24 46 Z" fill="{gold}"/><path d="M14 28 V10 H28 V28" fill="{paper}"/><path d="M18 16 H24 M18 22 H24"/>""",
 	"neon_sign": """<path d="M30 8 V16 M34 8 V16"/><path d="M8 16 H56 V46 H8 Z" fill="{ink}"/><path d="M19 37 L26 23 L32 37 L38 23 L45 37" stroke="{pink}" stroke-width="5"/><path d="M20 46 V58 M44 46 V58"/>""",
 	"double_lock": """<path d="M13 30 V20 Q13 8 24 8 Q35 8 35 20 V30"/><path d="M7 28 H40 V52 H7 Z" fill="{gold}"/><path d="M37 38 V32 Q37 24 45 24 Q53 24 53 32 V38"/><path d="M31 37 H59 V58 H31 Z" fill="{steel}"/><circle cx="45" cy="47" r="3" fill="{ink}"/>""",
 	"sticky_step": """<path d="M6 56 V42 H22 V28 H38 V14 H58 V56 Z" fill="{steel}"/><path d="M36 14 Q48 6 60 14 Q62 26 55 22 Q52 34 47 22 Q40 28 36 14 Z" fill="{violet}"/>""",

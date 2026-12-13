@@ -196,7 +196,7 @@ static func strip(parent: Node, tokens: Array, side: float, on_dark: bool = fals
 			"@", "&":
 				var label: String = glyph(StringName(rest))
 				if label.is_empty():
-					_centred(Art.rect(row, Art.icon("mouse"), side))
+					_centred(Art.rect(row, Art.icon("mouse_right" if rest == "aim" else "mouse"), side))
 				else:
 					key_cap(row, label, side, text.left(1) == "&")
 			"#":

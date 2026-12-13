@@ -59,3 +59,10 @@ Copied from spec section 13 (Phases 0-2) and grouped by the milestones in docs/P
 
 ## Extra: full-detail look (asked for on 2026-12-13)
 - [~] Code-built city, water, sky, characters, items, effects, menus and HUD (look B). Human: judge the look and check speed on both PCs.
+
+## Full game (asked for on 2026-12-13, gates skipped by the owner)
+- [x] Cards to 39, second city, time trials, settings, audio, launch documents
+- [x] Online lobby, match twists, pings, voice, profile and cosmetics, safe types
+- [x] Third-person shooting and semi-realistic look
+- [ ] Play it with real people and tune it
+- [ ] Steam app, store page and real Steam tests (owner)

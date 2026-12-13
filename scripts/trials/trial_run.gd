@@ -69,6 +69,7 @@ func setup(sim: MatchSim, player_id: int, entry: Dictionary) -> void:
 					"expires": FOREVER, "floating": false, "from": 0, "ready_at": 0.0}
 	for card_id: String in course.get("cards", []):
 		_give(sim, card_id)
+	_stand_dummy(sim)
 	_supply(sim)
 
 
@@ -102,6 +103,7 @@ func tick(sim: MatchSim) -> void:
 			_ended_at = sim.now
 			return
 		step += 1
+		_stand_dummy(sim)
 	# A deed that was lost (a swim) is back on its building: crack it again.
 	if current()["do"] in ["bank", "reach"]:
 		var crack_step: int = step
@@ -121,6 +123,8 @@ func _done(sim: MatchSim, player: SimPlayer, entry: Dictionary) -> bool:
 		"cash":
 			return player.vault >= float(entry["amount"])
 		"dummy":
+			if not sim.dummy.is_empty() and float(sim.dummy["health"]) <= 0.0:
+				return true
 			if player.lunge.is_empty():
 				return false
 			# The same reach as a tackle on a rival, against a prop.
@@ -136,6 +140,13 @@ func _done(sim: MatchSim, player: SimPlayer, entry: Dictionary) -> bool:
 		"bank":
 			return sim.buildings[entry["building"]]["owner"] == peer
 	return false
+
+
+## The practice target can be tackled or shot down.
+func _stand_dummy(sim: MatchSim) -> void:
+	sim.dummy.clear()
+	if current().get("do", "") == "dummy":
+		sim.dummy.merge({"pos": point(current()["at"]), "health": Rules.f(&"combat.health")})
 
 
 ## The card the current step needs, if any.
