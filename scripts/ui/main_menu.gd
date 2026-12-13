@@ -7,6 +7,7 @@ const Backdrop := preload("res://scripts/ui/backdrop.gd")
 const Logo := preload("res://scripts/ui/logo.gd")
 const Help := preload("res://scripts/ui/help_screen.gd")
 const Picto := preload("res://scripts/ui/picto.gd")
+const SettingsScreen := preload("res://scripts/ui/settings_screen.gd")
 
 var _status: Label
 var _status_icon: TextureRect
@@ -59,8 +60,10 @@ func _ready() -> void:
 	if steam.disabled:
 		Picto.on_button(steam, "unplug")
 		steam.tooltip_text = tr("MENU_NO_STEAM")
-	var last: HBoxContainer = HBoxContainer.new()
-	last.add_theme_constant_override(&"separation", 16)
+	var last: GridContainer = GridContainer.new()
+	last.columns = 2
+	last.add_theme_constant_override(&"h_separation", 16)
+	last.add_theme_constant_override(&"v_separation", 16)
 	column.add_child(last)
 	var floor_button: Button = UiKit.button(last, tr("MENU_TEST_FLOOR"), Game.open_test_level, UiKit.SMALL)
 	floor_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -68,6 +71,9 @@ func _ready() -> void:
 	var help: Button = UiKit.button(last, tr("MENU_HELP"), func() -> void: add_child(Help.new()), UiKit.SMALL)
 	help.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	UiKit.Style.paint_button(Picto.on_button(help, "help", 44), Tokens.CASH_MINT)
+	var setup: Button = UiKit.button(last, tr("MENU_SETTINGS"), _open_settings.bind(last), UiKit.SMALL)
+	setup.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	UiKit.Style.paint_button(Picto.on_button(setup, "gear", 44), Tokens.LOOT_GOLD)
 	var quit: Button = UiKit.button(last, tr("MENU_QUIT"), get_tree().quit, UiKit.SMALL)
 	quit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	UiKit.Style.paint_button(Picto.on_button(quit, "power", 44), Tokens.ALARM_RED)
@@ -77,6 +83,13 @@ func _ready() -> void:
 	_status_icon = Art.rect(message, Art.icon("warn"), 52.0)
 	_status = UiKit.label(message, Game.take_message(), UiKit.SMALL, Tokens.INK)
 	message.visible = not _status.text.is_empty()
+
+
+## The gear is the third button of the bottom grid; focus returns to it on the way back.
+func _open_settings(grid: GridContainer) -> void:
+	var screen: SettingsScreen = SettingsScreen.new()
+	screen.closed.connect((grid.get_child(2) as Button).grab_focus)
+	add_child(screen)
 
 
 func _input(event: InputEvent) -> void:

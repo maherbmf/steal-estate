@@ -81,7 +81,9 @@ static func roll_street(sim: MatchSim, exclude: Array[String], player: SimPlayer
 static func _give(sim: MatchSim, player: SimPlayer, card: Dictionary) -> void:
 	if card["id"] == "deed" and card["street"].is_empty():
 		card["street"] = roll_street(sim, [], player)
-	if card["id"] == "grapple" and player.grapple_left <= 0:
+	# A new grapple starts full, even if the last one was thrown away half used.
+	if card["id"] == "grapple" and (player.grapple_left <= 0
+			or not player.hand.any(func(held: Dictionary) -> bool: return held["id"] == "grapple")):
 		player.grapple_left = Rules.i(&"grapple.charges")
 	player.hand.append(card)
 	sim.match_log.count("drawn", card["id"])

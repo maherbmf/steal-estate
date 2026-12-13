@@ -4,11 +4,18 @@ extends RefCounted
 
 
 static func grapple(sim: MatchSim, player: SimPlayer, card: Dictionary, point: Vector3) -> String:
+	if sim.now < player.rooted_until:
+		return "stuck in glue"
 	var to: Vector3 = Vector3(point.x, 0, point.z)
 	if CityLayout.flat_distance(player.pos, to) > Rules.f(&"grapple.range_m") + 1.0:
 		return "out of range"
 	if not sim.layout.in_bounds(to) or sim.layout.in_water(to) or _inside_solid(sim, to):
 		return "cannot land there"
+	# A rival vault is closed ground: landing there would leave MoveCheck refusing every step.
+	for peer: int in sim.players:
+		if peer != player.id and CityLayout.flat_distance(to, sim.vault_of(sim.players[peer])) \
+				< sim.layout.n("vault_zone_m"):
+			return "cannot land there"
 	_start(sim, player, "grapple", to, Rules.f(&"grapple.speed_mps"))
 	player.grapple_left -= 1
 	if player.grapple_left <= 0:
@@ -23,6 +30,8 @@ static func grapple(sim: MatchSim, player: SimPlayer, card: Dictionary, point: V
 static func zip(sim: MatchSim, player: SimPlayer) -> String:
 	if not player.can_act(sim.now):
 		return "busy"
+	if sim.now < player.rooted_until:
+		return "stuck in glue"
 	for line: Dictionary in sim.layout.ziplines:
 		if CityLayout.flat_distance(player.pos, line["from"]) <= Rules.f(&"interact.range_m"):
 			CardActions.cancel(sim, player)

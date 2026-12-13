@@ -19,12 +19,13 @@ const INK: Color = Color("17203a")
 const PAINT_SHADER: String = "
 shader_type spatial;
 render_mode %s;
-uniform float roughness_value = 0.4;
-uniform float metallic_value = 0.0;
-uniform float coat = 0.0;
-uniform float rim = 0.25;
-uniform float weave = 0.0;
-uniform float lift = 0.0;
+// UV.x picks the finish: gloss, matte, weave, metal, cloth. One surface can then hold them all.
+const float ROUGH[5] = {0.3, 0.65, 0.92, 0.28, 0.8};
+const float METALNESS[5] = {0.0, 0.0, 0.0, 0.85, 0.0};
+const float COAT[5] = {0.35, 0.05, 0.0, 0.3, 0.0};
+const float RIM_LIGHT[5] = {0.09, 0.08, 0.12, 0.12, 0.1};
+const float THREADS[5] = {0.0, 0.0, 0.34, 0.0, 0.1};
+const float LIFT[5] = {0.0, 0.0, 0.0, 0.07, 0.02};
 instance uniform float flutter = 0.0;
 varying vec3 local_at;
 
@@ -35,17 +36,18 @@ void vertex() {
 }
 
 void fragment() {
+	int finish = int(UV.x + 0.5);
 	vec3 tint = pow(COLOR.rgb, vec3(2.2));
 	float thread = sin((local_at.x + local_at.z) * 150.0 + sin(local_at.y * 31.0)) * sin(local_at.y * 150.0);
 	float fade = clamp(1.0 - length(VERTEX) / 9.0, 0.0, 1.0);
-	tint *= 1.0 + weave * thread * 0.9 * fade;
+	tint *= 1.0 + THREADS[finish] * thread * 0.9 * fade;
 	ALBEDO = tint;
-	ROUGHNESS = roughness_value;
-	METALLIC = metallic_value;
-	CLEARCOAT = coat;
+	ROUGHNESS = ROUGH[finish];
+	METALLIC = METALNESS[finish];
+	CLEARCOAT = COAT[finish];
 	CLEARCOAT_ROUGHNESS = 0.12;
 	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	EMISSION = vec3(1.0, 0.9, 0.76) * edge * rim + tint * lift;
+	EMISSION = vec3(1.0, 0.9, 0.76) * edge * RIM_LIGHT[finish] + tint * LIFT[finish];
 }
 "
 
@@ -57,12 +59,31 @@ uniform float width = 0.011;
 void vertex() {
 	float away = length((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz);
 	VERTEX += NORMAL * width * clamp(away / 7.0, 1.0, 2.6);
+	// Shapes without an ink line are folded away to nothing.
+	if (UV.y < 0.5) {
+		VERTEX = vec3(0.0);
+	}
 }
 
 void fragment() {
 	ALBEDO = vec3(0.012, 0.015, 0.04);
 }
 "
+
+## Merged surfaces: paint without and with the ink pass.
+const PAINT: StringName = &"paint"
+const PAINT_INKED: StringName = &"paint_inked"
+const FINISHES: Dictionary = {"gloss": 0.0, "matte": 1.0, "weave": 2.0, "metal": 3.0, "cloth2": 4.0}
+
+
+class Surface:
+	var vertex: PackedVector3Array = PackedVector3Array()
+	var normal: PackedVector3Array = PackedVector3Array()
+	var color: PackedColorArray = PackedColorArray()
+	var finish: PackedVector2Array = PackedVector2Array()
+	var index: PackedInt32Array = PackedInt32Array()
+	var inked: bool = false
+
 
 static var _materials: Dictionary = {}
 
@@ -87,14 +108,7 @@ static func _make(kind: StringName) -> Material:
 	shader.code = PAINT_SHADER % mode
 	var paint: ShaderMaterial = ShaderMaterial.new()
 	paint.shader = shader
-	var base: String = String(kind).trim_suffix("_o")
-	var values: Array = {"gloss": [0.3, 0.0, 0.35, 0.09, 0.0, 0.0], "matte": [0.65, 0.0, 0.05, 0.08, 0.0, 0.0],
-			"weave": [0.92, 0.0, 0.0, 0.12, 0.34, 0.0], "metal": [0.28, 0.85, 0.3, 0.12, 0.0, 0.07],
-			"cloth2": [0.8, 0.0, 0.0, 0.1, 0.1, 0.02]}[base]
-	for index: int in 6:
-		paint.set_shader_parameter(["roughness_value", "metallic_value", "coat", "rim", "weave", "lift"][index],
-				values[index])
-	if String(kind).ends_with("_o"):
+	if kind == PAINT_INKED:
 		var ink: Shader = Shader.new()
 		ink.code = OUTLINE_SHADER
 		var outline: ShaderMaterial = ShaderMaterial.new()
@@ -107,38 +121,35 @@ static func _make(kind: StringName) -> Material:
 func add(kind: StringName, points: PackedVector3Array, normals: PackedVector3Array,
 		indices: PackedInt32Array, color: Color, at: Transform3D = Transform3D.IDENTITY,
 		weights: PackedFloat32Array = PackedFloat32Array()) -> void:
-	if not _surfaces.has(kind):
-		_surfaces[kind] = {"vertex": PackedVector3Array(), "normal": PackedVector3Array(),
-				"color": PackedColorArray(), "index": PackedInt32Array()}
-	var data: Dictionary = _surfaces[kind]
-	var verts: PackedVector3Array = data["vertex"]
-	var norms: PackedVector3Array = data["normal"]
-	var colors: PackedColorArray = data["color"]
-	var index: PackedInt32Array = data["index"]
-	var first: int = verts.size()
+	var key: StringName = kind if kind == CLOTH or kind == GLINT else PAINT
+	var data: Surface = _surfaces.get(key)
+	if data == null:
+		data = Surface.new()
+		_surfaces[key] = data
+	var inked: bool = String(kind).ends_with("_o")
+	data.inked = data.inked or inked
+	var finish: Vector2 = Vector2(FINISHES.get(String(kind).trim_suffix("_o"), 0.0), 1.0 if inked else 0.0)
+	var first: int = data.vertex.size()
 	var turn: Basis = at.basis.inverse().transposed()
 	for i: int in points.size():
-		verts.append(at * points[i])
-		norms.append((turn * normals[i]).normalized())
-		colors.append(Color(color, 1.0 - (weights[i] if i < weights.size() else 0.0)))
+		data.vertex.append(at * points[i])
+		data.normal.append((turn * normals[i]).normalized())
+		data.color.append(Color(color, 1.0 - (weights[i] if i < weights.size() else 0.0)))
+		data.finish.append(finish)
 	for i: int in range(0, indices.size(), 3):
 		var a: int = first + indices[i]
 		var b: int = first + indices[i + 1]
 		var c: int = first + indices[i + 2]
-		var face: Vector3 = (verts[b] - verts[a]).cross(verts[c] - verts[a])
+		var face: Vector3 = (data.vertex[b] - data.vertex[a]).cross(data.vertex[c] - data.vertex[a])
 		if face.length_squared() < 1e-12:
 			continue
-		if face.dot(norms[a] + norms[b] + norms[c]) > 0.0:
+		if face.dot(data.normal[a] + data.normal[b] + data.normal[c]) > 0.0:
 			var swap: int = b
 			b = c
 			c = swap
-		index.append(a)
-		index.append(b)
-		index.append(c)
-	data["vertex"] = verts
-	data["normal"] = norms
-	data["color"] = colors
-	data["index"] = index
+		data.index.append(a)
+		data.index.append(b)
+		data.index.append(c)
 
 
 static func _grid_indices(columns: int, rows: int) -> PackedInt32Array:
@@ -355,15 +366,17 @@ func is_empty() -> bool:
 func commit(parent: Node3D, at: Vector3 = Vector3.ZERO) -> MeshInstance3D:
 	var mesh: ArrayMesh = ArrayMesh.new()
 	for kind: StringName in _surfaces:
-		var data: Dictionary = _surfaces[kind]
+		var data: Surface = _surfaces[kind]
 		var arrays: Array = []
 		arrays.resize(Mesh.ARRAY_MAX)
-		arrays[Mesh.ARRAY_VERTEX] = data["vertex"]
-		arrays[Mesh.ARRAY_NORMAL] = data["normal"]
-		arrays[Mesh.ARRAY_COLOR] = data["color"]
-		arrays[Mesh.ARRAY_INDEX] = data["index"]
+		arrays[Mesh.ARRAY_VERTEX] = data.vertex
+		arrays[Mesh.ARRAY_NORMAL] = data.normal
+		arrays[Mesh.ARRAY_COLOR] = data.color
+		arrays[Mesh.ARRAY_TEX_UV] = data.finish
+		arrays[Mesh.ARRAY_INDEX] = data.index
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-		mesh.surface_set_material(mesh.get_surface_count() - 1, material(kind))
+		var used: StringName = PAINT_INKED if kind == PAINT and (_surfaces[kind] as Surface).inked else kind
+		mesh.surface_set_material(mesh.get_surface_count() - 1, material(used))
 	var instance: MeshInstance3D = MeshInstance3D.new()
 	instance.mesh = mesh
 	instance.position = at

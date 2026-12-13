@@ -195,6 +195,10 @@ static func _trip_alarm(sim: MatchSim, player: SimPlayer, target: String, owner:
 
 
 static func _succeed(sim: MatchSim, player: SimPlayer, building: String) -> void:
+	# One deed in hand at a time: one picked up while the safe was open goes back on the ground.
+	var held: String = carried_by(sim, player.id)
+	if not held.is_empty():
+		drop(sim, held, player.pos, player.id)
 	sim.deeds[building] = {"carrier": player.id, "pos": player.pos, "return_at": 0.0, "floating": false}
 	if sim.big_job.get("thief", 0) == player.id \
 			and sim.layout.buildings[building]["street"] == sim.big_job["street"]:

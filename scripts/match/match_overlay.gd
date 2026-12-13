@@ -4,6 +4,7 @@ extends Node
 
 const Help := preload("res://scripts/ui/help_screen.gd")
 const Picto := preload("res://scripts/ui/picto.gd")
+const SettingsScreen := preload("res://scripts/ui/settings_screen.gd")
 
 var view: MatchView
 var _pause: VBoxContainer
@@ -21,6 +22,7 @@ func _ready() -> void:
 	heading.mouse_filter = Control.MOUSE_FILTER_PASS
 	Picto.on_button(UiKit.button(_pause, tr("MENU_RESUME"), _set_paused.bind(false), 44), "play")
 	_entry("MENU_HELP", "help", Tokens.LOOT_GOLD, func() -> void: add_child(Help.new()))
+	_entry("MENU_SETTINGS", "gear", Tokens.PAPER, _open_settings)
 	if SteamService.in_lobby():
 		# Lets a friend who dropped out come back into their seat.
 		_entry("LOBBY_INVITE", "invite", Tokens.CASH_MINT, SteamService.invite)
@@ -28,10 +30,30 @@ func _ready() -> void:
 	_entry("MENU_QUIT", "power", Tokens.ALARM_RED, get_tree().quit)
 	_pause_layer.visible = false
 	_add_tuning()
+	Game.state_changed.connect(_on_state)
+
+
+## A menu left open when time runs out must not sit on top of the results.
+func _on_state(state: Game.State) -> void:
+	if state != Game.State.RESULTS:
+		return
+	_pause_layer.visible = false
+	for child: Node in get_children():
+		if child is Picker or child is Help or child is SettingsScreen:
+			child.queue_free()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
 func _entry(key: String, icon: String, color: Color, action: Callable) -> void:
 	UiKit.Style.paint_button(Picto.on_button(UiKit.button(_pause, tr(key), action), icon), color)
+
+
+func _open_settings() -> void:
+	var opener: Control = get_viewport().gui_get_focus_owner()
+	var screen: SettingsScreen = SettingsScreen.new()
+	if opener != null:
+		screen.closed.connect(opener.grab_focus)
+	add_child(screen)
 
 
 func _unhandled_input(event: InputEvent) -> void:

@@ -127,6 +127,7 @@ func request(peer: int, kind: String, args: Dictionary) -> String:
 	if not running():
 		return "match not running"
 	var player: SimPlayer = players[peer]
+	args = _clean(args)
 	match kind:
 		"use":
 			return CardActions.use(self, player, args)
@@ -152,6 +153,24 @@ func request(peer: int, kind: String, args: Dictionary) -> String:
 		"job":
 			return Heists.continue_job(self, player, str(args.get("target", "")))
 	return "unknown request"
+
+
+## Client arguments of the wrong type or not finite are dropped, so each falls back to its default.
+static func _clean(args: Dictionary) -> Dictionary:
+	var good: Dictionary = {}
+	for key: Variant in args:
+		var value: Variant = args[key]
+		var ok: bool = false
+		match str(key):
+			"uid", "rival", "view_age", "t", "rtt":
+				ok = (value is int or value is float) and is_finite(value)
+			"dir", "point":
+				ok = value is Vector3 and (value as Vector3).is_finite()
+			"target", "own":
+				ok = value is String or value is StringName
+		if ok:
+			good[key] = value
+	return good
 
 
 ## Knockdowns come from tackles and darts alike.

@@ -10,7 +10,9 @@
 - **Balance (rough model, not playtests):** docs/balance/latest.md suggests the Ching character is far too strong and that cashing cards beats building streets. No numbers were changed; decide after real matches.
 - **Network gate not yet passed:** internet play over Steam has never been tried.
 - **The look is unjudged:** built to option B but paler and flatter than the mock. No painted textures, no victory moves, legs have no knees.
-- **Speed is measured on one PC only:** about 227 frames per second in practice at 1080p on a GTX 1080. Unknown on weaker PCs; there is no quality setting yet.
-- **No settings screen:** key remapping, text size, reduced motion and volume are not built.
+- **Speed is measured on one PC only:** about 227 frames per second in practice at 1080p on a GTX 1080. Unknown on weaker PCs; the "low" quality setting has not been tried on one.
 - **Some text is slightly under the minimum size** (card names, lobby tiles, safe dial numbers), and hints for cracking and claiming name keyboard keys even on a gamepad.
 - **Pictures may need learning:** nobody new has tried them. Some (street, dial, debt icons) may not be obvious, and the in-match card descriptions are no longer written anywhere except as short lines in Help.
+- **Abandoned Big Job:** if the thief lets go of E, walks off or falls in the canal, the job stays open with no time limit and blocks other Big Jobs. The spec only covers a knockdown (15 s). Needs a decision.
+- **Disconnected players:** a carried Deed stays with the frozen body for up to 30 s, and someone holding 3 streets can still win during that window.
+- **Cheating:** a modified client could backdate its safe-dial presses or ignore glue and knockdown movement limits.

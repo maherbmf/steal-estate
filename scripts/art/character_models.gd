@@ -84,19 +84,18 @@ static func _arms(rig: Rig, shoulder: Vector3, limb: Color, reach: float = 0.29)
 
 
 ## A glossy ball eye with an iris that can look around and a lid that blinks.
-static func _eye(rig: Rig, at: Vector3, yaw: float, radius: float, iris: Color, lid: Color, slant: float) -> void:
+static func _eye(rig: Rig, body: Kit, at: Vector3, yaw: float, radius: float, iris: Color, lid: Color, slant: float) -> void:
 	var eye: Node3D = _pivot(rig.body, at)
 	eye.rotation.y = yaw
-	var white: Kit = Kit.new()
-	white.ball(Kit.GLOSS_FLAT, Vector3.ZERO, Vector3.ONE * radius, Color("fffdf8"), 14, 10)
-	white.commit(eye)
+	# The white never moves, so it is drawn as part of the body.
+	body.ball(Kit.GLOSS_FLAT, at, Vector3.ONE * radius, Color("fffdf8"), 14, 10, Basis(Vector3.UP, yaw))
 	var gaze: Node3D = _pivot(eye, Vector3.ZERO)
 	var pupil: Kit = Kit.new()
 	pupil.ball(Kit.GLOSS_FLAT, Vector3(0, 0, -radius * 0.86), Vector3(0.56, 0.56, 0.22) * radius, iris, 12, 7)
 	pupil.ball(Kit.GLOSS_FLAT, Vector3(0, 0, -radius * 1.02), Vector3(0.3, 0.3, 0.12) * radius, Kit.INK, 10, 6)
 	pupil.ball(Kit.GLINT, Vector3(radius * 0.22, radius * 0.1, -radius * 1.13), Vector3.ONE * radius * 0.13,
 			Color.WHITE, 8, 5)
-	pupil.commit(gaze)
+	pupil.commit(gaze).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var tilt: Node3D = _pivot(eye, Vector3.ZERO)
 	tilt.rotation.z = slant
 	var lid_node: Node3D = _pivot(tilt, Vector3.ZERO)
@@ -108,7 +107,7 @@ static func _eye(rig: Rig, at: Vector3, yaw: float, radius: float, iris: Color, 
 			16, 6, lid, Vector3.ZERO)
 	shell.ring(Kit.MATTE_FLAT, Vector3(0, r * cos(PI * 0.52), 0), r * sin(PI * 0.52), radius * 0.075,
 			lid.darkened(0.42), Basis(Vector3.RIGHT, PI * 0.5), 16, 4)
-	shell.commit(lid_node)
+	shell.commit(lid_node).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	lid_node.rotation.x = rig.lid_open
 	rig.eyes.append({"lid": lid_node, "gaze": gaze})
 
@@ -131,7 +130,7 @@ static func _mask(rig: Rig, kit: Kit, surface: Callable, outward: Callable, y: f
 		var angle: float = side * eye_angle
 		var out: Vector3 = outward.call(angle)
 		var at: Vector3 = (surface.call(angle, y) as Vector3) + out * (0.02 - eye_radius * 0.3)
-		_eye(rig, at, atan2(-out.x, -out.z), eye_radius, iris, lid, side * slant)
+		_eye(rig, kit, at, atan2(-out.x, -out.z), eye_radius, iris, lid, side * slant)
 
 
 ## The strap round a rounded body, with the knot and two loose tails at the back.
@@ -575,4 +574,5 @@ static func _label(parent: Node3D, text: String, at: Vector3, pixel: float, colo
 	label.position = at
 	label.rotation.y = PI
 	label.double_sided = false
+	label.visibility_range_end = 25.0
 	parent.add_child(label)

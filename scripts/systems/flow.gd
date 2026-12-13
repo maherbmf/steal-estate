@@ -60,6 +60,9 @@ static func remove_player(sim: MatchSim, peer: int) -> void:
 	sim.emit(&"player_left", {"name": player.name})
 	if sim.players.size() == 1:
 		_finish(sim, sim.players.keys()[0], "alone")
+	elif sim.phase == MatchSim.Phase.SUDDEN and sim.tied.size() < 2:
+		# No rival left to race: the last tied player wins, or the best of the rest.
+		_finish(sim, sim.tied[0] if sim.tied.size() == 1 else standings(sim)[0]["id"], "sudden_death")
 
 
 ## Ranked by net worth, then complete streets, then deeds.

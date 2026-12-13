@@ -63,6 +63,63 @@ def thump(seconds: float, high: float, low: float) -> np.ndarray:
     return fade(np.sin(2 * np.pi * np.cumsum(freq) / RATE) * np.exp(-16.0 * t))
 
 
+def sweep(seconds: float, start: float, end: float, decay: float, partials=((1.0, 1.0),)) -> np.ndarray:
+    """A tone gliding from one pitch to another."""
+    t = times(seconds)
+    phase = 2 * np.pi * np.cumsum(np.geomspace(start, end, len(t))) / RATE
+    wave = sum(amp * np.sin(ratio * phase) for ratio, amp in partials)
+    return fade(wave * np.exp(-decay * t))
+
+
+def run(step: float, freqs: tuple[float, ...], seconds: float, partials=MARIMBA,
+        decay: float = 12.0) -> np.ndarray:
+    """Notes one after another, `step` seconds apart."""
+    return mix(*[(i * step, note(freq, seconds, partials, decay)) for i, freq in enumerate(freqs)])
+
+
+def quiet_sounds() -> dict[str, tuple[float, np.ndarray]]:
+    """Name -> (peak in dB below the loud sounds, wave)."""
+    return {
+        "ui_click": (-15.0, note(C6, 0.05, MARIMBA, 70.0)),
+        "ui_focus": (-22.0, note(G5, 0.04, MARIMBA, 80.0)),
+        "card_draw": (-10.0, mix((0.0, noise(0.09, 30.0, 6, 5)), (0.05, 0.5 * note(E6, 0.1, MARIMBA, 30.0)))),
+        "card_play": (-12.0, mix((0.0, noise(0.05, 60.0, 3, 6)), (0.02, note(G5, 0.1, MARIMBA, 30.0)))),
+        "action_start": (-14.0, run(0.05, (C5, E5), 0.08, decay=30.0)),
+        "grapple": (-8.0, mix(
+            (0.0, sweep(0.22, G3, G5, 6.0)), (0.2, 0.6 * noise(0.03, 120.0, 2, 7)),
+            (0.2, note(G5, 0.1, BELL, 30.0)))),
+        "zip": (-9.0, mix((0.0, sweep(0.3, C5, C6, 5.0, BRASS)), (0.0, noise(0.3, 8.0, 8, 8)))),
+        "smoke": (-8.0, noise(0.6, 6.0, 24, 9)),
+        "dart_fire": (-9.0, mix((0.0, noise(0.06, 50.0, 3, 10)), (0.0, sweep(0.12, C6, C5, 25.0)))),
+        "dart_hit": (-8.0, mix((0.0, thump(0.1, 400.0, 150.0)), (0.04, sweep(0.25, E5, E4, 10.0)))),
+        "trap_set": (-11.0, run(0.07, (E5, G4), 0.06, decay=50.0)),
+        "glue": (-6.0, mix((0.0, sweep(0.3, G4, G3 / 2, 8.0, BRASS)), (0.0, noise(0.15, 20.0, 30, 11)))),
+        "splash": (-7.0, mix((0.0, noise(0.4, 10.0, 6, 12)), (0.05, 0.4 * sweep(0.2, C4, G3, 14.0)))),
+        "drop_incoming": (-8.0, mix((0.0, sweep(0.5, C6, C5, 2.0)), (0.5, note(G5, 0.3, BELL, 9.0)))),
+        "drop_landed": (-7.0, mix((0.0, thump(0.3, 180.0, 45.0)), (0.0, 0.5 * noise(0.12, 35.0, 16, 13)))),
+        "drop_taken": (-8.0, run(0.07, (E5, G5, C6), 0.2, BELL)),
+        "toll": (-8.0, run(0.09, (E6, C6, G5), 0.14, BELL, 18.0)),
+        "debt": (-9.0, run(0.12, (G4, E4), 0.2, BRASS, 10.0)),
+        "tax_day": (-8.0, run(0.14, (C5, G4, E4), 0.25, BRASS, 9.0)),
+        "collector": (-10.0, run(0.08, (G5, A5, G5, A5), 0.08, BRASS, 25.0)),
+        "collector_failed": (-10.0, sweep(0.3, G5, C4, 7.0, BRASS)),
+        "tackle_start": (-10.0, mix((0.0, noise(0.15, 18.0, 10, 14)), (0.0, sweep(0.15, C4, G4, 14.0)))),
+        "knockdown": (-6.0, mix((0.0, thump(0.3, 160.0, 40.0)), (0.08, sweep(0.3, C5, C4, 8.0)))),
+        "deed_taken": (-8.0, mix((0.0, noise(0.08, 40.0, 5, 15)), (0.05, run(0.08, (C5, G5), 0.18)))),
+        "deed_banked": (-7.0, run(0.1, (G5, C6, E6), 0.35, BELL, 9.0)),
+        "deed_returned": (-10.0, run(0.11, (E5, C5), 0.3, BELL, 9.0)),
+        "swapped": (-9.0, mix((0.0, sweep(0.16, C5, G5, 8.0)), (0.14, sweep(0.16, G5, C5, 8.0)))),
+        "big_job": (-6.0, run(0.16, (C4, E4, G4, E4), 0.25, BRASS, 7.0)),
+        "sudden_death": (-6.0, run(0.2, (G4, G4, C5), 0.35, BRASS, 6.0)),
+        "match_start": (-6.0, run(0.12, (C5, E5, G5, C6), 0.4, BELL, 7.0)),
+        "match_end": (-5.0, mix(
+            (0.0, run(0.14, (G4, C5, E5), 0.3, BELL, 8.0)),
+            *[(0.45, note(freq, 0.9, BELL, 4.0)) for freq in (C5, E5, G5, C6)])),
+        "player_away": (-13.0, run(0.1, (G4, C4), 0.15)),
+        "player_back": (-13.0, run(0.1, (C4, G4), 0.15)),
+    }
+
+
 def sounds() -> dict[str, np.ndarray]:
     return {
         # Success rises in pitch, failure falls (spec 12).
@@ -93,8 +150,9 @@ def sounds() -> dict[str, np.ndarray]:
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, wave in sounds().items():
-        wave = fade(wave * (PEAK / np.max(np.abs(wave))))
+    loud = {name: (0.0, wave) for name, wave in sounds().items()}
+    for name, (level_db, wave) in (loud | quiet_sounds()).items():
+        wave = fade(wave * (PEAK * 10 ** (level_db / 20) / np.max(np.abs(wave))))
         sf.write(OUT / f"{name}.wav", wave, RATE, subtype="PCM_16")
         print(f"{name}.wav  {len(wave) / RATE:.2f} s")
 

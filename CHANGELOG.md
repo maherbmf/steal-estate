@@ -10,3 +10,7 @@
 - Fix: Tax Day cash could be picked straight back up by its victim.
 - How to play screen (main menu and pause menu). Fix: The Big Job no longer stays running when nothing is left to rob.
 - Fewer words: picture strips and icons in How to play, HUD, alerts, menus, results and the floating signs.
+- Guides: arrows over the doors the selected card works on, a marker on your vault while you carry cash or a Deed, and a landing ring for smoke, dart and grapple.
+- Settings screen (volume, mouse and stick speed, invert Y, fullscreen, vsync, quality, less motion) with a Copy log button for bug reports.
+- Fixes: bad or malformed messages from a player can no longer cause errors on the host; picking up a dropped Deed while cracking no longer leaves you with two; sudden death ends at once when the tied players leave; no zip line or grapple while glued; no grappling into a rival vault; a discarded half-used Grapple no longer shortens the next one.
+- Background music loop (made by tools/audio/generate_music.py) with its own volume in Settings.

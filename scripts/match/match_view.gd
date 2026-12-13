@@ -4,6 +4,7 @@ class_name MatchView
 extends Node3D
 
 const PLAYER_SCENE: PackedScene = preload("res://scenes/player/player.tscn")
+const Guides := preload("res://scripts/match/guides.gd")
 
 var session: ClientSession
 var layout: CityLayout
@@ -49,6 +50,9 @@ func setup(client: ClientSession, count: int, spawn: Vector3) -> void:
 	actions.session = session
 	actions.view = self
 	add_child(actions)
+	var guides: Guides = Guides.new()
+	guides.view = self
+	add_child(guides)
 	session.corrected.connect(player.teleport)
 	session.game_event.connect(_show_effect)
 	session.rejected.connect(_on_rejected)
@@ -162,7 +166,9 @@ func _on_rejected(kind: String, reason: String) -> void:
 	if kind == "tackle":
 		player.limits.lunge_left_s = 0.0
 		_lunged_ms = -1000000
-	toast(reason)
+	# A dial press inside the pause after a miss does nothing, so say nothing.
+	if reason != "ignored":
+		toast(reason)
 
 
 func _slot(peer: int) -> int:

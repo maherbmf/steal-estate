@@ -40,6 +40,9 @@ static func build(parent: Node3D, layout: CityLayout, vault_owners: Dictionary) 
 	kit.commit(parent, false)
 	_dressing(layout, kit, random)
 	kit.commit(parent)
+	var small: MeshInstance3D = kit.detail().commit(parent, false)
+	small.add_to_group(Scenery.DECOR_GROUP)
+	small.visible = not Scenery.is_low()
 	_water(parent, layout)
 	return {"buildings": labels, "flags": flags, "clock": clock}
 
@@ -154,6 +157,8 @@ static func _building(parent: Node3D, layout: CityLayout, data: Dictionary, kit:
 	name_label.outline_modulate = Tokens.INK
 	name_label.modulate = Tokens.PAPER
 	name_label.transform = Transform3D(basis, sign_at + face * 0.11 + across * 0.3)
+	# A few pixels tall beyond this, and each label costs two draws.
+	name_label.visibility_range_end = 60.0
 	parent.add_child(name_label)
 	GreyBox.label(parent, Vector3(centre.x, size.y + 4.4, centre.z), "")
 	var label: Label3D = parent.get_child(parent.get_child_count() - 1) as Label3D

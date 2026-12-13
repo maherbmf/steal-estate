@@ -32,8 +32,8 @@ static func planter(kit: MeshKit, at: Vector3, along: Vector3, random: RandomNum
 	var bloom: Color = House.BLOOMS[random.randi() % House.BLOOMS.size()]
 	for index: int in 7:
 		var spot: Vector3 = at + along * (-0.72 + index * 0.24) + Vector3(0, 0.42, 0)
-		kit.sphere(MeshKit.LEAF, spot, Vector3.ONE * 0.17, Color(0.28, 0.55, 0.22), 4, 6)
-		kit.sphere(MeshKit.SMOOTH, spot + Vector3(0, 0.15, random.randf_range(-0.06, 0.06)),
+		kit.detail().sphere(MeshKit.LEAF, spot, Vector3.ONE * 0.17, Color(0.28, 0.55, 0.22), 4, 6)
+		kit.detail().sphere(MeshKit.SMOOTH, spot + Vector3(0, 0.15, random.randf_range(-0.06, 0.06)),
 				Vector3.ONE * 0.09, bloom, 3, 5)
 
 

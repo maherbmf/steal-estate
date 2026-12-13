@@ -27,3 +27,4 @@ Format: date | area | decision | why | who decided
 | 2026-12-13 | Rules | Rare drop weights: Big Job 3, Penthouse, Grapple, Stun Dart, Collector 2 each, Swap Meet 1 | Spec did not give them | Claude, not yet approved |
 | 2026-12-13 | Numbers | Added values the spec lacked (interaction range, hit radii, zip and grapple speed, smoke throw distance); listed as _suggested in rules.json | Needed to build; tune in playtests | Claude, not yet approved |
 | 2026-12-13 | UI | Pictures replace words wherever possible; card names, player names and one-word button labels stay | Owner asked for minimum reading | Owner |
+| 2026-12-13 | Glue Trap | A rooted player cannot use a zip line or grapple (as with tackle) | The spec says rooted; rides escaped it | Not yet approved |

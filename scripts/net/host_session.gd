@@ -131,10 +131,12 @@ func _hello(from: int, data: Dictionary) -> void:
 func _choose(from: int, data: Dictionary) -> void:
 	if not roster.has(from) or in_match():
 		return
-	if not CardDB.character(str(data.get("character", ""))).is_empty():
-		roster[from]["character"] = data["character"]
-	if CardDB.pocket_cards().has(data.get("pocket", "")):
-		roster[from]["pocket"] = data["pocket"]
+	var character: String = str(data.get("character", ""))
+	if not CardDB.character(character).is_empty():
+		roster[from]["character"] = character
+	var pocket: String = str(data.get("pocket", ""))
+	if CardDB.pocket_cards().has(pocket):
+		roster[from]["pocket"] = pocket
 	_send_lobby()
 
 
@@ -152,7 +154,9 @@ func _move(from: int, data: Dictionary) -> void:
 	if sim == null or not sim.players.has(from) or not (data.get("pos") is Vector3):
 		return
 	var player: SimPlayer = sim.players[from]
-	player.yaw = float(data.get("yaw", 0.0))
+	var yaw: Variant = data.get("yaw")
+	if (yaw is float or yaw is int) and is_finite(yaw):
+		player.yaw = yaw
 	if not player.ride.is_empty():
 		_moved_at[from] = sim.now
 		return

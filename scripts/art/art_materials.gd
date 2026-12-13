@@ -60,19 +60,31 @@ static func _speckle(base: float, spread: float, grain: int) -> Image:
 	noise.seed = 7
 	noise.frequency = 0.05 / grain
 	noise.fractal_octaves = 4
-	var source: Image = noise.get_seamless_image(128, 128)
-	var image: Image = Image.create_empty(128, 128, false, Image.FORMAT_RGB8)
-	for x: int in 128:
-		for y: int in 128:
-			var value: float = base + (source.get_pixel(x, y).r - 0.5) * spread * 4.0 + 0.08
-			image.set_pixel(x, y, Color(value, value, value))
+	var source: PackedByteArray = _noise_bytes(noise, 128)
+	var bytes: PackedByteArray = PackedByteArray()
+	bytes.resize(128 * 128)
+	for i: int in bytes.size():
+		bytes[i] = clampi(int((base + (source[i] / 255.0 - 0.5) * spread * 4.0 + 0.08) * 255.0), 0, 255)
+	return _grey(128, bytes)
+
+
+static func _noise_bytes(noise: FastNoiseLite, size: int) -> PackedByteArray:
+	var source: Image = noise.get_seamless_image(size, size)
+	source.convert(Image.FORMAT_L8)
+	return source.get_data()
+
+
+static func _grey(size: int, bytes: PackedByteArray) -> Image:
+	var image: Image = Image.create_from_data(size, size, false, Image.FORMAT_L8, bytes)
+	image.convert(Image.FORMAT_RGB8)
 	return image
 
 
 ## Rows of blocks with darker gaps. `offset` staggers every other row like bricks.
 static func _tiles(across: int, down: int, gap: float, offset: bool) -> Image:
 	var size: int = 192
-	var image: Image = Image.create_empty(size, size, false, Image.FORMAT_RGB8)
+	var bytes: PackedByteArray = PackedByteArray()
+	bytes.resize(size * size)
 	var random: RandomNumberGenerator = RandomNumberGenerator.new()
 	random.seed = across * 31 + down
 	var shades: Dictionary = {}
@@ -81,15 +93,15 @@ static func _tiles(across: int, down: int, gap: float, offset: bool) -> Image:
 	for y: int in size:
 		var row: int = int(y / tall)
 		var shift: float = wide * 0.5 if offset and row % 2 == 1 else 0.0
+		var level: bool = fposmod(float(y), tall) < 2.0
 		for x: int in size:
-			var column: int = int(fposmod(x + shift, size) / wide)
-			var key: int = row * 100 + column
+			var key: int = row * 100 + int(fposmod(x + shift, size) / wide)
 			if not shades.has(key):
 				shades[key] = random.randf_range(0.82, 1.0)
-			var edge: bool = fposmod(x + shift, wide) < 2.0 or fposmod(float(y), tall) < 2.0
+			var edge: bool = level or fposmod(x + shift, wide) < 2.0
 			var value: float = shades[key] * (gap if edge else 1.0)
-			image.set_pixel(x, y, Color(value, value, value))
-	return image
+			bytes[y * size + x] = int(value * 255.0)
+	return _grey(size, bytes)
 
 
 ## Rounded stones for the streets.
@@ -99,10 +111,9 @@ static func _cells(frequency: float, gap: float) -> Image:
 	noise.cellular_return_type = FastNoiseLite.RETURN_DISTANCE2_SUB
 	noise.frequency = frequency
 	noise.fractal_type = FastNoiseLite.FRACTAL_NONE
-	var source: Image = noise.get_seamless_image(192, 192)
-	var image: Image = Image.create_empty(192, 192, false, Image.FORMAT_RGB8)
-	for x: int in 192:
-		for y: int in 192:
-			var value: float = lerpf(gap, 1.0, smoothstep(0.02, 0.35, source.get_pixel(x, y).r))
-			image.set_pixel(x, y, Color(value, value, value))
-	return image
+	var source: PackedByteArray = _noise_bytes(noise, 192)
+	var bytes: PackedByteArray = PackedByteArray()
+	bytes.resize(192 * 192)
+	for i: int in bytes.size():
+		bytes[i] = int(lerpf(gap, 1.0, smoothstep(0.02, 0.35, source[i] / 255.0)) * 255.0)
+	return _grey(192, bytes)

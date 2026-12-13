@@ -148,7 +148,9 @@ func _deliver(from: int, type: String, data: Dictionary) -> void:
 	if type == "ping" and _hosting:
 		send(from, "pong", data, false)
 	elif type == "pong":
-		rtt = (Time.get_ticks_msec() - int(data.get("at", 0))) / 1000.0
+		# Only the host answers pings, so a client's "pong" is ignored.
+		if not _hosting and data.get("at") is int:
+			rtt = (Time.get_ticks_msec() - int(data["at"])) / 1000.0
 	else:
 		message.emit(from, type, data)
 

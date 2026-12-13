@@ -107,7 +107,8 @@ func play() -> void:
 
 ## What E would do right now: {prompt, act}, or empty.
 func context() -> Dictionary:
-	if session.me().is_empty() or view.layout == null:
+	# Nothing can be used during the warm-up count, so offer nothing.
+	if session.me().is_empty() or view.layout == null or session.phase() < 2:
 		return {}
 	var at: Vector3 = view.player.global_position
 	var reach: float = Rules.f(&"interact.range_m")

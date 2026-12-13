@@ -147,6 +147,13 @@ const ICONS: Dictionary = {
 	"trophy": """<path d="M17 12 H6 Q5 32 21 32 M47 12 H58 Q59 32 43 32" stroke-width="5"/><path d="M16 6 H48 V22 Q46 39 32 40 Q18 39 16 22 Z" fill="{gold}"/><path d="M27 39 H37 V49 H27 Z M17 49 H47 V59 H17 Z" fill="{gold}"/>""",
 	"debt": """<circle cx="32" cy="32" r="26" fill="{red}"/><path d="M36 6 L24 26 L38 36 L27 58" stroke="{paper}" stroke-width="6"/>""",
 	"unplug": """<path d="M4 60 L18 46" stroke-width="7"/><path d="M12 38 L26 52 L34 44 Q38 34 30 30 Q22 26 20 30 Z" fill="{steel}"/><path d="M38 14 L50 26 L60 16 M52 26 L42 36 Q32 32 28 22 L38 12 Z" fill="{steel}"/><path d="M60 4 L52 12"/>""",
+	"gear": """<path d="M27 4 H37 L39 13 L47 9 L55 17 L51 25 L60 27 V37 L51 39 L55 47 L47 55 L39 51 L37 60 H27 L25 51 L17 55 L9 47 L13 39 L4 37 V27 L13 25 L9 17 L17 9 L25 13 Z" fill="{steel}"/><circle cx="32" cy="32" r="10" fill="{gold}"/>""",
+	"speaker": """<path d="M6 23 H18 L34 8 V56 L18 41 H6 Z" fill="{gold}"/><path d="M43 22 Q50 32 43 42 M50 13 Q64 32 50 51" stroke-width="6"/>""",
+	"gamepad": """<path d="M16 17 H48 Q60 19 61 40 Q61 54 52 52 L42 42 H22 L12 52 Q3 54 3 40 Q4 19 16 17 Z" fill="{violet}"/><path d="M18 24 V36 M12 30 H24" stroke="{paper}" stroke-width="5"/><circle cx="44" cy="26" r="3.5" fill="{paper}" stroke="none"/><circle cx="50" cy="33" r="3.5" fill="{paper}" stroke="none"/>""",
+	"invert": """<path d="M19 5 L33 22 H25 V54 H13 V22 H5 Z" fill="{sky}"/><path d="M45 59 L31 42 H39 V10 H51 V42 H59 Z" fill="{gold}"/>""",
+	"fullscreen": """<path d="M6 10 H58 V54 H6 Z" fill="{sky}"/><path d="M14 27 V18 H23 M41 18 H50 V27 M50 37 V46 H41 M23 46 H14 V37" stroke="{paper}" stroke-width="5"/>""",
+	"vsync": """<path d="M5 8 H59 V46 H5 Z" fill="{paper}"/><path d="M24 47 L20 58 H44 L40 47 Z" fill="{steel}"/><path d="M15 33 Q22 12 32 27 Q42 42 49 21" stroke="{red}" stroke-width="5"/>""",
+	"motion": """<circle cx="42" cy="32" r="17" fill="{gold}"/><path d="M4 20 H24 M3 32 H17 M4 44 H24" stroke-width="6"/>""",
 	"dial": """<circle cx="32" cy="32" r="28" fill="{steel}"/><circle cx="32" cy="32" r="20" fill="{paper}"/><path d="M32 32 L32 12 A20 20 0 0 1 50 24 Z" fill="{mint}" stroke-width="2.5"/><path d="M32 32 L43 19" stroke="{red}" stroke-width="5"/><circle cx="32" cy="32" r="4" fill="{gold}" stroke-width="3"/>""",
 	# Player symbols, in the order of Tokens.PLAYER_SYMBOLS.
 	"symbol_0": """<circle cx="32" cy="32" r="23" fill="{accent}" stroke-width="7"/>""",

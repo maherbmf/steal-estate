@@ -98,8 +98,8 @@ func _window(turn: Basis, at: Vector3, shutter: Color, flowers: bool) -> void:
 		var bloom: Color = BLOOMS[random.randi() % BLOOMS.size()]
 		for index: int in 5:
 			var spot: Vector3 = turn * (at + Vector3(-0.44 + index * 0.22, -0.86, 0.22))
-			kit.sphere(MeshKit.LEAF, _origin + _basis * spot, Vector3.ONE * 0.13, Color(0.28, 0.55, 0.22), 4, 6)
-			kit.sphere(MeshKit.SMOOTH, _origin + _basis * (spot + Vector3(0, 0.1, 0.03)), Vector3.ONE * 0.07,
+			kit.detail().sphere(MeshKit.LEAF, _origin + _basis * spot, Vector3.ONE * 0.13, Color(0.28, 0.55, 0.22), 4, 6)
+			kit.detail().sphere(MeshKit.SMOOTH, _origin + _basis * (spot + Vector3(0, 0.1, 0.03)), Vector3.ONE * 0.07,
 					bloom, 3, 5)
 
 
@@ -107,7 +107,7 @@ func _shopfront(across: float, out: float, shop: Color, detailed: bool) -> void:
 	_box(MeshKit.WOOD, Vector3(0, 1.3, out - 0.02), Vector3(1.55, 2.6, 0.1), shop.darkened(0.35))
 	_box(MeshKit.SMOOTH, Vector3(0, 1.3, out + 0.04), Vector3(1.2, 2.3, 0.04), shop.darkened(0.15))
 	_box(MeshKit.GLASS, Vector3(0, 1.75, out + 0.07), Vector3(0.7, 0.9, 0.02), GLASS_COLOR)
-	kit.sphere(MeshKit.METAL, _origin + _basis * Vector3(0.42, 1.15, out + 0.14), Vector3.ONE * 0.08,
+	kit.detail().sphere(MeshKit.METAL, _origin + _basis * Vector3(0.42, 1.15, out + 0.14), Vector3.ONE * 0.08,
 			Color(0.95, 0.76, 0.3), 4, 6)
 	_box(MeshKit.PAVING, Vector3(0, 0.06, out + 0.2), Vector3(1.9, 0.12, 0.5), STONE)
 	var room: float = across - 1.2
@@ -121,7 +121,7 @@ func _shopfront(across: float, out: float, shop: Color, detailed: bool) -> void:
 		if detailed:
 			for item: int in 4:
 				var spot: Vector3 = Vector3(x + (item - 1.5) * wide * 0.22, 0.95, out + 0.12)
-				kit.sphere(MeshKit.SMOOTH, _origin + _basis * spot, Vector3.ONE * 0.14,
+				kit.detail().sphere(MeshKit.SMOOTH, _origin + _basis * spot, Vector3.ONE * 0.14,
 						BLOOMS[random.randi() % BLOOMS.size()], 4, 6)
 	# Striped awning across the whole front.
 	var stripes: int = int(across * 2.0 / 0.6)

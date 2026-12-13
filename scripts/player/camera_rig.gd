@@ -11,6 +11,10 @@ var yaw: float = 0.0
 var pitch: float = -0.25
 var look_enabled: bool = true
 
+var _mouse_scale: float = 1.0
+var _stick_scale: float = 1.0
+var _pitch_sign: float = 1.0
+
 
 ## Builds the rig in code (the test level has it in the scene instead).
 static func create(follow: Player) -> CameraRig:
@@ -36,6 +40,8 @@ func _ready() -> void:
 	arm.add_excluded_object(target.get_rid())
 	Rules.changed.connect(_apply_rules)
 	_apply_rules()
+	Settings.changed.connect(_on_setting_changed)
+	_apply_controls()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -43,13 +49,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseMotion:
 		var motion: Vector2 = (event as InputEventMouseMotion).screen_relative
-		_turn(motion * deg_to_rad(Rules.f(&"camera.mouse_deg_per_px")))
+		_turn(motion * deg_to_rad(Rules.f(&"camera.mouse_deg_per_px")) * _mouse_scale)
 
 
 func _process(delta: float) -> void:
 	if look_enabled:
 		var stick: Vector2 = Input.get_vector(&"look_left", &"look_right", &"look_up", &"look_down")
-		_turn(stick * deg_to_rad(Rules.f(&"camera.stick_deg_per_s")) * delta)
+		_turn(stick * deg_to_rad(Rules.f(&"camera.stick_deg_per_s")) * _stick_scale * delta)
 	global_position = target.get_global_transform_interpolated().origin \
 			+ Vector3.UP * Rules.f(&"camera.height_m")
 	rotation = Vector3(pitch, yaw, 0.0)
@@ -57,8 +63,19 @@ func _process(delta: float) -> void:
 
 func _turn(amount: Vector2) -> void:
 	yaw = wrapf(yaw - amount.x, -PI, PI)
-	pitch = clampf(pitch - amount.y, deg_to_rad(Rules.f(&"camera.pitch_min_deg")),
+	pitch = clampf(pitch - amount.y * _pitch_sign, deg_to_rad(Rules.f(&"camera.pitch_min_deg")),
 			deg_to_rad(Rules.f(&"camera.pitch_max_deg")))
+
+
+func _on_setting_changed(section: String, _key: String) -> void:
+	if section == "controls":
+		_apply_controls()
+
+
+func _apply_controls() -> void:
+	_mouse_scale = clampf(float(Settings.get_value("controls", "mouse_sensitivity", 1.0)), 0.3, 2.5)
+	_stick_scale = clampf(float(Settings.get_value("controls", "stick_sensitivity", 1.0)), 0.3, 2.5)
+	_pitch_sign = -1.0 if bool(Settings.get_value("controls", "invert_y", false)) else 1.0
 
 
 func _apply_rules() -> void:

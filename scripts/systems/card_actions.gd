@@ -89,6 +89,7 @@ static func discard(sim: MatchSim, player: SimPlayer, uid: int) -> String:
 		cancel(sim, player)
 	player.remove_card(uid)
 	sim.match_log.count("discarded", card["id"])
+	sim.emit(&"discard", {"player": player.id}, player.id)
 	return ""
 
 
