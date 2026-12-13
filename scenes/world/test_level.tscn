@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/test_level.gd" id="level"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="player"]
@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/player/local_input.gd" id="input"]
 [ext_resource type="Script" path="res://scripts/ui/test_hud.gd" id="hud"]
 [ext_resource type="Script" path="res://scripts/ui/pause_menu.gd" id="pause"]
+[ext_resource type="Script" path="res://scripts/ui/tuning_panel.gd" id="tuning"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -98,6 +99,21 @@ show_percentage = false
 
 [node name="Hint" type="Label" parent="Hud/Box"]
 label_settings = SubResource("hud_text")
+
+[node name="Tuning" type="CanvasLayer" parent="." node_paths=PackedStringArray("panel")]
+layer = 2
+script = ExtResource("tuning")
+panel = NodePath("Panel")
+
+[node name="Panel" type="PanelContainer" parent="Tuning"]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -756.0
+offset_top = 16.0
+offset_right = -16.0
+grow_horizontal = 0
+theme_override_styles/panel = SubResource("panel_style")
 
 [node name="Pause" type="CanvasLayer" parent="." node_paths=PackedStringArray("input", "camera", "panel", "title", "resume_button", "quit_button")]
 layer = 3
