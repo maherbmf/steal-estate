@@ -1,0 +1,7 @@
+# Godot (task 0.2 replaces this with the official template)
+.godot/
+build/
+*.tmp
+# Python / Node
+__pycache__/
+node_modules/
