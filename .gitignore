@@ -1,7 +1,13 @@
-# Godot (task 0.2 replaces this with the official template)
+# Godot 4 (import cache and exports). *.import sidecar files ARE committed.
 .godot/
+/android/
 build/
 *.tmp
+export_credentials.cfg
+*.translation
 # Python / Node
 __pycache__/
 node_modules/
+# Local
+setup_report.txt
+tools/godot_path.txt

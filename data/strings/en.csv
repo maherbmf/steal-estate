@@ -1,0 +1,35 @@
+keys,en
+GAME_TITLE,Steal Estate
+MENU_PAUSED,Paused
+MENU_RESUME,Resume
+MENU_QUIT,Quit
+HUD_STAMINA,Stamina
+HUD_SPEED,Speed %.1f m/s
+HUD_STATE,State: %s
+HUD_HINT,Click to control. Esc: pause. F1: tuning panel.
+LEVEL_LEDGE,Ledge %.1f m
+LEVEL_RAMP,Ramp %d deg
+LEVEL_LANE,Sprint lane
+LEVEL_METRES,%d m
+TUNE_TITLE,Tuning (F1)
+TUNE_SAVE,Save
+TUNE_RESET,Reset
+TUNE_COPY,Copy values
+TUNE_SAVED,Saved to %s
+TUNE_SAVE_FAILED,Could not save
+TUNE_COPIED,Copied. Paste it to Claude.
+TUNE_RUN,Run speed (m/s)
+TUNE_SPRINT,Sprint speed (m/s)
+TUNE_ACCEL,Time to full speed (s)
+TUNE_STOP,Time to stop (s)
+TUNE_JUMP,Jump height (m)
+TUNE_GRAVITY,Gravity (higher = snappier)
+TUNE_AIR,Air control
+TUNE_MANTLE,Highest climbable ledge (m)
+TUNE_STAMINA,Sprint time (s)
+TUNE_CAM_DIST,Camera distance (m)
+TUNE_CAM_SHOULDER,Camera shoulder offset (m)
+TUNE_CAM_HEIGHT,Camera height (m)
+TUNE_FOV,Field of view
+TUNE_MOUSE,Mouse sensitivity
+TUNE_STICK,Gamepad look speed

@@ -1,0 +1,2 @@
+# Engine messages that tools/test.sh may ignore. One extended regex per line,
+# each with a comment above saying why it is harmless.
