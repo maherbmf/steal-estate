@@ -2,6 +2,10 @@
 class_name Heists
 extends RefCounted
 
+# Preloaded, so no import pass is needed before a headless run.
+const Combo := preload("res://scripts/systems/combo_lock.gd")
+const Listen := preload("res://scripts/systems/listen_lock.gd")
+
 
 static func begin(sim: MatchSim, player: SimPlayer, card: Dictionary, target: String) -> String:
 	if not CardActions.at_door(sim, player, target):
@@ -52,24 +56,54 @@ static func open_safe(sim: MatchSim, player: SimPlayer, card: Dictionary, target
 		CardActions.spend(sim, player, card)
 	sim.match_log.count("steals", "attempted")
 	var debt: bool = Ownership.is_debt_target(sim, target)
+	var quiet: bool = player.quiet
+	var stops_off: int = player.stops_off
+	player.quiet = false
+	player.stops_off = 0
 	if sim.buildings[target]["alarm"] and not debt:
-		_trip_alarm(sim, player, target, owner)
+		trip_alarm(sim, player, target, owner, quiet)
 		return
 	var stops: int = Rules.i(&"big_job.stops_per_stage") if job else Rules.i(&"crack.stops")
 	if sim.streets[sim.layout.buildings[target]["street"]]["penthouse"]:
 		stops += 1
+	if sim.buildings[target].get("fit", "") == "double_lock":
+		stops += roundi(Rules.f(&"extra.double_lock.extra_stops"))
 	if debt:
 		stops = ceili(stops * 0.5)
+	stops = maxi(stops - stops_off, 1)
 	var rush: bool = sim.phase == MatchSim.Phase.RUSH
 	var factor: float = Rules.f(&"crack.rush_time_factor") if rush else 1.0
-	player.lock = DialLock.new()
-	player.lock.begin(sim.rng.randi(), {"stops": stops, "zone_deg": Rules.f(&"crack.zone_deg"),
-			"zone_shrink_deg": Rules.f(&"crack.zone_shrink_deg"),
-			"miss_penalty_s": Rules.f(&"crack.miss_penalty_s") * factor,
-			"needle_dps": Rules.f(&"crack.needle_dps") / factor,
-			"speed_step": Rules.f(&"crack.speed_step")})
+	var tier: String = sim.layout.streets[sim.layout.buildings[target]["street"]]["tier"]
+	player.lock = _new_lock(str((Rules.value(&"crack.lock_by_tier") as Dictionary)[tier]),
+			sim.rng.randi(), stops, factor)
 	player.crack = {"building": target, "start": sim.now,
-			"alert_at": sim.now + Rules.f(&"crack.owner_alert_delay_s"), "alerted": false}
+			"alert_at": sim.now + Rules.f(&"crack.owner_alert_delay_s"), "alerted": quiet}
+
+
+## factor shrinks times and speeds up needles in the rush.
+static func _new_lock(kind: String, seed_value: int, stops: int, factor: float) -> LockType:
+	var params: Dictionary = {"stops": stops,
+			"miss_penalty_s": Rules.f(&"crack.miss_penalty_s") * factor}
+	var lock: DialLock
+	match kind:
+		"combo":
+			lock = Combo.new()
+			params["show_s"] = Rules.f(&"crack.combo_show_s") * factor
+			params["step_s"] = Rules.f(&"crack.combo_step_s") * factor
+		"listen":
+			lock = Listen.new()
+			params["zone_deg"] = Rules.f(&"crack.listen_zone_deg")
+			params["zone_shrink_deg"] = Rules.f(&"crack.listen_zone_shrink_deg")
+			params["needle_dps"] = Rules.f(&"crack.listen_dps") / factor
+			params["speed_step"] = 0.0
+		_:
+			lock = DialLock.new()
+			params["zone_deg"] = Rules.f(&"crack.zone_deg")
+			params["zone_shrink_deg"] = Rules.f(&"crack.zone_shrink_deg")
+			params["needle_dps"] = Rules.f(&"crack.needle_dps") / factor
+			params["speed_step"] = Rules.f(&"crack.speed_step")
+	lock.begin(seed_value, params)
+	return lock
 
 
 static func press(sim: MatchSim, player: SimPlayer, time: float, rtt: float) -> String:
@@ -171,10 +205,11 @@ static func finish_swap(sim: MatchSim, player: SimPlayer, card: Dictionary, targ
 		return
 	CardActions.spend(sim, player, card)
 	if sim.buildings[target]["alarm"] and not Ownership.is_debt_target(sim, target):
-		_trip_alarm(sim, player, target, owner)
+		trip_alarm(sim, player, target, owner, false)
 		return
 	sim.buildings[own]["owner"] = owner
 	sim.buildings[own]["alarm"] = false
+	sim.buildings[own]["fit"] = ""
 	Ownership.set_owner(sim, target, player.id)
 	sim.emit(&"swapped", {"player": player.id, "building": target, "own": own, "pos": player.pos})
 
@@ -185,9 +220,11 @@ static func _hold_to_crack(sim: MatchSim, player: SimPlayer, uid: int, target: S
 			Rules.f(&"crack.start_hold_s") * factor)
 
 
-static func _trip_alarm(sim: MatchSim, player: SimPlayer, target: String, owner: int) -> void:
+## quiet (Soft Shoes): the thief is still stopped, but not marked or reported.
+static func trip_alarm(sim: MatchSim, player: SimPlayer, target: String, owner: int,
+		quiet: bool) -> void:
 	sim.buildings[target]["alarm"] = false
-	if Gadgets.in_smoke(sim, player.pos):
+	if quiet or Gadgets.in_smoke(sim, player.pos):
 		return
 	player.marked_until = sim.now + Rules.f(&"crack.alarm_reveal_s")
 	sim.emit(&"alarm_trip", {"player": player.id, "building": target, "pos": player.pos})
@@ -195,6 +232,8 @@ static func _trip_alarm(sim: MatchSim, player: SimPlayer, target: String, owner:
 
 
 static func _succeed(sim: MatchSim, player: SimPlayer, building: String) -> void:
+	if sim.buildings[building].get("fit", "") == "sticky_step" and sim.now >= player.slip_until:
+		player.rooted_until = sim.now + Rules.f(&"extra.sticky_step.root_s")
 	# One deed in hand at a time: one picked up while the safe was open goes back on the ground.
 	var held: String = carried_by(sim, player.id)
 	if not held.is_empty():

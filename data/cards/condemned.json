@@ -1,0 +1,12 @@
+{
+	"id": "condemned",
+	"name_key": "CARD_CONDEMNED_NAME",
+	"desc_key": "CARD_CONDEMNED_DESC",
+	"type": "heist",
+	"cash_value": 2,
+	"drop_only": false,
+	"target": "rival_building",
+	"effect": "evict",
+	"unlock": "base",
+	"optional": true
+}

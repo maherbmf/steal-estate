@@ -1,0 +1,1 @@
+{"id": "low_gravity", "name": "MOD_LOW_GRAVITY", "desc": "MOD_LOW_GRAVITY_DESC", "rules": {"move": {"gravity_mps2": 11, "jump_m": 2.4, "air_control": 0.85}}}

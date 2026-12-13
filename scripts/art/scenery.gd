@@ -4,6 +4,7 @@ extends Node3D
 
 ## Small decorations that the low graphics quality hides.
 const DECOR_GROUP: StringName = &"decor"
+const GROUP: StringName = &"scenery"
 
 var _sky: ShaderMaterial = ShaderMaterial.new()
 var _environment: Environment = Environment.new()
@@ -11,6 +12,7 @@ var _sun: DirectionalLight3D = DirectionalLight3D.new()
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	_sky.shader = load("res://assets/shaders/sky.gdshader") as Shader
 	var sky: Sky = Sky.new()
 	sky.sky_material = _sky
@@ -75,6 +77,11 @@ func apply_quality() -> void:
 func _on_setting_changed(section: String, key: String) -> void:
 	if section == "video" and key == "quality":
 		apply_quality()
+
+
+## Indoor cities (a desk in a room) swap the hills and clouds for walls and a window.
+func set_room(on: bool) -> void:
+	_sky.set_shader_parameter("room", 1.0 if on else 0.0)
 
 
 ## Vault Rush turns the day to evening (spec 4.2).

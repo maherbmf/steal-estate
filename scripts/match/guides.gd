@@ -67,6 +67,7 @@ func _doors(held: Dictionary, board: Dictionary) -> Array[Vector3]:
 		return found
 	var mine: int = view.session.my_id()
 	var alarms: Array = view.session.mine.get("alarms", [])
+	var fits_on: Dictionary = view.session.mine.get("fits", {})
 	for building: String in view.layout.buildings:
 		var info: Dictionary = view.layout.buildings[building]
 		var owner: int = board["owners"].get(building, 0)
@@ -75,8 +76,15 @@ func _doors(held: Dictionary, board: Dictionary) -> Array[Vector3]:
 			"deed":
 				fits = owner == 0 and info["street"] == held.get("street", "") \
 						and not board.get("deeds", {}).has(building)
-			"alarm":
-				fits = owner == mine and not alarms.has(building)
+			"alarm", "neon_sign", "double_lock", "sticky_step":
+				fits = owner == mine and not alarms.has(building) and not fits_on.has(building)
+			"open_title":
+				fits = owner == 0 and not board.get("deeds", {}).has(building)
+			"quick_sale":
+				fits = owner == mine
+			"buyout", "condemned":
+				fits = owner != 0 and owner != mine \
+						and int(board["streets"].get(info["street"], {}).get("owner", 0)) == 0
 			_:
 				fits = owner != 0 and owner != mine
 		if fits:

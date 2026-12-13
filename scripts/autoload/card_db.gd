@@ -29,10 +29,19 @@ func character_ids() -> Array:
 	return _characters.keys()
 
 
-## Spec 4.17: cash value 3 or less and not drop-only.
-func pocket_cards() -> Array:
+## Cards the host can switch on or off (spec 4.14).
+func optional_ids() -> Array:
+	var found: Array = _cards.keys().filter(func(id: String) -> bool:
+		return _cards[id].get("optional", false))
+	found.sort()
+	return found
+
+
+## Spec 4.17: cash value 3 or less and not drop-only. Optional cards only if in `enabled`.
+func pocket_cards(enabled: Array = []) -> Array:
 	return _cards.keys().filter(func(id: String) -> bool:
-		return not _cards[id]["drop_only"] and int(_cards[id]["cash_value"]) <= 3)
+		return not _cards[id]["drop_only"] and int(_cards[id]["cash_value"]) <= 3 \
+				and (not _cards[id].get("optional", false) or enabled.has(id)))
 
 
 func _load_dir(dir: String) -> Dictionary:

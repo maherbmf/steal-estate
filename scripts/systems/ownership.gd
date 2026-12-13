@@ -35,6 +35,7 @@ static func complete_streets(sim: MatchSim, peer: int) -> Array[String]:
 static func set_owner(sim: MatchSim, building: String, peer: int) -> void:
 	sim.buildings[building]["owner"] = peer
 	sim.buildings[building]["alarm"] = false
+	sim.buildings[building]["fit"] = ""
 	refresh(sim)
 
 
@@ -52,6 +53,7 @@ static func refresh(sim: MatchSim) -> void:
 		state["owner"] = owner
 		if owner == 0:
 			state["booth_until"] = 0.0
+			state["party_until"] = 0.0
 		else:
 			sim.emit(&"street_complete", {"player": owner, "street": street})
 			sim.match_log.street_completed(sim.now, owner, street)

@@ -15,6 +15,7 @@ var deed: Node3D = Node3D.new()
 
 var _rig: Rig
 var _ribbon: StandardMaterial3D
+var _speaker: Sprite3D
 
 
 func _init(character: String, color: Color) -> void:
@@ -46,6 +47,14 @@ func dress(info: Dictionary, deed_color: Color) -> void:
 	_rig.holding = deed.visible
 	if deed.visible:
 		_ribbon.albedo_color = deed_color
+
+
+## A loudspeaker over the head while this player is heard.
+func set_speaking(on: bool) -> void:
+	if on and _speaker == null:
+		_speaker = CityBuilder.icon(self, Vector3(0, 2.75, 0), "speaker", 0.6)
+	if _speaker != null:
+		_speaker.visible = on
 
 
 func set_down(is_down: bool) -> void:

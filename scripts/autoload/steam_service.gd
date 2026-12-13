@@ -15,6 +15,10 @@ const LAUNCH_ARG: String = "+connect_lobby"
 const INIT_OK: int = 0
 const LOBBY_TYPE_FRIENDS_ONLY: int = 1
 const RESULT_OK: int = 1
+const LOBBY_TYPE_PUBLIC: int = 2
+const COMPARE_EQUAL: int = 0
+## Lobby data that marks our public lobbies (the test app id is shared with other games).
+const GAME_TAG: String = "steal_estate"
 const ENTER_SUCCESS: int = 1
 const VIRTUAL_PORT: int = 0
 
@@ -25,6 +29,15 @@ var _lobby_id: int = 0
 var _creating: bool = false
 ## The lobby we asked to enter and have no answer for yet.
 var _joining_id: int = 0
+## Quick match: waiting for the lobby list, then trying what it found, one by one.
+var _searching: bool = false
+var _quick: bool = false
+var _candidates: Array[int] = []
+var _quick_max: int = 0
+## The lobby being created or hosted is open to strangers.
+var _public: bool = false
+## Lobbies that removed us: quick match does not go back.
+var _avoid: Dictionary = {}
 
 
 func _ready() -> void:
@@ -82,14 +95,99 @@ func create_lobby(max_players: int) -> void:
 	if _creating:
 		return
 	leave_lobby()
+	_create(LOBBY_TYPE_FRIENDS_ONLY, max_players)
+
+
+## Joins a public lobby with a free seat, or opens a new one. Answers with join_wanted,
+## lobby_hosted or failed.
+func quick_match(max_players: int) -> void:
+	if _steam == null:
+		failed.emit(FAILED_MESSAGE)
+		return
+	if _searching or _quick or _creating:
+		return
+	leave_lobby()
+	_searching = true
+	_quick_max = max_players
+	_steam.call(&"addRequestLobbyListStringFilter", "game", GAME_TAG, COMPARE_EQUAL)
+	_steam.call(&"addRequestLobbyListStringFilter", "version", _version(), COMPARE_EQUAL)
+	_steam.call(&"addRequestLobbyListFilterSlotsAvailable", 1)
+	_steam.call(&"requestLobbyList")
+
+
+## Lets quick match prefer lobbies that are not mid-match.
+func set_lobby_running(running: bool) -> void:
+	if _steam != null and _lobby_id != 0 and _public:
+		_steam.call(&"setLobbyData", _lobby_id, "state", "running" if running else "waiting")
+
+
+func avoid_current_lobby() -> void:
+	if _lobby_id != 0:
+		_avoid[_lobby_id] = true
+
+
+## The Steam id behind a network peer; 0 without Steam.
+func steam_id_of(peer: int) -> int:
+	if _steam == null:
+		return 0
+	if peer == Net.my_id():
+		return int(_steam.call(&"getSteamID"))
+	var link: MultiplayerPeer = multiplayer.multiplayer_peer
+	if link != null and link.has_method(&"get_steam_id_for_peer_id"):
+		return int(link.call(&"get_steam_id_for_peer_id", peer))
+	return 0
+
+
+## Steam's own profile page in the overlay, where Steam's report and block buttons are.
+func show_profile(steam_id: int) -> void:
+	if _steam != null and steam_id > 0:
+		_steam.call(&"activateGameOverlayToUser", "steamid", steam_id)
+
+
+func _create(type: int, max_players: int) -> void:
+	_public = type == LOBBY_TYPE_PUBLIC
 	_creating = true
-	_steam.call(&"createLobby", LOBBY_TYPE_FRIENDS_ONLY, max_players)
+	_steam.call(&"createLobby", type, max_players)
+
+
+func _version() -> String:
+	return str(ProjectSettings.get_setting("application/config/version", "0"))
+
+
+func _on_lobby_list(found: Array) -> void:
+	if not _searching:
+		return
+	_searching = false
+	_quick = true
+	_candidates.clear()
+	var busy: Array[int] = []
+	for id: Variant in found:
+		if str(_steam.call(&"getLobbyData", id, "state")) == "running":
+			busy.append(int(id))
+		else:
+			_candidates.append(int(id))
+	_candidates.append_array(busy)
+	_try_next()
+
+
+func _try_next() -> void:
+	while not _candidates.is_empty():
+		var id: int = _candidates.pop_front()
+		if not _avoid.has(id):
+			_joining_id = id
+			_steam.call(&"joinLobby", id)
+			return
+	_quick = false
+	_create(LOBBY_TYPE_PUBLIC, _quick_max)
 
 
 ## Also forgets a create or join that Steam has not answered yet.
 func leave_lobby() -> void:
 	_creating = false
 	_joining_id = 0
+	_searching = false
+	_quick = false
+	_candidates.clear()
 	if _steam == null or _lobby_id == 0:
 		_lobby_id = 0
 		return
@@ -142,6 +240,8 @@ func _attach(steam: Object) -> void:
 	_steam.connect(&"lobby_joined", _on_lobby_joined)
 	# Sent when an invite is accepted, or "Join Game" is picked, while the game is running.
 	_steam.connect(&"join_requested", _on_join_requested)
+	if _steam.has_signal(&"lobby_match_list"):
+		_steam.connect(&"lobby_match_list", _on_lobby_list)
 	set_process(true)
 
 
@@ -182,6 +282,10 @@ func _on_lobby_created(result: int, lobby_id: int) -> void:
 		return
 	_lobby_id = lobby_id
 	_steam.call(&"setRichPresence", "status", tr("LOBBY_TITLE"))
+	if _public:
+		_steam.call(&"setLobbyData", lobby_id, "game", GAME_TAG)
+		_steam.call(&"setLobbyData", lobby_id, "version", _version())
+		set_lobby_running(false)
 	lobby_hosted.emit()
 
 
@@ -201,7 +305,12 @@ func _on_lobby_joined(lobby_id: int, _permissions: int, _locked: bool, response:
 		Log.warn("Steam: could not join the lobby (response %d)" % response)
 		if response == ENTER_SUCCESS:
 			_steam.call(&"leaveLobby", lobby_id)
-		failed.emit(FAILED_MESSAGE)
+		if _quick:
+			_try_next()
+		else:
+			failed.emit(FAILED_MESSAGE)
 		return
+	_quick = false
+	_public = false
 	_lobby_id = lobby_id
 	join_wanted.emit(owner_id)

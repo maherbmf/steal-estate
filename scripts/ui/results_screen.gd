@@ -6,6 +6,8 @@ const Art := preload("res://scripts/art/card_icons.gd")
 const Backdrop := preload("res://scripts/ui/backdrop.gd")
 const Confetti := preload("res://scripts/ui/confetti.gd")
 const Picto := preload("res://scripts/ui/picto.gd")
+const Profile := preload("res://scripts/meta/profile.gd")
+const MetaIcons := preload("res://scripts/meta/meta_icons.gd")
 
 var data: Dictionary
 
@@ -22,6 +24,7 @@ func _ready() -> void:
 	var heading: HBoxContainer = Picto.strip(column, ["trophy"], 120.0)
 	heading.tooltip_text = tr("RESULTS_TITLE")
 	heading.mouse_filter = Control.MOUSE_FILTER_PASS
+	_progress(heading)
 
 	var rows: Array = data["rows"]
 	var podium: HBoxContainer = HBoxContainer.new()
@@ -55,6 +58,23 @@ func _ready() -> void:
 	UiKit.Style.paint_button(Picto.on_button(leave, "leave"), Tokens.ALARM_RED)
 	if not Net.is_host():
 		leave.grab_focus.call_deferred()
+
+
+## This match added to the stat card, and any achievement it just unlocked. Shown beside the
+## trophy so the screen grows no taller.
+func _progress(heading: HBoxContainer) -> void:
+	if Game.session == null:
+		return
+	var fresh: Array[String] = Profile.record_match(data, Game.session.my_id())
+	if (data["rows"] as Array).size() < 2:
+		return
+	var card: Dictionary = Profile.public_card()
+	Picto.strip(heading, ["=%d" % card["wins"], "crown", "=%d%%" % card["win_rate"], "stars",
+			"=%d" % card["best_streak"]], 52.0)
+	for id: String in fresh.slice(0, 5):
+		var medal: TextureRect = Art.rect(heading, MetaIcons.achievement(id), 96.0)
+		medal.tooltip_text = "%s: %s" % [tr("META_NEW"), tr("ACH_" + id.to_upper())]
+		medal.mouse_filter = Control.MOUSE_FILTER_PASS
 
 
 ## One podium place: portrait, name, block with the numbers, awards.

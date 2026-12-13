@@ -8,6 +8,29 @@ const PORTRAIT_SCALE: float = 2.0
 
 ## The inside of each 64x64 icon. {name} is replaced by a palette colour.
 const ICONS: Dictionary = {
+	"neon_sign": """<path d="M30 8 V16 M34 8 V16"/><path d="M8 16 H56 V46 H8 Z" fill="{ink}"/><path d="M19 37 L26 23 L32 37 L38 23 L45 37" stroke="{pink}" stroke-width="5"/><path d="M20 46 V58 M44 46 V58"/>""",
+	"double_lock": """<path d="M13 30 V20 Q13 8 24 8 Q35 8 35 20 V30"/><path d="M7 28 H40 V52 H7 Z" fill="{gold}"/><path d="M37 38 V32 Q37 24 45 24 Q53 24 53 32 V38"/><path d="M31 37 H59 V58 H31 Z" fill="{steel}"/><circle cx="45" cy="47" r="3" fill="{ink}"/>""",
+	"sticky_step": """<path d="M6 56 V42 H22 V28 H38 V14 H58 V56 Z" fill="{steel}"/><path d="M36 14 Q48 6 60 14 Q62 26 55 22 Q52 34 47 22 Q40 28 36 14 Z" fill="{violet}"/>""",
+	"court_order": """<path d="M12 6 H44 L52 14 V58 H12 Z" fill="{paper}"/><path d="M20 20 H42 M20 28 H42 M20 36 H30" stroke-width="3"/><circle cx="40" cy="45" r="10" fill="{red}"/><path d="M35 53 L33 62 L40 58 L47 62 L45 53" fill="{red}" stroke-width="3"/>""",
+	"loophole": """<path d="M32 6 L56 16 Q56 46 32 58 Q8 46 8 16 Z" fill="{mint}"/><circle cx="32" cy="29" r="11" fill="{paper}"/><circle cx="32" cy="29" r="4" fill="{ink}"/><path d="M39 36 L49 48"/>""",
+	"slip_away": """<path d="M14 50 Q8 40 22 36 L34 16 Q40 10 46 16 L52 24 Q58 34 46 36 L30 50 Q22 58 14 50 Z" fill="{sky}"/><path d="M6 16 H20 M4 26 H16 M40 52 H58 M46 44 H60"/>""",
+	"air_horn": """<path d="M10 28 H26 L48 10 V54 L26 40 H10 Z" fill="{red}"/><path d="M14 40 V58 H26 V40" fill="{steel}"/><path d="M54 20 L60 16 M55 32 H62 M54 44 L60 48"/>""",
+	"sticky_fingers": """<path d="M14 58 V30 Q14 24 19 24 Q23 24 23 30 V14 Q23 8 28 8 Q33 8 33 14 V30 V12 Q33 7 38 7 Q43 7 43 12 V32 V18 Q43 13 48 13 Q53 13 53 18 V42 Q52 58 36 58 Z" fill="{tan}"/><circle cx="34" cy="44" r="9" fill="{gold}"/>""",
+	"stethoscope": """<path d="M14 8 V26 Q14 40 26 40 Q38 40 38 26 V8" stroke-width="6"/><path d="M26 40 Q26 56 40 56 Q50 56 50 44" stroke-width="5"/><circle cx="50" cy="35" r="9" fill="{steel}"/><circle cx="50" cy="35" r="3" fill="{ink}"/>""",
+	"soft_shoes": """<path d="M6 46 V30 L22 30 Q28 40 42 40 Q58 40 58 48 V52 H6 Z" fill="{violet}"/><path d="M6 52 H58 V57 H6 Z" fill="{paper}"/><path d="M40 10 H54 L40 24 H54" stroke-width="3"/>""",
+	"buyout": """<path d="M6 30 L22 16 L38 30 V54 H6 Z" fill="{sky}"/><path d="M17 54 V42 H27 V54" fill="{paper}"/><circle cx="45" cy="20" r="14" fill="{gold}"/><path d="M45 12 V28 M39 17 H51 M39 23 H51" stroke-width="3"/>""",
+	"condemned": """<path d="M8 26 L32 6 L56 26 V58 H8 Z" fill="{tan}"/><path d="M12 30 L52 54 M52 30 L12 54" stroke="{red}" stroke-width="8"/>""",
+	"open_title": """<path d="M10 14 Q10 8 16 8 H50 V50 Q50 56 44 56 H10 Z" fill="{paper}"/><path d="M22 24 Q22 17 30 17 Q38 17 38 24 Q38 30 30 32 V38" stroke-width="5"/><circle cx="30" cy="47" r="3" fill="{ink}"/>""",
+	"quick_sale": """<path d="M30 40 V60"/><path d="M8 10 H52 V40 H8 Z" fill="{paper}"/><path d="M14 18 H46" stroke="{red}" stroke-width="6"/><circle cx="30" cy="30" r="7" fill="{gold}"/>""",
+	"clean_slate": """<path d="M18 18 H46 V46 H18 Z" fill="{paper}"/><path d="M10 30 Q10 6 34 6 H44 M38 0 L46 7 L37 13" stroke="{leaf}" stroke-width="5"/><path d="M54 34 Q54 58 30 58 H20 M26 64 L18 57 L27 51" stroke="{sky}" stroke-width="5"/>""",
+	"early_rent": """<path d="M8 14 H48 V52 H8 Z" fill="{paper}"/><path d="M8 14 H48 V24 H8 Z" fill="{red}"/><path d="M18 8 V18 M38 8 V18"/><path d="M44 30 L32 46 H42 L36 62 L58 40 H47 L54 30 Z" fill="{gold}"/>""",
+	"block_party": """<path d="M6 12 Q32 26 58 12"/><path d="M12 15 L18 30 L24 19 Z" fill="{red}"/><path d="M27 20 L32 35 L38 20 Z" fill="{gold}"/><path d="M41 19 L47 30 L53 15 Z" fill="{sky}"/><path d="M10 58 V44 L20 36 L30 44 V58 Z M34 58 V44 L44 36 L54 44 V58 Z" fill="{mint}"/>""",
+	"courier": """<path d="M6 18 H50 V48 H6 Z" fill="{paper}"/><path d="M6 18 L28 36 L50 18"/><path d="M36 50 H60 M52 42 L60 50 L52 58" stroke="{leaf}" stroke-width="6"/>""",
+	"mail_redirect": """<path d="M10 30 Q10 14 26 14 H44 Q56 14 56 30 V44 H10 Z" fill="{sky}"/><path d="M22 44 V60 H32 V44" fill="{tan}"/><path d="M40 26 V6 H54 V14 H40" fill="{red}"/><path d="M16 30 H30"/>""",
+	"cab_home": """<path d="M6 44 V34 L14 32 L20 20 H44 L50 32 L58 34 V44 Z" fill="{gold}"/><path d="M22 24 H42 L46 32 H18 Z" fill="{sky}"/><path d="M26 12 H38 V20 H26 Z" fill="{paper}"/><circle cx="18" cy="46" r="7" fill="{steel}"/><circle cx="46" cy="46" r="7" fill="{steel}"/>""",
+	"tow_line": """<path d="M6 10 Q40 10 40 34" stroke="{gd}" stroke-width="6"/><path d="M40 32 V46 Q40 58 30 58 Q20 58 20 46" stroke-width="7"/><circle cx="40" cy="30" r="6" fill="{red}"/>""",
+	"marbles": """<circle cx="20" cy="40" r="14" fill="{sky}"/><circle cx="44" cy="44" r="12" fill="{pink}"/><circle cx="36" cy="19" r="11" fill="{gold}"/><circle cx="15" cy="35" r="3" fill="{paper}" stroke="none"/><circle cx="32" cy="15" r="3" fill="{paper}" stroke="none"/>""",
+	"cash_magnet": """<path d="M10 8 H24 V32 Q24 40 32 40 Q40 40 40 32 V8 H54 V32 Q54 56 32 56 Q10 56 10 32 Z" fill="{red}"/><path d="M10 8 H24 V20 H10 Z M40 8 H54 V20 H40 Z" fill="{steel}"/>""",
 	"deed": """<path d="M12 30 V55 H52 V30" fill="{paper}"/>
 		<path d="M5 32 L32 8 L59 32 Z" fill="{accent}"/>
 		<path d="M41 13 H49 V23" fill="{accent}"/>

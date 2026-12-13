@@ -45,20 +45,42 @@ static func pay_income(sim: MatchSim) -> void:
 		return
 	sim.next_income_at = sim.now + Rules.f(&"income.interval_s")
 	for peer: int in sim.players:
-		var player: SimPlayer = sim.players[peer]
-		var total: float = 0.0
-		var from: Array[String] = []
-		for id: String in sim.buildings:
-			if sim.buildings[id]["owner"] != peer or sim.deeds.has(id):
-				continue
-			var street: String = sim.layout.buildings[id]["street"]
-			total += Rules.f(StringName("tiers.%s.income_k" % sim.layout.streets[street]["tier"]))
-			from.append(id)
+		var total: float = income_of(sim, peer)
 		if total <= 0.0:
 			continue
-		player.vault += total
-		player.stats["banked"] += total
-		sim.emit(&"income", {"player": peer, "amount": total, "buildings": from}, peer)
+		var player: SimPlayer = sim.players[peer]
+		var to: SimPlayer = sim.players.get(player.redirect_to, player)
+		player.redirect_to = 0
+		to.vault += total
+		to.stats["banked"] += total
+		if to != player:
+			# Mail Redirect: both sides are told where the rent went.
+			sim.emit(&"toll_paid", {"from": peer, "to": to.id, "amount": total, "pos": player.pos})
+			continue
+		sim.emit(&"income", {"player": to.id, "amount": total,
+				"buildings": paying(sim, peer)}, to.id)
+
+
+static func paying(sim: MatchSim, peer: int) -> Array[String]:
+	var from: Array[String] = []
+	for id: String in sim.buildings:
+		if sim.buildings[id]["owner"] == peer and not sim.deeds.has(id):
+			from.append(id)
+	return from
+
+
+## One payout for a player, with Neon Signs and Block Parties counted.
+static func income_of(sim: MatchSim, peer: int) -> float:
+	var total: float = 0.0
+	for id: String in paying(sim, peer):
+		var street: String = sim.layout.buildings[id]["street"]
+		var pay: float = Rules.f(StringName("tiers.%s.income_k" % sim.layout.streets[street]["tier"]))
+		if sim.buildings[id].get("fit", "") == "neon_sign":
+			pay *= Rules.f(&"extra.neon_sign.income_factor")
+		if sim.now < float(sim.streets[street].get("party_until", 0.0)):
+			pay *= Rules.f(&"extra.block_party.income_factor")
+		total += pay
+	return total
 
 
 static func bag_size(carried: float) -> int:

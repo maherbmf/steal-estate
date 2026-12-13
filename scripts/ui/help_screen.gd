@@ -1,10 +1,11 @@
-# "How to play" in pictures: five step strips, the controls and all sixteen cards. Local only.
+# "How to play" in pictures, in pages: the steps and controls, then every card. Local only.
 extends Node
 
 const Art := preload("res://scripts/art/card_icons.gd")
 const Style := preload("res://scripts/art/ui_theme.gd")
 const Picto := preload("res://scripts/ui/picto.gd")
 const STEP_SIDE: float = 56.0
+const CARDS_PER_PAGE: int = 24
 ## Title key, colour of its tag, pictures.
 const STEPS: Array = [
 	["HELP_T_WIN", Tokens.LOOT_GOLD, ["street3", "street3", "street3", ">", "trophy", "=   ",
@@ -37,6 +38,7 @@ signal closed
 
 var _column: VBoxContainer
 var _built_for_pad: bool = false
+var _page: int = 0
 
 
 func _ready() -> void:
@@ -52,6 +54,9 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
 		close()
+	elif event.is_action_pressed(&"card_next") or event.is_action_pressed(&"card_prev"):
+		get_viewport().set_input_as_handled()
+		_turn.call_deferred(1 if event.is_action_pressed(&"card_next") else -1)
 	elif Picto.pad != _built_for_pad:
 		_built_for_pad = Picto.pad
 		_build.call_deferred()
@@ -62,9 +67,26 @@ func close() -> void:
 	queue_free()
 
 
-func _build() -> void:
+func page_count() -> int:
+	return 1 + ceili(CardDB.card_ids().size() / float(CARDS_PER_PAGE))
+
+
+func _turn(by: int) -> void:
+	_page = posmod(_page + by, page_count())
+	_build(by)
+
+
+func _build(turned: int = 0) -> void:
 	_built_for_pad = Picto.pad
 	UiKit.clear(_column)
+	if _page == 0:
+		_build_rules()
+	else:
+		_build_cards()
+	_build_buttons(turned)
+
+
+func _build_rules() -> void:
 	var steps: GridContainer = GridContainer.new()
 	steps.columns = 2
 	steps.add_theme_constant_override(&"h_separation", 18)
@@ -92,6 +114,9 @@ func _build() -> void:
 		UiKit.label(stack, tr(control[0]), UiKit.SMALL, Tokens.INK).horizontal_alignment = \
 				HORIZONTAL_ALIGNMENT_CENTER
 
+
+
+func _build_cards() -> void:
 	var grid: GridContainer = GridContainer.new()
 	grid.columns = 4
 	grid.add_theme_constant_override(&"h_separation", 14)
@@ -99,7 +124,8 @@ func _build() -> void:
 	_column.add_child(grid)
 	var ids: Array = CardDB.card_ids()
 	ids.sort()
-	for id: String in ids:
+	var first: int = (_page - 1) * CARDS_PER_PAGE
+	for id: String in ids.slice(first, first + CARDS_PER_PAGE):
 		var data: Dictionary = CardDB.get_card(id)
 		var row: HBoxContainer = _card_box(grid, 428.0,
 				(Tokens.CARD_TYPE_COLORS[data["type"]] as Color).lerp(Color.WHITE, 0.72))
@@ -113,11 +139,24 @@ func _build() -> void:
 		Picto.strip(text, where, 48.0).alignment = BoxContainer.ALIGNMENT_BEGIN
 		UiKit.label(text, tr("CARD_%s_SHORT" % id.to_upper()), 29, Tokens.INK)
 
-	var back: Button = UiKit.button(_column, tr("MENU_BACK"), close, UiKit.SMALL)
+
+## Previous page, Back, next page.
+func _build_buttons(turned: int) -> void:
+	var bar: HBoxContainer = HBoxContainer.new()
+	bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	bar.add_theme_constant_override(&"separation", 30)
+	_column.add_child(bar)
+	var earlier: Button = UiKit.button(bar, "<", _turn.bind(-1), UiKit.SMALL)
+	var back: Button = UiKit.button(bar, tr("MENU_BACK"), close, UiKit.SMALL)
+	var later: Button = UiKit.button(bar, ">", _turn.bind(1), UiKit.SMALL)
+	UiKit.label(bar, tr("HELP_PAGE") % [_page + 1, page_count()], UiKit.SMALL, Tokens.INK)
 	Picto.on_button(back, "back")
-	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	back.custom_minimum_size.x = 260
-	back.grab_focus.call_deferred()
+	earlier.custom_minimum_size.x = 110
+	later.custom_minimum_size.x = 110
+	# Keep the focus on the button that turned the page, so it can be pressed again.
+	var focus: Button = later if turned > 0 else (earlier if turned < 0 else back)
+	focus.grab_focus.call_deferred()
 
 
 func _card_box(parent: Node, wide: float, color: Color) -> HBoxContainer:

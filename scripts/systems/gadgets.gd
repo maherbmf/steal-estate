@@ -3,7 +3,7 @@ class_name Gadgets
 extends RefCounted
 
 
-static func place_trap(sim: MatchSim, player: SimPlayer) -> void:
+static func place_trap(sim: MatchSim, player: SimPlayer, kind: String = "glue") -> void:
 	var mine: Array = []
 	for id: int in sim.traps:
 		if sim.traps[id]["owner"] == player.id:
@@ -11,7 +11,8 @@ static func place_trap(sim: MatchSim, player: SimPlayer) -> void:
 	while mine.size() >= Rules.i(&"glue_trap.max_active"):
 		sim.traps.erase(mine.pop_front())
 	sim.traps[sim.new_id()] = {"owner": player.id, "pos": Vector3(player.pos.x, 0, player.pos.z),
-			"expires": sim.now + Rules.f(&"glue_trap.life_s")}
+			"expires": sim.now + Rules.f(&"glue_trap.life_s"), "kind": kind,
+			"armed_at": sim.now + (Rules.f(&"extra.marbles.arm_s") if kind == "marbles" else 0.0)}
 	sim.emit(&"trap_set", {"pos": player.pos}, player.id)
 
 
@@ -45,17 +46,19 @@ static func send_drone(sim: MatchSim, owner: SimPlayer, target: SimPlayer) -> vo
 	sim.emit(&"collector", {"player": owner.id, "target": target.id})
 
 
+## A null player means the city itself is collecting (Tax Season), so nobody is spared.
 static func tax_day(sim: MatchSim, player: SimPlayer) -> void:
+	var by: int = player.id if player != null else 0
 	for peer: int in sim.players:
 		var rival: SimPlayer = sim.players[peer]
-		if peer == player.id or not rival.connected:
+		if peer == by or not rival.connected or sim.now < rival.exempt_until:
 			continue
 		var paid: float = Economy.charge(sim, rival, Rules.f(&"tax_day.drop_k"))
 		if paid > 0.0:
 			# Out of arm's reach, so the card is not undone by standing still (spec 5: anyone may
 			# pick it up, the victim included, but they have to step to it).
 			Pickups.spill(sim, rival.pos, paid, rival.id, Rules.f(&"tax_day.scatter_m"))
-	sim.emit(&"tax_day", {"player": player.id})
+	sim.emit(&"tax_day", {"player": by})
 
 
 static func tick(sim: MatchSim, delta: float) -> void:
@@ -75,11 +78,18 @@ static func _tick_traps(sim: MatchSim) -> void:
 			continue
 		for peer: int in sim.players:
 			var victim: SimPlayer = sim.players[peer]
-			if peer != trap["owner"] and victim.connected and victim.ride.is_empty() \
+			var marbles: bool = trap.get("kind", "glue") == "marbles"
+			# Marbles trip anyone, their owner included, once they have settled.
+			if (marbles or peer != trap["owner"]) and sim.now >= trap.get("armed_at", 0.0) \
+					and sim.now >= victim.slip_until and not victim.is_down(sim.now) \
+					and victim.connected and victim.ride.is_empty() \
 					and absf(victim.pos.y) < 1.0 and sim.now >= victim.rooted_until \
 					and CityLayout.flat_distance(victim.pos, trap["pos"]) <= Rules.f(&"glue_trap.radius_m"):
-				victim.rooted_until = sim.now + Rules.f(&"glue_trap.root_s")
 				sim.traps.erase(id)
+				if marbles:
+					sim.knock_down(victim, sim.players.get(trap["owner"]))
+				else:
+					victim.rooted_until = sim.now + Rules.f(&"glue_trap.root_s")
 				sim.emit(&"trap_triggered", {"player": peer, "pos": victim.pos})
 				break
 
@@ -128,7 +138,7 @@ static func _tick_drones(sim: MatchSim, delta: float) -> void:
 			if reached:
 				owner.carried += drone["fee"]
 				sim.drones.erase(id)
-		elif sim.in_own_vault(target) or sim.now >= drone["until"]:
+		elif sim.in_own_vault(target) or sim.now >= drone["until"] or (reached and sim.now < target.exempt_until):
 			sim.drones.erase(id)
 			sim.emit(&"collector_failed", {"player": drone["owner"]})
 		elif reached:

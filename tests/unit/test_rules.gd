@@ -20,6 +20,9 @@ func test_file_round_trips_unchanged() -> void:
 	equal(RulesFile.format(second), again, "saving twice gives the same text")
 
 
-func test_deck_weights_cover_15_drawable_cards() -> void:
+func test_deck_weights_cover_every_drawable_card() -> void:
 	var rules: Node = tree.root.get_node("Rules")
-	equal((rules.value(&"deck.weights") as Dictionary).size(), 15, "Big Job is drop-only")
+	var db: Node = tree.root.get_node("CardDB")
+	var weights: Dictionary = rules.value(&"deck.weights")
+	for id: String in db.card_ids():
+		equal(weights.has(id), not db.get_card(id)["drop_only"], "weight for " + id)

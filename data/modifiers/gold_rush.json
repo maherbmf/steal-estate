@@ -1,0 +1,1 @@
+{"id": "gold_rush", "name": "MOD_GOLD_RUSH", "desc": "MOD_GOLD_RUSH_DESC", "rules": {"drop": {"interval_s": 22.5, "rush_interval_s": 15}}}

@@ -1,5 +1,6 @@
 {
   "_note": "Starting layout (plan 7.6). Sizes in metres, top of the map is -z. All tunable.",
+  "name_key": "CITY_CARTOON_DOWNTOWN",
   "island_half": 15,
   "moat_width": 10,
   "water_surface_y": -1.0,

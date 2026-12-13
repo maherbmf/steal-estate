@@ -22,7 +22,7 @@ func update(viewer: Vector3) -> void:
 		var near: bool = CityLayout.flat_distance(viewer, trap["pos"]) <= Rules.f(&"glue_trap.visible_m")
 		if trap["owner"] == session.my_id() or near:
 			_place(seen, "trap%d" % id, (trap["pos"] as Vector3) + Vector3(0, 0.05, 0),
-					func() -> Node3D: return Props.glue())
+					func() -> Node3D: return _marbles() if trap.get("kind", "") == "marbles" else Props.glue())
 	for id: int in items.get("smokes", {}):
 		_place(seen, "smoke%d" % id, items["smokes"][id]["pos"] + Vector3(0, 1.5, 0),
 				func() -> Node3D: return Props.smoke(Rules.f(&"smoke_bomb.radius_m")))
@@ -62,6 +62,26 @@ func _place(seen: Dictionary, key: String, at: Vector3, make: Callable) -> Node3
 	var placed: Node3D = _nodes[key]
 	placed.position = at
 	return placed
+
+
+## A spill of glass marbles, in three sizes so it does not read as glue.
+func _marbles() -> Node3D:
+	var root: Node3D = Node3D.new()
+	var colours: Array[Color] = [Tokens.SKY, Tokens.LOOT_GOLD, Tokens.PINK, Tokens.CASH_MINT]
+	for index: int in 14:
+		var ball: SphereMesh = SphereMesh.new()
+		ball.radius = 0.09 + 0.025 * (index % 3)
+		ball.height = ball.radius * 2.0
+		var material: StandardMaterial3D = StandardMaterial3D.new()
+		material.albedo_color = colours[index % colours.size()]
+		material.roughness = 0.15
+		var node: MeshInstance3D = MeshInstance3D.new()
+		node.mesh = ball
+		node.material_override = material
+		var reach: float = 0.18 + 0.05 * index
+		node.position = Vector3(cos(index * 2.4) * reach, ball.radius - 0.05, sin(index * 2.4) * reach)
+		root.add_child(node)
+	return root
 
 
 ## Like _place, for things in flight: they face the way they are going.

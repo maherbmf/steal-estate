@@ -22,7 +22,10 @@ static func deal_start(sim: MatchSim, player: SimPlayer) -> void:
 		player.hand.append(make(sim, "deed", street))
 	for index: int in Rules.i(&"hand.start_cash_bundles"):
 		player.hand.append(make(sim, "cash_bundle"))
-	_give(sim, player, make(sim, player.pocket))
+	var pocket: String = player.pocket
+	if CardDB.get_card(pocket).get("optional", false) and not sim.optional_cards.has(pocket):
+		pocket = "crowbar"
+	_give(sim, player, make(sim, pocket))
 	while player.hand.size() < Rules.i(&"hand.start_size"):
 		_give(sim, player, make(sim, roll_card(sim, player)))
 	player.next_draw_at = Rules.f(&"match.warmup_s") + Rules.f(&"draw.interval_s")
@@ -74,6 +77,9 @@ static func draw(sim: MatchSim, player: SimPlayer) -> void:
 
 static func weights(sim: MatchSim, player: SimPlayer) -> Dictionary:
 	var table: Dictionary = (Rules.value(&"deck.weights") as Dictionary).duplicate()
+	for id: String in table.keys():
+		if CardDB.get_card(id).get("optional", false) and not sim.optional_cards.has(id):
+			table.erase(id)
 	var bonus: float = Rules.f(&"comeback.last_place_crowbar")
 	if bonus > 0.0 and _is_last(sim, player):
 		table["crowbar"] = float(table["crowbar"]) * (1.0 + bonus)

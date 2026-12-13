@@ -19,7 +19,8 @@ static func tick(sim: MatchSim, player: SimPlayer) -> void:
 		var entered: bool = inside and not player.inside.get(street, false)
 		player.inside[street] = inside
 		var owner: int = state["owner"]
-		if not inside or owner == 0 or owner == player.id or not sim.players.has(owner):
+		if not inside or owner == 0 or owner == player.id or not sim.players.has(owner) \
+				or sim.now < player.exempt_until or sim.now < float(state.get("party_until", 0.0)):
 			continue
 		if sim.now < state["booth_until"]:
 			if sim.now >= player.booth_next.get(street, 0.0):

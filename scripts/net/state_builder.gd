@@ -24,13 +24,14 @@ static func public_state(sim: MatchSim) -> Dictionary:
 				"floating": sim.cash[id]["floating"]}
 	var traps: Dictionary = {}
 	for id: int in sim.traps:
-		traps[id] = {"pos": sim.traps[id]["pos"], "owner": sim.traps[id]["owner"]}
+		traps[id] = {"pos": sim.traps[id]["pos"], "owner": sim.traps[id]["owner"],
+				"kind": sim.traps[id].get("kind", "glue")}
 	var smokes: Dictionary = {}
 	for id: int in sim.smokes:
 		smokes[id] = {"pos": sim.smokes[id]["pos"]}
 	return {
 		"match": {"phase": sim.phase, "ends": sim.phase_ends, "count": sim.layout.player_count,
-				"results": sim.results},
+				"results": sim.results, "modifier": sim.modifier, "city": sim.layout.city_id},
 		"players": players,
 		"board": {"owners": owners, "streets": sim.streets.duplicate(true), "deeds": deeds,
 				"crate": sim.crate.duplicate(), "job": sim.big_job.duplicate(true)},
@@ -41,15 +42,20 @@ static func public_state(sim: MatchSim) -> Dictionary:
 static func private_state(sim: MatchSim, peer: int) -> Dictionary:
 	var player: SimPlayer = sim.players[peer]
 	var alarms: Array[String] = []
+	var fits: Dictionary = {}
 	for id: String in sim.buildings:
-		if sim.buildings[id]["alarm"] and sim.buildings[id]["owner"] == peer:
+		if sim.buildings[id]["owner"] != peer:
+			continue
+		if sim.buildings[id]["alarm"]:
 			alarms.append(id)
+		elif not str(sim.buildings[id].get("fit", "")).is_empty():
+			fits[id] = sim.buildings[id]["fit"]
 	var safe: Dictionary = {}
 	if player.lock != null:
 		safe = player.lock.view()
 		safe["start"] = player.crack["start"]
 		safe["building"] = player.crack["building"]
-	return {"hand": player.hand.duplicate(true), "alarms": alarms, "safe": safe,
+	return {"hand": player.hand.duplicate(true), "alarms": alarms, "fits": fits, "safe": safe,
 			"grapple": player.grapple_left, "pocket": player.pocket,
 			"offer": player.offer.duplicate(true), "next_draw": player.next_draw_at}
 
@@ -71,6 +77,7 @@ static func _coarse(at: Vector3) -> Vector3:
 
 static func _player(sim: MatchSim, player: SimPlayer) -> Dictionary:
 	return {"name": player.name, "character": player.character, "vault_at": player.vault_index,
+			"look": player.look.duplicate(true),
 			"carried": player.carried, "vault": player.vault, "cards": player.hand.size(),
 			"down": player.knocked_until, "root": player.rooted_until,
 			"recover": player.recovery_until, "ready": player.tackle_ready_at,

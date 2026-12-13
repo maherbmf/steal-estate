@@ -9,6 +9,8 @@ const RingGauge := preload("res://scripts/ui/ring_gauge.gd")
 const StreetTracker := preload("res://scripts/ui/street_tracker.gd")
 const Art := preload("res://scripts/art/card_icons.gd")
 const Picto := preload("res://scripts/ui/picto.gd")
+const ModifierIcons := preload("res://scripts/art/modifier_icons.gd")
+const REVEAL_S: float = 4.5
 const ALERT_S: float = 4.0
 const BANNER_SIDE: float = 54.0
 ## Picture in the hold ring, by the kind of action under way.
@@ -37,6 +39,11 @@ var _progress: RingGauge
 var _map: MiniMap
 var _dial: DialView
 var _cash: Dictionary = {}
+var _root: Control
+var _shade: TextureRect
+var _badge: PanelContainer
+var _reveal: CenterContainer
+var _modifier_shown: String = ""
 
 
 func _ready() -> void:
@@ -44,6 +51,8 @@ func _ready() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
+	_root = root
+	_build_shade(root)
 	var left: VBoxContainer = _box(root, Control.PRESET_TOP_LEFT, Vector2(24, 24))
 	left.add_theme_constant_override(&"separation", 20)
 	_streets = StreetTracker.new()
@@ -111,7 +120,13 @@ func _input(event: InputEvent) -> void:
 	Picto.watch(event)
 
 
+## The numbers go back to normal however the match is left.
+func _exit_tree() -> void:
+	Rules.clear_modifier()
+
+
 func _process(_delta: float) -> void:
+	_sync_modifier()
 	var me: Dictionary = session.me()
 	if me.is_empty() or view.layout == null:
 		return
@@ -191,6 +206,66 @@ func _build_cash(parent: Node) -> void:
 	_carried = amounts[0]
 	_vault = amounts[1]
 	_carried_tag = tags[0]
+
+
+## Clients predict movement from Rules, so the host's modifier is laid over them here too, and
+## lifted when the match ends. Also puts up its reveal and badge.
+func _sync_modifier() -> void:
+	var game: Dictionary = session.state.get("match", {})
+	if game.is_empty():
+		return
+	var id: String = str(game.get("modifier", "")) if game["phase"] != MatchSim.Phase.OVER else ""
+	Rules.apply_modifier(id)
+	if id == _modifier_shown or _root == null:
+		return
+	_modifier_shown = id
+	# Untyped: the reveal may have freed itself already.
+	for old: Variant in [_badge, _reveal]:
+		if is_instance_valid(old):
+			(old as Node).queue_free()
+	var data: Dictionary = Rules.modifier_data(id)
+	_shade.visible = bool(data.get("dark", false))
+	if data.is_empty():
+		return
+	_badge = _pill(_root, Tokens.PAPER, 6.0, 20)
+	_place(null, _badge, Control.PRESET_TOP_RIGHT, Rect2(-124, 340, 100, 80))
+	_badge.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	Art.rect(_badge, ModifierIcons.icon(id), 64.0)
+	# Someone who rejoins late gets the badge only.
+	if game["phase"] != MatchSim.Phase.WARMUP:
+		return
+	_reveal = CenterContainer.new()
+	_reveal.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_place(_root, _reveal, Control.PRESET_CENTER, Rect2(-450, -300, 900, 380))
+	var card: PanelContainer = _pill(_reveal, Tokens.PAPER, 9.0, 28)
+	var column: VBoxContainer = VBoxContainer.new()
+	column.add_theme_constant_override(&"separation", 8)
+	card.add_child(column)
+	Art.rect(column, ModifierIcons.icon(id), 180.0)
+	for line: Array in [[data["name"], 58], [data["desc"], UiKit.TEXT]]:
+		var label: Label = UiKit.label(column, tr(line[0]), line[1], Tokens.INK)
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Style.pop(card, 0.55)
+	get_tree().create_timer(REVEAL_S).timeout.connect(_reveal.queue_free)
+
+
+## Blackout: everything more than a few steps from the middle of the screen is dark.
+func _build_shade(root: Control) -> void:
+	var fade: Gradient = Gradient.new()
+	fade.offsets = PackedFloat32Array([0.0, 0.25, 0.65])
+	fade.colors = PackedColorArray([Color(0, 0, 0, 0), Color(0, 0, 0, 0.15), Color(0, 0, 0, 0.93)])
+	var texture: GradientTexture2D = GradientTexture2D.new()
+	texture.gradient = fade
+	texture.fill = GradientTexture2D.FILL_RADIAL
+	texture.fill_from = Vector2(0.5, 0.55)
+	texture.fill_to = Vector2(1.0, 0.55)
+	_shade = TextureRect.new()
+	_shade.texture = texture
+	_shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_shade.visible = false
+	root.add_child(_shade)
+	_shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 
 
 ## Numbers bounce when they change.

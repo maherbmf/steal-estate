@@ -1,0 +1,1 @@
+{"id": "ice_rink", "name": "MOD_ICE_RINK", "desc": "MOD_ICE_RINK_DESC", "rules": {"move": {"accel_s": 0.6, "stop_s": 0.8, "air_control": 0.4}}}

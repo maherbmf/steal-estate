@@ -5,7 +5,8 @@ extends Node
 
 signal picker_wanted(title: String, options: Array, chosen: Callable)
 
-const BUILDING_CARDS: Array[String] = ["deed", "alarm", "crowbar", "big_job", "swap_meet"]
+const BUILDING_CARDS: Array[String] = ["deed", "alarm", "crowbar", "big_job", "swap_meet",
+		"neon_sign", "double_lock", "sticky_step", "open_title", "quick_sale", "buyout", "condemned"]
 
 var session: ClientSession
 var view: MatchView
@@ -91,15 +92,16 @@ func play() -> void:
 	if BUILDING_CARDS.has(id):
 		view.toast(tr("HINT_HOLD_AT_DOOR"))
 		return
+	if CardDB.get_card(id).get("target", "") == "rival":
+		var rivals: Array = []
+		for peer: int in session.state["players"]:
+			if peer != session.my_id():
+				rivals.append([view.player_label(peer), peer])
+		picker_wanted.emit(tr("PICK_RIVAL_ANY") if id != "collector" else tr("PICK_RIVAL"), rivals,
+				func(peer: int) -> void:
+					session.request("use", {"uid": held["uid"], "rival": peer}))
+		return
 	match id:
-		"collector":
-			var rivals: Array = []
-			for peer: int in session.state["players"]:
-				if peer != session.my_id():
-					rivals.append([view.player_label(peer), peer])
-			picker_wanted.emit(tr("PICK_RIVAL"), rivals, func(peer: int) -> void:
-				session.request("use", {"uid": held["uid"], "rival": peer}))
-			return
 		"smoke_bomb":
 			args["point"] = view.player.global_position + view.aim_flat() * Rules.f(&"smoke_bomb.throw_m")
 		"stun_dart":

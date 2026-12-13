@@ -1,0 +1,12 @@
+{
+	"id": "double_lock",
+	"name_key": "CARD_DOUBLE_LOCK_NAME",
+	"desc_key": "CARD_DOUBLE_LOCK_DESC",
+	"type": "defense",
+	"cash_value": 2,
+	"drop_only": false,
+	"target": "own_building",
+	"effect": "fitting",
+	"unlock": "base",
+	"optional": true
+}

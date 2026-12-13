@@ -8,6 +8,8 @@ var token: String = ""
 var character: String = "oinkers"
 var pocket: String = "crowbar"
 var vault_index: int = 0
+## Cosmetic choices from the roster, passed on to every client untouched.
+var look: Dictionary = {}
 
 var pos: Vector3 = Vector3.ZERO
 var yaw: float = 0.0
@@ -37,6 +39,15 @@ var ride: Dictionary = {}
 var grapple_left: int = 0
 var rent_hike: bool = false
 var swimming: bool = false
+## Loophole: no tolls, fees or taxes until then.
+var exempt_until: float = 0.0
+## Slip Away: nobody can tackle, dart or trap them until then.
+var slip_until: float = 0.0
+## Stethoscope and Soft Shoes wait for the next safe.
+var stops_off: int = 0
+var quiet: bool = false
+## Who gets their next income payout (Mail Redirect).
+var redirect_to: int = 0
 
 var connected: bool = true
 var remove_at: float = 0.0

@@ -4,6 +4,7 @@ class_name CityBuilder
 extends RefCounted
 
 const Art := preload("res://scripts/art/card_icons.gd")
+const Tabletop := preload("res://scripts/world/city_tabletop.gd")
 const WALL_H: float = 6.0
 const COBBLE_COLOR: Color = Color(0.56, 0.50, 0.47)
 const PAVE_COLOR: Color = Color(0.78, 0.70, 0.56)
@@ -18,7 +19,13 @@ static func build(parent: Node3D, layout: CityLayout, vault_owners: Dictionary) 
 	var kit: MeshKit = MeshKit.new()
 	var random: RandomNumberGenerator = RandomNumberGenerator.new()
 	random.seed = 2026
-	_ground(parent, layout, kit)
+	var tabletop: bool = _is_tabletop(layout)
+	if parent.is_inside_tree():
+		parent.get_tree().call_group(Scenery.GROUP, &"set_room", tabletop)
+	if tabletop:
+		Tabletop.ground(parent, layout, kit)
+	else:
+		_ground(parent, layout, kit)
 	kit.commit(parent, false)
 	var labels: Dictionary = {}
 	var flags: Dictionary = {}
@@ -30,7 +37,7 @@ static func build(parent: Node3D, layout: CityLayout, vault_owners: Dictionary) 
 	for index: int in layout.vaults.size():
 		_vault(parent, layout, layout.vaults[index], vault_owners.get(index, {}), kit)
 	kit.commit(parent)
-	var clock: Label3D = _tower(parent, layout, kit)
+	var clock: Label3D = Tabletop.tower(parent, layout, kit) if tabletop else _tower(parent, layout, kit)
 	for line: Dictionary in layout.ziplines:
 		_zipline(kit, line)
 	for ladder: Vector3 in layout.ladders:
@@ -38,13 +45,21 @@ static func build(parent: Node3D, layout: CityLayout, vault_owners: Dictionary) 
 	kit.commit(parent)
 	_edges(parent, layout, kit, random)
 	kit.commit(parent, false)
-	_dressing(layout, kit, random)
+	if tabletop:
+		Tabletop.dressing(layout, kit, random)
+	else:
+		_dressing(layout, kit, random)
 	kit.commit(parent)
 	var small: MeshInstance3D = kit.detail().commit(parent, false)
 	small.add_to_group(Scenery.DECOR_GROUP)
 	small.visible = not Scenery.is_low()
 	_water(parent, layout)
 	return {"buildings": labels, "flags": flags, "clock": clock}
+
+
+## The city file says which art draws it; collision rules are the same for all.
+static func _is_tabletop(layout: CityLayout) -> bool:
+	return layout.data.get("style", "") == "tabletop"
 
 
 static func _solid(parent: Node3D, center: Vector3, size: Vector3) -> void:
@@ -139,11 +154,17 @@ static func _building(parent: Node3D, layout: CityLayout, data: Dictionary, kit:
 	var size: Vector3 = data["size"]
 	var face: Vector3 = data["face"]
 	_solid(parent, centre, size)
-	var walls: Color = color.lerp(Color(1.0, 0.95, 0.86), 0.22 + 0.16 * (int(data["index"]) % 2))
-	House.new(kit, random).build(Vector3(centre.x, 0, centre.z), size.x, size.z, size.y, face, walls, color)
+	var width: float = data["width"]
+	var depth: float = data["depth"]
+	var base: Vector3 = Vector3(centre.x, 0, centre.z)
+	if _is_tabletop(layout):
+		Tabletop.book(kit, random, base, width, depth, size.y, face, color)
+	else:
+		var walls: Color = color.lerp(Color(1.0, 0.95, 0.86), 0.22 + 0.16 * (int(data["index"]) % 2))
+		House.new(kit, random).build(base, width, depth, size.y, face, walls, color)
 	kit.box(MeshKit.SMOOTH, (data["door"] as Vector3) + Vector3(0, 0.016, 0), Vector3(1.6, 0.012, 1.6), color)
 	# The street sign over the awning, with the street's own shape.
-	var sign_at: Vector3 = Vector3(centre.x, 3.72, centre.z) + face * (size.x * 0.5 + 0.16)
+	var sign_at: Vector3 = Vector3(centre.x, 3.72, centre.z) + face * (depth * 0.5 + 0.16)
 	var across: Vector3 = Vector3.UP.cross(face)
 	var basis: Basis = Basis(across, Vector3.UP, face)
 	kit.box(MeshKit.WOOD, sign_at, Vector3(4.6, 0.86, 0.12), Color(0.98, 0.83, 0.36), basis)
@@ -171,7 +192,8 @@ static func _flag(parent: Node3D, data: Dictionary) -> Node3D:
 	var face: Vector3 = data["face"]
 	var across: Vector3 = Vector3.UP.cross(face)
 	var flag: Node3D = Node3D.new()
-	flag.position = (data["center"] as Vector3) + face * 5.1 + across * 3.6
+	flag.position = (data["center"] as Vector3) + face * (float(data["depth"]) * 0.5 + 0.1) \
+			+ across * (float(data["width"]) * 0.5 - 1.4)
 	flag.position.y = 5.4
 	var material: StandardMaterial3D = StandardMaterial3D.new()
 	material.roughness = 0.7
@@ -299,16 +321,18 @@ static func _edges(parent: Node3D, layout: CityLayout, kit: MeshKit, random: Ran
 	_solid(parent, Vector3(0, WALL_H / 2, far + 0.5), Vector3(half * 2, WALL_H, 1))
 	_solid(parent, Vector3(-half - 0.5, WALL_H / 2, mid), Vector3(1, WALL_H, length))
 	_solid(parent, Vector3(half + 0.5, WALL_H / 2, mid), Vector3(1, WALL_H, length))
-	_row(kit, random, Vector3(-half, 0, -half), Vector3(half, 0, -half), Vector3(0, 0, 1))
-	_row(kit, random, Vector3(half, 0, far), Vector3(-half, 0, far), Vector3(0, 0, -1))
-	_row(kit, random, Vector3(-half, 0, far), Vector3(-half, 0, -half), Vector3(1, 0, 0))
-	_row(kit, random, Vector3(half, 0, -half), Vector3(half, 0, far), Vector3(-1, 0, 0))
+	var row: Callable = Tabletop.shelf if _is_tabletop(layout) else _row
+	row.call(kit, random, Vector3(-half, 0, -half), Vector3(half, 0, -half), Vector3(0, 0, 1))
+	row.call(kit, random, Vector3(half, 0, far), Vector3(-half, 0, far), Vector3(0, 0, -1))
+	row.call(kit, random, Vector3(-half, 0, far), Vector3(-half, 0, -half), Vector3(1, 0, 0))
+	row.call(kit, random, Vector3(half, 0, -half), Vector3(half, 0, far), Vector3(-1, 0, 0))
+	var from: float = layout.blocked_from()
 	for quadrant: Vector2 in layout.blocked_quadrants():
-		_solid(parent, Vector3(quadrant.x * (28 + half) * 0.5, WALL_H / 2, quadrant.y * (28 + half) * 0.5),
-				Vector3(half - 28, WALL_H, half - 28))
-		var corner: Vector3 = Vector3(quadrant.x * 28, 0, quadrant.y * 28)
-		_row(kit, random, Vector3(quadrant.x * half, 0, corner.z), corner, Vector3(0, 0, -quadrant.y))
-		_row(kit, random, corner, Vector3(corner.x, 0, quadrant.y * half), Vector3(-quadrant.x, 0, 0))
+		_solid(parent, Vector3(quadrant.x * (from + half) * 0.5, WALL_H / 2, quadrant.y * (from + half) * 0.5),
+				Vector3(half - from, WALL_H, half - from))
+		var corner: Vector3 = Vector3(quadrant.x * from, 0, quadrant.y * from)
+		row.call(kit, random, Vector3(quadrant.x * half, 0, corner.z), corner, Vector3(0, 0, -quadrant.y))
+		row.call(kit, random, corner, Vector3(corner.x, 0, quadrant.y * half), Vector3(-quadrant.x, 0, 0))
 
 
 ## Houses side by side from one point to another, fronts facing into town.
@@ -382,6 +406,10 @@ static func _water(parent: Node3D, layout: CityLayout) -> void:
 	var span: float = outer - inner
 	var material: ShaderMaterial = ShaderMaterial.new()
 	material.shader = load("res://assets/shaders/water.gdshader") as Shader
+	if _is_tabletop(layout):
+		# Spilled ink instead of canal water.
+		material.set_shader_parameter("deep", Color(0.05, 0.03, 0.20))
+		material.set_shader_parameter("shallow", Color(0.22, 0.14, 0.55))
 	for quarter: int in 4:
 		var turn: Basis = Basis(Vector3.UP, quarter * PI * 0.5)
 		var plane: PlaneMesh = PlaneMesh.new()

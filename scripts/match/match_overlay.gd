@@ -5,10 +5,13 @@ extends Node
 const Help := preload("res://scripts/ui/help_screen.gd")
 const Picto := preload("res://scripts/ui/picto.gd")
 const SettingsScreen := preload("res://scripts/ui/settings_screen.gd")
+const Lobby := preload("res://scripts/ui/lobby_screen.gd")
+const TrialHost := preload("res://scripts/trials/trial_host.gd")
 
 var view: MatchView
 var _pause: VBoxContainer
 var _pause_layer: CanvasLayer
+var _people: VBoxContainer
 
 
 func _ready() -> void:
@@ -28,8 +31,17 @@ func _ready() -> void:
 		_entry("LOBBY_INVITE", "invite", Tokens.CASH_MINT, SteamService.invite)
 	_entry("MENU_LEAVE", "leave", Tokens.SKY, Game.to_menu.bind(""))
 	_entry("MENU_QUIT", "power", Tokens.ALARM_RED, get_tree().quit)
+	if Net.online:
+		_entry("PAUSE_PLAYERS", "friends", Tokens.PAPER, _toggle_people)
+		_people = VBoxContainer.new()
+		_people.add_theme_constant_override(&"separation", 8)
+		_people.visible = false
+		_pause.add_child(_people)
+		view.session.lobby_changed.connect(_fill_people)
 	_pause_layer.visible = false
-	_add_tuning()
+	# Tuning changes the rules, which would make a trial time worthless.
+	if not Game.host is TrialHost:
+		_add_tuning()
 	Game.state_changed.connect(_on_state)
 
 
@@ -42,6 +54,29 @@ func _on_state(state: Game.State) -> void:
 		if child is Picker or child is Help or child is SettingsScreen:
 			child.queue_free()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _toggle_people() -> void:
+	_people.visible = not _people.visible
+	_fill_people()
+
+
+## Everyone else, with mute, report and (for the host) kick.
+func _fill_people() -> void:
+	if not _people.visible:
+		return
+	UiKit.clear(_people)
+	var session: ClientSession = view.session
+	for peer: int in session.lobby:
+		if peer == session.my_id():
+			continue
+		var row: HBoxContainer = HBoxContainer.new()
+		row.add_theme_constant_override(&"separation", 10)
+		_people.add_child(row)
+		var who: Label = UiKit.label(row, str(session.lobby[peer]["name"]), UiKit.SMALL, Tokens.INK)
+		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		who.clip_text = true
+		Lobby.social_buttons(row, session, peer)
 
 
 func _entry(key: String, icon: String, color: Color, action: Callable) -> void:

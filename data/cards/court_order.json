@@ -1,0 +1,12 @@
+{
+	"id": "court_order",
+	"name_key": "CARD_COURT_ORDER_NAME",
+	"desc_key": "CARD_COURT_ORDER_DESC",
+	"type": "defense",
+	"cash_value": 2,
+	"drop_only": false,
+	"target": "self",
+	"effect": "recall",
+	"unlock": "base",
+	"optional": true
+}

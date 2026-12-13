@@ -2,6 +2,7 @@
 shader_type sky;
 
 uniform float rush = 0.0;
+uniform float room = 0.0;
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -52,6 +53,23 @@ void sky() {
 	}
 	if (d.y < -0.01) {
 		color = vec3(0.45, 0.44, 0.38);
+	}
+	if (room > 0.5) {
+		// A bedroom around the desk: striped wallpaper, one big window and a shelf.
+		float stripe = step(0.5, fract(angle * 7.0));
+		vec3 wall = mix(vec3(0.86, 0.74, 0.62), vec3(0.82, 0.68, 0.57), stripe);
+		wall = mix(wall, wall * vec3(0.85, 0.55, 0.55), rush);
+		wall = mix(wall, vec3(0.95, 0.90, 0.80), smoothstep(0.45, 0.9, up));
+		float side = abs(angle + 0.9);
+		if (side < 0.62 && d.y > 0.09 && d.y < 0.52) {
+			bool frame = side > 0.57 || side < 0.02 || d.y < 0.11 || d.y > 0.50 || abs(d.y - 0.31) < 0.008;
+			vec3 glass = mix(mix(vec3(0.62, 0.80, 0.97), vec3(1.0, 0.6, 0.4), rush), vec3(1.0), cloud * 0.8);
+			wall = frame ? vec3(0.98, 0.96, 0.90) : glass;
+		}
+		if (d.y > 0.20 && d.y < 0.215 && abs(angle - 2.0) < 0.8) {
+			wall = vec3(0.45, 0.28, 0.18);
+		}
+		color = d.y < -0.01 ? vec3(0.33, 0.22, 0.16) : wall;
 	}
 	COLOR = color;
 }

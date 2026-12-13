@@ -22,6 +22,10 @@ const EVENTS: Dictionary = {
 	"player_left": [&"dust"], "bell": [&"rings", &"sparkle"],
 }
 
+## Events that jolt the camera, by strength.
+const SHAKES: Dictionary = {"tackle_hit": 0.7, "knocked_down": 0.8, "dart_hit": 0.5,
+		"trap_triggered": 0.4, "drop_landed": 0.6, "alarm_trip": 0.3}
+
 static var _meshes: Dictionary = {}
 
 
@@ -35,6 +39,8 @@ static func play(parent: Node3D, event: String, at: Vector3, color: Color) -> vo
 	root.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	parent.add_child(root)
 	root.global_position = at
+	if SHAKES.has(event):
+		CameraRig.kick(SHAKES[event], at)
 	for burst: StringName in names:
 		_burst(root, burst, color)
 	var life: Tween = root.create_tween()
@@ -183,7 +189,8 @@ static func _beam(root: Node3D, color: Color) -> void:
 
 static func _glow(color: Color) -> StandardMaterial3D:
 	var material: StandardMaterial3D = StandardMaterial3D.new()
-	material.albedo_color = color
+	# The flash slider dims every glow; rings stay faintly visible because they carry news.
+	material.albedo_color = Color(color, color.a * lerpf(0.25, 1.0, Settings.flash_amount()))
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD if color.get_luminance() < 0.5 else BaseMaterial3D.BLEND_MODE_MIX

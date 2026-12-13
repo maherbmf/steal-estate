@@ -1,0 +1,12 @@
+{
+	"id": "mail_redirect",
+	"name_key": "CARD_MAIL_REDIRECT_NAME",
+	"desc_key": "CARD_MAIL_REDIRECT_DESC",
+	"type": "income",
+	"cash_value": 2,
+	"drop_only": false,
+	"target": "rival",
+	"effect": "redirect",
+	"unlock": "base",
+	"optional": true
+}

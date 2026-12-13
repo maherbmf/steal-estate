@@ -7,6 +7,13 @@ extends Node3D
 @export var arm: SpringArm3D
 @export var camera: Camera3D
 
+## Events farther away than this do not shake the camera.
+const SHAKE_REACH_M: float = 12.0
+const SHAKE_MAX_M: float = 0.14
+const SHAKE_FADE_PER_S: float = 2.5
+
+static var _current: CameraRig
+
 var yaw: float = 0.0
 var pitch: float = -0.25
 var look_enabled: bool = true
@@ -14,6 +21,7 @@ var look_enabled: bool = true
 var _mouse_scale: float = 1.0
 var _stick_scale: float = 1.0
 var _pitch_sign: float = 1.0
+var _shake: float = 0.0
 
 
 ## Builds the rig in code (the test level has it in the scene instead).
@@ -34,7 +42,16 @@ static func create(follow: Player) -> CameraRig:
 	return rig
 
 
+## Jolts the local camera for something that happened at a point; weaker the farther off.
+static func kick(strength: float, at: Vector3) -> void:
+	if not is_instance_valid(_current) or not _current.is_inside_tree():
+		return
+	var near: float = 1.0 - clampf(_current.target.global_position.distance_to(at) / SHAKE_REACH_M, 0.0, 1.0)
+	_current._shake = maxf(_current._shake, strength * near)
+
+
 func _ready() -> void:
+	_current = self
 	top_level = true
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	arm.add_excluded_object(target.get_rid())
@@ -59,6 +76,11 @@ func _process(delta: float) -> void:
 	global_position = target.get_global_transform_interpolated().origin \
 			+ Vector3.UP * Rules.f(&"camera.height_m")
 	rotation = Vector3(pitch, yaw, 0.0)
+	_shake = move_toward(_shake, 0.0, SHAKE_FADE_PER_S * delta)
+	# Frame offsets move the picture without moving where the player aims.
+	var reach: float = _shake * _shake * SHAKE_MAX_M * Settings.shake_amount()
+	camera.h_offset = randf_range(-reach, reach)
+	camera.v_offset = randf_range(-reach, reach)
 
 
 func _turn(amount: Vector2) -> void:

@@ -7,6 +7,7 @@ from pathlib import Path
 
 import numpy as np
 import soundfile as sf
+from scipy import signal
 
 RATE = 44100
 PEAK = 10 ** (-3 / 20)  # -3 dBFS
@@ -112,9 +113,6 @@ def quiet_sounds() -> dict[str, tuple[float, np.ndarray]]:
         "big_job": (-6.0, run(0.16, (C4, E4, G4, E4), 0.25, BRASS, 7.0)),
         "sudden_death": (-6.0, run(0.2, (G4, G4, C5), 0.35, BRASS, 6.0)),
         "match_start": (-6.0, run(0.12, (C5, E5, G5, C6), 0.4, BELL, 7.0)),
-        "match_end": (-5.0, mix(
-            (0.0, run(0.14, (G4, C5, E5), 0.3, BELL, 8.0)),
-            *[(0.45, note(freq, 0.9, BELL, 4.0)) for freq in (C5, E5, G5, C6)])),
         "player_away": (-13.0, run(0.1, (G4, C4), 0.15)),
         "player_back": (-13.0, run(0.1, (C4, G4), 0.15)),
     }
@@ -148,10 +146,94 @@ def sounds() -> dict[str, np.ndarray]:
     }
 
 
+def tinkle(seed: int, count: int, seconds: float) -> np.ndarray:
+    """Loose coins knocking together."""
+    rng = np.random.default_rng(seed)
+    return mix(*[
+        (rng.uniform(0.0, seconds),
+         rng.uniform(0.4, 1.0) * note(rng.uniform(2600.0, 4600.0), 0.06, BELL, 60.0))
+        for _ in range(count)])
+
+
+def band(wave: np.ndarray, low: float, high: float) -> np.ndarray:
+    sos = signal.butter(3, (low, high), "bandpass", fs=RATE, output="sos")
+    return signal.sosfilt(sos, wave)
+
+
+def oink() -> np.ndarray:
+    """A toy pig: two nasal, buzzy grunts that bend upwards."""
+    buzz = tuple((float(k), 1.0 / k ** 0.6) for k in range(1, 16))
+    first = band(sweep(0.11, 170.0, 260.0, 6.0, buzz), 500.0, 1700.0)
+    second = band(sweep(0.16, 200.0, 330.0, 7.0, buzz), 600.0, 2000.0)
+    return fade(mix((0.0, first), (0.13, second)))
+
+
+def character_sounds() -> dict[str, tuple[float, np.ndarray]]:
+    """Object noises only (spec 10.3): steps and knockdowns for each character."""
+    clank = ((1.0, 1.0), (2.76, 0.6), (5.4, 0.35), (8.9, 0.2))
+    return {
+        "oinkers_oink": (-8.0, oink()),
+        "oinkers_step": (-19.0, tinkle(21, 4, 0.05)),
+        "oinkers_down": (-7.0, mix((0.0, oink()), (0.12, tinkle(22, 16, 0.4)))),
+        "vaultie_step": (-17.0, mix((0.0, thump(0.09, 190.0, 80.0)), (0.0, 0.25 * note(420.0, 0.07, clank, 60.0)))),
+        "vaultie_down": (-6.0, mix(
+            (0.0, thump(0.35, 150.0, 40.0)), (0.0, 0.6 * note(180.0, 0.5, clank, 9.0)),
+            *[(0.3 + 0.06 * i, 0.5 * noise(0.015, 250.0, 2, 30 + i)) for i in range(6)])),
+        "sackett_step": (-17.0, band(noise(0.11, 28.0, 2, 23), 1200.0, 6000.0)),
+        "sackett_down": (-7.0, mix(
+            (0.0, thump(0.2, 130.0, 50.0)), (0.0, noise(0.35, 9.0, 5, 24)),
+            (0.12, 0.35 * sweep(0.3, 900.0, 300.0, 6.0)))),
+        "ching_step": (-20.0, mix((0.0, noise(0.02, 180.0, 2, 25)), (0.012, 0.5 * note(E6, 0.07, BELL, 55.0)))),
+        "ching_down": (-6.0, mix(
+            (0.0, noise(0.07, 40.0, 4, 26)), (0.07, thump(0.12, 300.0, 120.0)),
+            (0.1, note(E6, 0.12, BELL, 20.0)), (0.2, note(G6, 0.55, BELL, 6.0)))),
+        "crack_tick": (-18.0, mix((0.0, noise(0.012, 350.0, 2, 27)), (0.0, 0.4 * note(C6, 0.03, MARIMBA, 150.0)))),
+        "get_up": (-12.0, mix((0.0, sweep(0.18, C4, C5, 7.0)), (0.15, note(G5, 0.14, MARIMBA, 24.0)))),
+        "toll_received": (-8.0, run(0.09, (G5, C6, E6), 0.14, BELL, 18.0)),
+        "owner_alert": (-6.0, run(0.1, (C6, G5, C6, G5), 0.11, BRASS, 8.0)),
+        "countdown_tick": (-9.0, note(C6, 0.09, BELL, 40.0)),
+        "win": (-5.0, mix(
+            (0.0, run(0.13, (C5, E5, G5), 0.3, BRASS, 8.0)),
+            *[(0.4, note(freq, 0.8, BELL, 4.0)) for freq in (C5, E5, G5, C6)])),
+        "lose": (-7.0, mix(
+            (0.0, run(0.2, (G4, E4, D5 / 2), 0.3, BRASS, 8.0)),
+            (0.6, sweep(0.5, C4, G3, 4.0, BRASS)))),
+    }
+
+
+def radio(wave: np.ndarray, seed: int) -> np.ndarray:
+    """A police-scanner sound: squelch click, narrow band, light distortion, hiss and tail."""
+    body = mix((0.09, wave / np.max(np.abs(wave))))
+    body = np.concatenate((body, np.zeros(int(0.1 * RATE))))
+    hiss = np.random.default_rng(seed).uniform(-1.0, 1.0, len(body))
+    body = np.tanh(2.2 * body) + 0.07 * hiss
+    squelch = noise(0.05, 30.0, 1, seed + 1)
+    body[:len(squelch)] += 1.2 * squelch
+    body[-len(squelch):] += 0.9 * squelch
+    return fade(band(body, 320.0, 3100.0))
+
+
+def announcer_stings() -> dict[str, tuple[float, np.ndarray]]:
+    """Radio stings in place of spoken lines: one short motif per big moment."""
+    def motif(step: float, *freqs: float) -> np.ndarray:
+        return run(step, freqs, step * 1.6, BRASS, 5.0)
+
+    motifs = {
+        "announce_breakin": motif(0.11, A5, D5, A5, D5, A5),
+        "announce_street": motif(0.12, C5, E5, G5, C6, G5, C6),
+        "announce_bigjob": motif(0.17, G4, G4, E4, C4),
+        "announce_drop": mix((0.0, sweep(0.45, C6, G4, 2.0)), (0.45, motif(0.09, G5, G5))),
+        "announce_rush": motif(0.09, G4, C5, E5, G4, C5, E5, G5),
+        "announce_countdown": motif(0.2, C6, C6, C6),
+        "announce_winner": motif(0.14, G4, C5, E5, G5, E5, G5, C6),
+    }
+    return {name: (-6.0, radio(wave, 100 + 2 * i)) for i, (name, wave) in enumerate(motifs.items())}
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     loud = {name: (0.0, wave) for name, wave in sounds().items()}
-    for name, (level_db, wave) in (loud | quiet_sounds()).items():
+    for name, (level_db, wave) in (loud | quiet_sounds() | character_sounds() | announcer_stings()).items():
         wave = fade(wave * (PEAK * 10 ** (level_db / 20) / np.max(np.abs(wave))))
         sf.write(OUT / f"{name}.wav", wave, RATE, subtype="PCM_16")
         print(f"{name}.wav  {len(wave) / RATE:.2f} s")

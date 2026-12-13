@@ -3,6 +3,8 @@
 class_name CardActions
 extends RefCounted
 
+const Extra := preload("res://scripts/systems/extra_cards.gd")
+
 
 static func use(sim: MatchSim, player: SimPlayer, args: Dictionary) -> String:
 	var card: Dictionary = player.card(int(args.get("uid", 0)))
@@ -51,7 +53,19 @@ static func use(sim: MatchSim, player: SimPlayer, args: Dictionary) -> String:
 		"grapple":
 			return Rides.grapple(sim, player, card, args.get("point", player.pos))
 		_:
-			return "unknown card"
+			var id: String = card["id"]
+			if Extra.DOOR_CARDS.has(id):
+				return Extra.hold(sim, player, card, target)
+			var refused: String = Extra.use(sim, player, id, args)
+			if not refused.is_empty():
+				return refused
+			if id == "clean_slate":
+				spend(sim, player, card)
+				var count: int = player.hand.size()
+				player.hand.clear()
+				for index: int in count:
+					Deck.draw(sim, player)
+				return ""
 	spend(sim, player, card)
 	return ""
 
@@ -130,7 +144,8 @@ static func tick(sim: MatchSim, player: SimPlayer) -> void:
 				sim.match_log.note(sim.now, player.id, "claimed " + target)
 				sim.emit(&"claim_done", {"player": player.id, "building": target, "pos": player.pos})
 		"install":
-			if not card.is_empty() and Ownership.owner_of(sim, target) == player.id:
+			if not card.is_empty() and Ownership.owner_of(sim, target) == player.id \
+					and not Extra.has_fitting(sim, target):
 				spend(sim, player, card)
 				sim.buildings[target]["alarm"] = true
 		"crack_start":
@@ -139,6 +154,8 @@ static func tick(sim: MatchSim, player: SimPlayer) -> void:
 			Heists.finish_swap(sim, player, card, target, action["own"])
 		"crate":
 			Drops.take(sim, player)
+		_:
+			Extra.finish(sim, player, card, str(action["kind"]), target)
 
 
 static func _in_reach(sim: MatchSim, player: SimPlayer) -> bool:
@@ -171,6 +188,8 @@ static func _install(sim: MatchSim, player: SimPlayer, card: Dictionary, target:
 		return "not your building"
 	if sim.buildings[target]["alarm"]:
 		return "already has an alarm"
+	if Extra.has_fitting(sim, target):
+		return "already has a fitting"
 	start_action(sim, player, "install", card["uid"], target, Rules.f(&"alarm.install_hold_s"))
 	return ""
 

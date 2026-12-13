@@ -1,0 +1,1 @@
+{"id": "boom_town", "name": "MOD_BOOM_TOWN", "desc": "MOD_BOOM_TOWN_DESC", "rules": {"tiers": {"low": {"toll_k": 2, "income_k": 1}, "mid": {"toll_k": 3, "income_k": 2}, "high": {"toll_k": 4, "income_k": 3}}}}

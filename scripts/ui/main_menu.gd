@@ -8,6 +8,10 @@ const Logo := preload("res://scripts/ui/logo.gd")
 const Help := preload("res://scripts/ui/help_screen.gd")
 const Picto := preload("res://scripts/ui/picto.gd")
 const SettingsScreen := preload("res://scripts/ui/settings_screen.gd")
+const Trials := preload("res://scripts/trials/course_select.gd")
+const Profile := preload("res://scripts/meta/profile.gd")
+const ProfileScreen := preload("res://scripts/ui/profile_screen.gd")
+const CollectionScreen := preload("res://scripts/ui/collection_screen.gd")
 
 var _status: Label
 var _status_icon: TextureRect
@@ -40,14 +44,29 @@ func _ready() -> void:
 	show.add_child(crew)
 	for id: String in ["oinkers", "vaultie", "sackett", "ching"]:
 		Art.rect(crew, Art.portrait(id), 208.0)
+	var mine: HBoxContainer = HBoxContainer.new()
+	mine.alignment = BoxContainer.ALIGNMENT_CENTER
+	mine.add_theme_constant_override(&"separation", 24)
+	show.add_child(mine)
+	for entry: Array in [["MENU_PROFILE", "person", ProfileScreen], ["MENU_COLLECTION", "crown", CollectionScreen]]:
+		var open: Button = UiKit.button(mine, tr(entry[0]), _open_meta.bind(entry[2]), UiKit.SMALL)
+		UiKit.Style.paint_button(Picto.on_button(open, entry[1], 56), Tokens.LOOT_GOLD)
+	Profile.watch()
 
 	var column: VBoxContainer = UiKit.panel(row)
 	column.custom_minimum_size.x = 700
 	column.add_theme_constant_override(&"separation", 16)
 	_name = _field(column, "person", tr("MENU_NAME"), Game.player_name())
-	var practice: Button = UiKit.button(column, tr("MENU_PRACTICE"), _go.bind(Game.practice), 44)
+	var solo: HBoxContainer = HBoxContainer.new()
+	solo.add_theme_constant_override(&"separation", 16)
+	column.add_child(solo)
+	var practice: Button = UiKit.button(solo, tr("MENU_PRACTICE"), _go.bind(Game.practice), 44)
+	practice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	Picto.on_button(practice, "play", 60)
 	practice.grab_focus.call_deferred()
+	var trials: Button = UiKit.button(solo, tr("MENU_TRIALS"), _open_trials.bind(false), 44)
+	trials.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	UiKit.Style.paint_button(Picto.on_button(trials, "trophy", 60), Tokens.LOOT_GOLD)
 	Picto.on_button(UiKit.button(column, tr("MENU_HOST_LAN"), _go.bind(Game.host_lan)), "network")
 	_address = _field(column, "pin", tr("MENU_ADDRESS"), Settings.get_value("player", "address", "127.0.0.1"))
 	var join: Button = UiKit.button(column, tr("MENU_JOIN_LAN"), _go.bind(func() -> void:
@@ -60,6 +79,9 @@ func _ready() -> void:
 	if steam.disabled:
 		Picto.on_button(steam, "unplug")
 		steam.tooltip_text = tr("MENU_NO_STEAM")
+	var quick: Button = UiKit.button(column, tr("MENU_QUICK_MATCH"), _go.bind(Game.quick_match), UiKit.SMALL)
+	Picto.on_button(quick, "friends")
+	quick.disabled = steam.disabled
 	var last: GridContainer = GridContainer.new()
 	last.columns = 2
 	last.add_theme_constant_override(&"h_separation", 16)
@@ -83,6 +105,26 @@ func _ready() -> void:
 	_status_icon = Art.rect(message, Art.icon("warn"), 52.0)
 	_status = UiKit.label(message, Game.take_message(), UiKit.SMALL, Tokens.INK)
 	message.visible = not _status.text.is_empty()
+	# First launch offers the tutorial; a finished trial can come back to the course list.
+	if Game.trials_wanted:
+		Game.trials_wanted = false
+		_open_trials.call_deferred(false)
+	elif not Settings.get_value("trials", "offered", false):
+		_open_trials.call_deferred(true)
+
+
+func _open_trials(offer: bool) -> void:
+	var screen: Trials = Trials.new()
+	screen.offer = offer
+	add_child(screen)
+
+
+func _open_meta(script: GDScript) -> void:
+	var from: Control = get_viewport().gui_get_focus_owner()
+	var screen: Node = script.new()
+	if from != null:
+		screen.connect(&"closed", from.grab_focus)
+	add_child(screen)
 
 
 ## The gear is the third button of the bottom grid; focus returns to it on the way back.

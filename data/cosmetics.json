@@ -1,0 +1,137 @@
+{
+ "skin_gold": {
+  "slot": "skin",
+  "color": "f4bd45",
+  "unlock": "wins_5"
+ },
+ "skin_rusty": {
+  "slot": "skin",
+  "color": "a0522d",
+  "unlock": "knocked_50"
+ },
+ "skin_chrome": {
+  "slot": "skin",
+  "color": "dfe6f0",
+  "unlock": "pack"
+ },
+ "skin_mint": {
+  "slot": "skin",
+  "color": "7fe8b8",
+  "unlock": "pack"
+ },
+ "skin_midnight": {
+  "slot": "skin",
+  "color": "1c2450",
+  "unlock": "pack"
+ },
+ "skin_candy": {
+  "slot": "skin",
+  "color": "ff6fb5",
+  "unlock": "pack"
+ },
+ "hat_cap": {
+  "slot": "hat",
+  "color": "3f8fe0",
+  "unlock": "first_match"
+ },
+ "hat_crown": {
+  "slot": "hat",
+  "color": "f4bd45",
+  "unlock": "wins_25"
+ },
+ "hat_tophat": {
+  "slot": "hat",
+  "color": "232338",
+  "unlock": "pack"
+ },
+ "hat_party": {
+  "slot": "hat",
+  "color": "e85a88",
+  "unlock": "pack"
+ },
+ "hat_halo": {
+  "slot": "hat",
+  "color": "ffe680",
+  "unlock": "pack"
+ },
+ "hat_cowboy": {
+  "slot": "hat",
+  "color": "9a6232",
+  "unlock": "pack"
+ },
+ "hat_chef": {
+  "slot": "hat",
+  "color": "fdf9f0",
+  "unlock": "pack"
+ },
+ "flag_stripes": {
+  "slot": "flag",
+  "color": "fdf9f0",
+  "unlock": "claims_75"
+ },
+ "flag_checker": {
+  "slot": "flag",
+  "color": "17203a",
+  "unlock": "pack"
+ },
+ "flag_star": {
+  "slot": "flag",
+  "color": "f4bd45",
+  "unlock": "pack"
+ },
+ "flag_tails": {
+  "slot": "flag",
+  "color": "fdf9f0",
+  "unlock": "pack"
+ },
+ "flag_fringe": {
+  "slot": "flag",
+  "color": "f4bd45",
+  "unlock": "pack"
+ },
+ "vault_coins": {
+  "slot": "vault",
+  "color": "f4bd45",
+  "unlock": "banked_500"
+ },
+ "vault_lamps": {
+  "slot": "vault",
+  "color": "ffe680",
+  "unlock": "pack"
+ },
+ "vault_neon": {
+  "slot": "vault",
+  "color": "ff4fd0",
+  "unlock": "pack"
+ },
+ "vault_garden": {
+  "slot": "vault",
+  "color": "4fbf6a",
+  "unlock": "pack"
+ },
+ "vault_cones": {
+  "slot": "vault",
+  "color": "ff8a2a",
+  "unlock": "pack"
+ },
+ "effect_gold": {
+  "slot": "effect",
+  "color": "f4bd45",
+  "unlock": "heists_10"
+ },
+ "effect_hearts": {
+  "slot": "effect",
+  "color": "ff5f8f",
+  "unlock": "pack"
+ },
+ "effect_fireworks": {
+  "slot": "effect",
+  "color": "7fd4ff",
+  "unlock": "pack"
+ },
+ "effect_bubbles": {
+  "slot": "effect",
+  "color": "c9f1ff",
+  "unlock": "pack"
+ }
+}

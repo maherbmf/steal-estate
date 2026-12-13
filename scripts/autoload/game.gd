@@ -8,6 +8,9 @@ signal state_changed(state: State)
 
 const TEST_LEVEL_SCENE: String = "res://scenes/world/test_level.tscn"
 const PORT: int = 24555
+const TrialHost := preload("res://scripts/trials/trial_host.gd")
+const TrialView := preload("res://scripts/trials/trial_view.gd")
+const TrialHud := preload("res://scripts/trials/trial_hud.gd")
 
 var state: State = State.BOOT
 var session: ClientSession
@@ -19,6 +22,8 @@ var steam_lobby_pending: bool = false
 var _screen: Node
 var _overlay: MatchOverlay
 var _message: String = ""
+## Set for one menu visit: open the course list straight away.
+var trials_wanted: bool = false
 var _token: String = ""
 ## Set by test runs so several processes on one computer can be told apart.
 var name_override: String = ""
@@ -65,6 +70,7 @@ func to_menu(message: String = "") -> void:
 	Net.close()
 	SteamService.leave_lobby()
 	_message = message
+	steam_lobby_pending = false
 	get_tree().paused = false
 	if state == State.TEST_LEVEL:
 		get_tree().unload_current_scene()
@@ -75,6 +81,26 @@ func to_menu(message: String = "") -> void:
 func practice() -> void:
 	Net.host_offline()
 	_open_lobby(true)
+
+
+## A solo time trial: an offline match with one player, set up as a course.
+func start_trial(course_id: String) -> void:
+	get_tree().paused = false
+	Net.host_offline()
+	var trial: TrialHost = TrialHost.new()
+	trial.course_id = course_id
+	_make_sessions(true, trial)
+	_say_hello()
+
+
+## The course is done: the pause menu and mouse capture stand down, as after a match.
+func finish_trial() -> void:
+	_set_state(State.RESULTS)
+
+
+func to_trials() -> void:
+	trials_wanted = true
+	to_menu()
 
 
 func host_lan() -> void:
@@ -97,6 +123,12 @@ func join_lan(address: String, port: int = PORT) -> void:
 func host_steam() -> void:
 	steam_lobby_pending = true
 	SteamService.create_lobby(Rules.i(&"match.players_max"))
+
+
+## Public quick match: strangers, through Steam.
+func quick_match() -> void:
+	steam_lobby_pending = true
+	SteamService.quick_match(Rules.i(&"match.players_max"))
 
 
 func start_match() -> void:
@@ -133,20 +165,39 @@ func _open_lobby(hosting: bool) -> void:
 	_say_hello()
 
 
-func _make_sessions(hosting: bool) -> void:
+func _make_sessions(hosting: bool, custom: HostSession = null) -> void:
 	_end_sessions()
 	session = ClientSession.new()
 	add_child(session)
 	session.lobby_changed.connect(_on_lobby)
 	session.match_started.connect(_on_match_started)
 	session.game_event.connect(_on_event)
-	session.refused.connect(to_menu)
+	session.refused.connect(_on_refused)
 	if hosting:
-		host = HostSession.new()
+		host = custom if custom != null else HostSession.new()
 		add_child(host)
+		if custom != null:
+			# A trial is the same course every time.
+			host.options["modifier"] = "off"
+		elif DisplayServer.get_name() != "headless":
+			# Last time's lobby picks (not in test runs, which need the defaults).
+			var saved: Dictionary = Settings.get_value("lobby", "options", {})
+			if not saved.is_empty():
+				host.set_options(saved.get("cards", []), saved.get("city", ""), saved.get("modifier", ""))
+
+
+func _on_refused(reason: String) -> void:
+	if reason == "REFUSED_KICKED":
+		SteamService.avoid_current_lobby()
+	to_menu(reason)
 
 
 func _end_sessions() -> void:
+	# A session on its way out must not answer the next one's messages (a trial retry).
+	if is_instance_valid(host) and Net.message.is_connected(host._on_message):
+		Net.message.disconnect(host._on_message)
+	if is_instance_valid(session) and Net.message.is_connected(session._on_message):
+		Net.message.disconnect(session._on_message)
 	for node: Node in [session, host, view, hud, _overlay]:
 		if is_instance_valid(node):
 			node.queue_free()
@@ -163,6 +214,11 @@ func _say_hello() -> void:
 
 
 func _on_lobby() -> void:
+	# A trial has no lobby: it starts as soon as its one player is in.
+	if host is TrialHost:
+		if not host.in_match():
+			host.start_match()
+		return
 	if state == State.MENU or state == State.BOOT:
 		var lobby: LobbyScreen = LobbyScreen.new()
 		lobby.session = session
@@ -175,10 +231,21 @@ func _on_match_started(count: int, spawn: Vector3) -> void:
 	for node: Node in [view, hud, _overlay]:
 		if is_instance_valid(node):
 			node.queue_free()
-	view = MatchView.new()
+	var trial: TrialHost = host as TrialHost
+	if trial != null:
+		var trial_view: TrialView = TrialView.new()
+		trial_view.host = trial
+		trial_view.run = trial.run
+		view = trial_view
+		var trial_hud: TrialHud = TrialHud.new()
+		trial_hud.host = trial
+		trial_hud.run = trial.run
+		hud = trial_hud
+	else:
+		view = MatchView.new()
+		hud = Hud.new()
 	add_child(view)
-	view.setup(session, count, spawn)
-	hud = Hud.new()
+	view.setup(session, count, spawn, session.city)
 	hud.view = view
 	hud.session = session
 	add_child(hud)
@@ -190,6 +257,8 @@ func _on_match_started(count: int, spawn: Vector3) -> void:
 
 
 func _on_event(type: String, data: Dictionary) -> void:
+	if view == null:
+		return
 	Feedback.event(type, data, session.my_id())
 	if type == "rush_start" and view != null:
 		view.set_rush(true)

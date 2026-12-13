@@ -4,8 +4,12 @@ class_name MatchView
 extends Node3D
 
 const PLAYER_SCENE: PackedScene = preload("res://scenes/player/player.tscn")
+const Cosmetics := preload("res://scripts/meta/cosmetics.gd")
+const Profile := preload("res://scripts/meta/profile.gd")
 const Guides := preload("res://scripts/match/guides.gd")
 const OfferPanel := preload("res://scripts/ui/offer_panel.gd")
+const Pings := preload("res://scripts/match/pings.gd")
+const VoiceChat := preload("res://scripts/voice/voice_chat.gd")
 
 var session: ClientSession
 var layout: CityLayout
@@ -26,9 +30,10 @@ var _down: bool = false
 var _lunged_ms: int = -1000000
 
 
-func setup(client: ClientSession, count: int, spawn: Vector3) -> void:
+func setup(client: ClientSession, count: int, spawn: Vector3,
+		city_id: String = CityLayout.DEFAULT_CITY) -> void:
 	session = client
-	layout = CityLayout.create(count)
+	layout = CityLayout.create(count, city_id)
 	_spawn = spawn
 	_scenery = Scenery.new()
 	add_child(_scenery)
@@ -57,6 +62,12 @@ func setup(client: ClientSession, count: int, spawn: Vector3) -> void:
 	var offers: OfferPanel = OfferPanel.new()
 	offers.view = self
 	add_child(offers)
+	var pings: Pings = Pings.new()
+	pings.view = self
+	add_child(pings)
+	var voice: VoiceChat = VoiceChat.new()
+	voice.view = self
+	add_child(voice)
 	session.corrected.connect(player.teleport)
 	session.game_event.connect(_show_effect)
 	session.rejected.connect(_on_rejected)
@@ -87,6 +98,13 @@ func _process(_delta: float) -> void:
 	_update_avatars()
 	_update_labels()
 	markers.update(player.global_position)
+
+
+## Where a player is as seen here, or INF when not known.
+func position_of(peer: int) -> Vector3:
+	if peer == session.my_id():
+		return player.global_position
+	return (avatars[peer] as Node3D).position if avatars.has(peer) else Vector3.INF
 
 
 func own_vault() -> Vector3:
@@ -164,6 +182,7 @@ func _show_effect(type: String, data: Dictionary) -> void:
 		at = (avatars[who] as Node3D).position
 	if at != Vector3.INF:
 		Vfx.play(self, type, at, color_of(who) if who != 0 else Tokens.LOOT_GOLD)
+		Cosmetics.play_effect(self, type, at, _look_of(who))
 
 
 func _on_rejected(kind: String, reason: String) -> void:
@@ -225,6 +244,7 @@ func _update_avatars() -> void:
 		if not avatars.has(peer):
 			avatars[peer] = Avatar.new(info["character"], color_of(peer))
 			add_child(avatars[peer])
+			Cosmetics.apply_character(avatars[peer], _look_of(peer))
 			avatars[peer].position = layout.vaults[info["vault_at"]]
 		var avatar: Avatar = avatars[peer]
 		avatar.visible = info["connected"]
@@ -272,6 +292,7 @@ func _update_labels() -> void:
 		flag.visible = owner != 0 and not board.get("deeds", {}).has(id)
 		if flag.visible:
 			(flag.get_meta("cloth") as StandardMaterial3D).albedo_color = color_of(owner)
+			Cosmetics.apply_flag(flag, _look_of(owner))
 	var left: int = ceili(maxf(session.state["match"]["ends"] - session.time, 0.0))
 	(_labels["clock"] as Label3D).text = "%d:%02d" % [left / 60, left % 60]
 
@@ -297,6 +318,17 @@ func _build_city() -> void:
 	_labels = CityBuilder.build(self, layout, owners)
 	var mine: Dictionary = session.me()
 	CharacterMesh.build(player.get_node("Visual") as Node3D, mine["character"], color_of(session.my_id()))
+	Cosmetics.apply_character(player.get_node("Visual"), Profile.look())
+	for peer: int in session.state["players"]:
+		var other: Dictionary = session.state["players"][peer]
+		Cosmetics.apply_vault(self, layout.vaults[other["vault_at"]], _look_of(peer))
+
+
+## Cosmetic ids a player chose; the own ones come from the local profile.
+func _look_of(peer: int) -> Dictionary:
+	if peer == session.my_id():
+		return Profile.look()
+	return session.state.get("players", {}).get(peer, {}).get("look", {})
 
 
 ## Vault Rush changes the light (spec 4.2).

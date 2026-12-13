@@ -2,6 +2,8 @@
 class_name DialLock
 extends LockType
 
+## "dial", "combo" or "listen": which picture the client draws.
+var kind: String = "dial"
 var stops: int = 3
 var stop: int = 0
 var misses: int = 0
@@ -52,5 +54,5 @@ func is_done() -> bool:
 
 
 func view() -> Dictionary:
-	return {"stops": stops, "stop": stop, "misses": misses, "zones": zones,
+	return {"kind": kind, "stops": stops, "stop": stop, "misses": misses, "zones": zones,
 			"widths": widths, "speeds": speeds, "stop_start": stop_start}

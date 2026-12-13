@@ -1,0 +1,44 @@
+{
+  "_note": "Solo time trial courses (spec 4.18). Routes and target times are SUGGESTED and not approved by the humans yet. 'house' buildings belong to nobody playing. Positions are [x, z] in metres on the 2-player city; the player starts at the west vault (-68, 0).",
+  "courses": [
+    {
+      "id": "first_job", "name_key": "TRIAL_1", "seed": 101, "stars_s": [150, 90, 65],
+      "house": [{"building": "gold_bar:2"}],
+      "steps": [
+        {"do": "claim", "building": "red_ink:1"},
+        {"do": "cash", "at": [-66.9, -30], "amount": 5},
+        {"do": "dummy", "at": [-60, -8]},
+        {"do": "crack", "building": "gold_bar:2"},
+        {"do": "reach", "at": [-58, -18]},
+        {"do": "bank", "building": "gold_bar:2"}
+      ]
+    },
+    {
+      "id": "sticky_street", "name_key": "TRIAL_2", "seed": 202, "stars_s": [150, 100, 75],
+      "house": [{"building": "gold_bar:0"}, {"building": "red_ink:2"}],
+      "traps": [[-47, -31], [-41, -35], [-55, -48], [-56, -20]],
+      "steps": [
+        {"do": "reach", "at": [-58, -29]},
+        {"do": "crack", "building": "gold_bar:0"},
+        {"do": "bank", "building": "gold_bar:0"},
+        {"do": "crack", "building": "red_ink:2"},
+        {"do": "bank", "building": "red_ink:2"}
+      ]
+    },
+    {
+      "id": "big_night", "name_key": "TRIAL_3", "seed": 303, "stars_s": [240, 160, 120],
+      "house": [{"building": "gold_bar:1", "alarm": true}, {"building": "red_ink:0", "alarm": true}, {"building": "gold_bar:0"}],
+      "penthouse": ["red_ink"],
+      "traps": [[-48, -41], [-36, -52], [-66.9, -38], [-59, -20], [-45, -30]],
+      "cards": ["grapple"],
+      "steps": [
+        {"do": "crack", "building": "gold_bar:1"},
+        {"do": "bank", "building": "gold_bar:1"},
+        {"do": "crack", "building": "red_ink:0"},
+        {"do": "bank", "building": "red_ink:0"},
+        {"do": "crack", "building": "gold_bar:0"},
+        {"do": "bank", "building": "gold_bar:0"}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+	"id": "slip_away",
+	"name_key": "CARD_SLIP_AWAY_NAME",
+	"desc_key": "CARD_SLIP_AWAY_DESC",
+	"type": "gadget",
+	"cash_value": 1,
+	"drop_only": false,
+	"target": "self",
+	"effect": "untouchable",
+	"unlock": "base",
+	"optional": true
+}

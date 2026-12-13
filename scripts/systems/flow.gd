@@ -46,12 +46,15 @@ static func sudden_deposit(sim: MatchSim, player: SimPlayer) -> void:
 
 static func remove_player(sim: MatchSim, peer: int) -> void:
 	var player: SimPlayer = sim.players[peer]
+	for other: int in sim.players:
+		if sim.players[other].redirect_to == peer:
+			sim.players[other].redirect_to = 0
 	var building: String = Heists.carried_by(sim, peer)
 	if not building.is_empty():
 		Heists.give_back(sim, building)
 	for id: String in sim.buildings:
 		if sim.buildings[id]["owner"] == peer:
-			sim.buildings[id] = {"owner": 0, "alarm": false}
+			sim.buildings[id] = {"owner": 0, "alarm": false, "fit": ""}
 	if sim.big_job.get("thief", 0) == peer:
 		sim.big_job = {}
 	Ownership.refresh(sim)
@@ -109,6 +112,7 @@ static func _finish(sim: MatchSim, winner: int, how: String) -> void:
 	sim.match_log.finish(sim.now, winner, how, rows)
 	sim.emit(&"match_over", {"winner": winner, "how": how, "rows": rows,
 			"summary": sim.match_log.summary()})
+	Rules.clear_modifier()
 
 
 ## Every player gets at least one positive callout (spec 4.15).

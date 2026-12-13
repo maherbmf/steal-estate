@@ -1,0 +1,12 @@
+{
+	"id": "loophole",
+	"name_key": "CARD_LOOPHOLE_NAME",
+	"desc_key": "CARD_LOOPHOLE_DESC",
+	"type": "defense",
+	"cash_value": 2,
+	"drop_only": false,
+	"target": "self",
+	"effect": "exempt",
+	"unlock": "base",
+	"optional": true
+}

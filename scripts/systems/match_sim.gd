@@ -5,6 +5,8 @@ extends RefCounted
 
 enum Phase { LOBBY, WARMUP, MAIN, RUSH, SUDDEN, OVER }
 
+const Modifiers := preload("res://scripts/systems/modifiers.gd")
+
 var layout: CityLayout
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var now: float = 0.0
@@ -27,6 +29,12 @@ var big_job: Dictionary = {}
 var next_drop_at: float = 0.0
 var next_income_at: float = 0.0
 var results: Array = []
+## Optional cards in this match's deck (spec 4.14).
+var optional_cards: Array = []
+## This match's modifier id (spec 4.13), or "".
+var modifier: String = ""
+## When the modifier's next timed happening is due.
+var next_event_at: float = 0.0
 ## Tied player ids during sudden death.
 var tied: Array = []
 var match_log: MatchLog = MatchLog.new()
@@ -50,9 +58,20 @@ func running() -> bool:
 
 
 ## roster: peer id -> {name, token, character, pocket}.
-func start(roster: Dictionary, seed_value: int) -> void:
+## options: {"cards": [ids]} lists the optional cards; without it rules deck.optional_default.
+## {"city": id} picks the city. {"modifier": "random" | "off" | id}; without it rules lobby.modifiers.
+func start(roster: Dictionary, seed_value: int, options: Dictionary = {}) -> void:
 	rng.seed = seed_value
-	layout = CityLayout.create(roster.size())
+	# Before anything reads a number, so nothing is left over from the last match.
+	Rules.clear_modifier()
+	modifier = Modifiers.choose(str(options.get("modifier", Rules.value(&"lobby.modifiers"))), seed_value)
+	Rules.apply_modifier(modifier)
+	var wanted: Variant = options.get("cards", Rules.value(&"deck.optional_default"))
+	optional_cards = []
+	for id: Variant in (wanted as Array if wanted is Array else []):
+		if CardDB.get_card(str(id)).get("optional", false) and not optional_cards.has(str(id)):
+			optional_cards.append(str(id))
+	layout = CityLayout.create(roster.size(), str(options.get("city", CityLayout.DEFAULT_CITY)))
 	players.clear()
 	for store: Dictionary in [buildings, streets, deeds, cash, traps, smokes, darts, drones]:
 		store.clear()
@@ -64,7 +83,7 @@ func start(roster: Dictionary, seed_value: int) -> void:
 	match_log = MatchLog.new()
 	now = 0.0
 	for id: String in layout.buildings:
-		buildings[id] = {"owner": 0, "alarm": false}
+		buildings[id] = {"owner": 0, "alarm": false, "fit": ""}
 	for id: String in layout.streets:
 		streets[id] = {"owner": 0, "booth_until": 0.0, "penthouse": false}
 	var index: int = 0
@@ -76,6 +95,8 @@ func start(roster: Dictionary, seed_value: int) -> void:
 		player.token = entry.get("token", "")
 		player.character = entry.get("character", "oinkers")
 		player.pocket = entry.get("pocket", "crowbar")
+		var look: Variant = entry.get("look", {})
+		player.look = (look as Dictionary).duplicate(true) if look is Dictionary else {}
 		player.vault_index = index % layout.vaults.size()
 		player.pos = layout.vaults[player.vault_index]
 		players[peer] = player
@@ -85,6 +106,7 @@ func start(roster: Dictionary, seed_value: int) -> void:
 	phase = Phase.WARMUP
 	phase_ends = Rules.f(&"match.warmup_s")
 	next_income_at = phase_ends + Rules.f(&"income.interval_s")
+	next_event_at = phase_ends + Modifiers.first_wait(modifier)
 
 
 func vault_of(player: SimPlayer) -> Vector3:
@@ -98,6 +120,8 @@ func in_own_vault(player: SimPlayer) -> bool:
 func step(delta: float) -> void:
 	if phase == Phase.LOBBY or phase == Phase.OVER:
 		return
+	# The rules are shared by the whole program; make sure they are still this match's.
+	Rules.apply_modifier(modifier)
 	now += delta
 	Flow.tick(self)
 	if not running():
@@ -119,6 +143,7 @@ func step(delta: float) -> void:
 	Gadgets.tick(self, delta)
 	Pickups.world_tick(self, delta)
 	Drops.tick(self)
+	Modifiers.tick(self)
 	Economy.pay_income(self)
 	Flow.check_win(self)
 

@@ -1,0 +1,11 @@
+"AppBuild"
+{
+	"AppID" "YOUR_APP_ID"
+	"Desc" "Write what changed here"
+	"ContentRoot" "..\content\"
+	"BuildOutput" "..\output\"
+	"Depots"
+	{
+		"YOUR_DEPOT_ID" "depot_build_YOUR_DEPOT_ID.vdf"
+	}
+}

@@ -4,7 +4,7 @@ extends RefCounted
 
 
 static func start(sim: MatchSim, player: SimPlayer, direction: Vector3, view_age: float) -> String:
-	if not player.can_act(sim.now) or sim.now < player.rooted_until:
+	if not player.can_act(sim.now) or sim.now < player.rooted_until or sim.now < player.slip_until:
 		return "busy"
 	if sim.now < player.tackle_ready_at:
 		return "cooling down"
@@ -47,7 +47,7 @@ static func tick(sim: MatchSim, player: SimPlayer) -> void:
 
 static func can_be_hit(sim: MatchSim, attacker: SimPlayer, target: SimPlayer) -> bool:
 	return target.id != attacker.id and target.connected and not target.is_down(sim.now) \
-			and sim.now >= target.immune_until and target.ride.is_empty() \
+			and sim.now >= target.immune_until and sim.now >= target.slip_until and target.ride.is_empty() \
 			and not target.swimming and not sim.in_own_vault(target)
 
 

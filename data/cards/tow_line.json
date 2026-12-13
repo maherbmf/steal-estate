@@ -1,0 +1,12 @@
+{
+	"id": "tow_line",
+	"name_key": "CARD_TOW_LINE_NAME",
+	"desc_key": "CARD_TOW_LINE_DESC",
+	"type": "gadget",
+	"cash_value": 2,
+	"drop_only": false,
+	"target": "rival",
+	"effect": "pull",
+	"unlock": "base",
+	"optional": true
+}
