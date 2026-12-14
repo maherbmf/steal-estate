@@ -3,13 +3,6 @@ GAME_TITLE,Steal Estate
 MENU_PAUSED,Paused
 MENU_RESUME,Resume
 MENU_QUIT,Quit
-HUD_SPEED,Speed %.1f m/s
-HUD_STATE,State: %s
-HUD_HINT,Click to control. Esc: pause. F1: tuning panel.
-LEVEL_LEDGE,Ledge %.1f m
-LEVEL_RAMP,Ramp %d deg
-LEVEL_LANE,Sprint lane
-LEVEL_METRES,%d m
 TUNE_TITLE,Tuning (F1)
 TUNE_SAVE,Save
 TUNE_RESET,Reset
@@ -18,247 +11,77 @@ TUNE_SAVED,Saved to %s
 TUNE_SAVE_FAILED,Could not save
 TUNE_COPIED,Copied. Paste it to Claude.
 TUNE_RUN,Run speed (m/s)
-TUNE_SPRINT,Sprint speed (m/s)
 TUNE_ACCEL,Time to full speed (s)
 TUNE_STOP,Time to stop (s)
 TUNE_JUMP,Jump height (m)
 TUNE_GRAVITY,Gravity (higher = snappier)
 TUNE_AIR,Air control
 TUNE_MANTLE,Highest climbable ledge (m)
-TUNE_STAMINA,Sprint time (s)
 TUNE_CAM_DIST,Camera distance (m)
 TUNE_CAM_SHOULDER,Camera shoulder offset (m)
 TUNE_CAM_HEIGHT,Camera height (m)
 TUNE_FOV,Field of view
 TUNE_MOUSE,Mouse sensitivity
 TUNE_STICK,Gamepad look speed
-CARD_DEED_NAME,Deed
-CARD_DEED_DESC,Claim an unowned building on its street
-CARD_CASH_BUNDLE_NAME,Cash Bundle
-CARD_CASH_BUNDLE_DESC,Turn it into cash you carry
-CARD_PENTHOUSE_NAME,Penthouse
-CARD_PENTHOUSE_DESC,"Your street: +50% toll, harder to rob"
-CARD_PAYDAY_NAME,Payday
-CARD_PAYDAY_DESC,Draw 2 cards
-CARD_TOLL_BOOTH_NAME,Toll Booth
-CARD_TOLL_BOOTH_DESC,Your street charges every 2 s for 30 s
-CARD_RENT_HIKE_NAME,Rent Hike
-CARD_RENT_HIKE_DESC,Your next payment received is doubled
-CARD_COLLECTOR_NAME,Collector
-CARD_COLLECTOR_DESC,A drone chases a rival for 5K
-CARD_TAX_DAY_NAME,Tax Day
-CARD_TAX_DAY_DESC,Every rival drops 2K
-CARD_CROWBAR_NAME,Crowbar
-CARD_CROWBAR_DESC,Crack a rival safe and steal the deed
-CARD_BIG_JOB_NAME,The Big Job
-CARD_BIG_JOB_DESC,"Rob a whole street, one safe at a time"
-CARD_SWAP_MEET_NAME,Swap Meet
-CARD_SWAP_MEET_DESC,Trade one of your buildings for theirs
-CARD_STUN_DART_NAME,Stun Dart
-CARD_STUN_DART_DESC,One slow dart that knocks down
-CARD_ALARM_NAME,Alarm
-CARD_ALARM_DESC,Blocks the next theft of your building
-CARD_GLUE_TRAP_NAME,Glue Trap
-CARD_GLUE_TRAP_DESC,Roots the first rival who steps on it
-CARD_SMOKE_BOMB_NAME,Smoke Bomb
-CARD_SMOKE_BOMB_DESC,Blocks sight and silences alarms
-CARD_GRAPPLE_NAME,Grapple
-CARD_GRAPPLE_DESC,Pull yourself to where you aim (3 uses)
 CHAR_OINKERS,Oinkers
-PERK_OINKERS,6% faster while carrying no cash
 CHAR_VAULTIE,Vaultie
-PERK_VAULTIE,Gets up sooner (1.0 s)
 CHAR_SACKETT,Sackett
-PERK_SACKETT,Drops less cash when tackled (30%)
 CHAR_CHING,Ching
-PERK_CHING,+1K for each card cashed at the vault
-STREET_GOLD_BAR,Gold Bar Blvd
-STREET_RED_INK,Red Ink Rd
-STREET_ROYALTY,Royalty Row
-STREET_MINT,Mint St
-STREET_BLUE_CHIP,Blue Chip Blvd
-STREET_GREENBACK,Greenback Ave
-STREET_ROSE_GOLD,Rose Gold Way
-STREET_COPPER,Copper Ct
-MENU_NAME,Name
-MENU_PRACTICE,Practice
-MENU_HOST_LAN,Host
-MENU_ADDRESS,Host IP
-MENU_JOIN_LAN,Join
-MENU_HOST_STEAM,Steam
-MENU_NO_STEAM,Steam is off
-MENU_TEST_FLOOR,Test
+MENU_NAME,Signed
+MENU_HOST_LAN,Host a game
+MENU_ADDRESS,Address
+MENU_JOIN_LAN,Join a game
 MENU_CONNECTING,Connecting...
 MENU_LEAVE,Leave
-MENU_CANCEL,Cancel
-MSG_CONNECT_FAILED,Can't connect
-MSG_HOST_LEFT,Host left
-MSG_HOST_FAILED,Can't host
-MSG_STEAM_FAILED,Steam failed
-REFUSED_RUNNING,Already started
-REFUSED_FULL,Match full
-LOBBY_TITLE,Lobby
-LOBBY_START,Start
+MSG_CONNECT_FAILED,No answer at that address.
+MSG_HOST_LEFT,The host left.
+MSG_HOST_FAILED,Could not host a game.
+MSG_STEAM_FAILED,Steam did not answer.
+REFUSED_FULL,That match is full.
+LOBBY_TITLE,The crew
+LOBBY_START,Start the job
 LOBBY_INVITE,Invite
 LOBBY_ADDRESS,Friends on this network join: %s
-LOBBY_WAIT,Waiting
-LOBBY_CHARACTER,Character
-LOBBY_POCKET,Pocket card (only you see this)
-RESULTS_TITLE,Results
-RESULTS_STREETS,streets
-RESULTS_STREET_ONE,street
-RESULTS_REMATCH,Rematch
-RESULTS_COPY,Copy
-AWARD_SAFECRACKER,Safe Cracker
-AWARD_TACKLER,Bulldozer
-AWARD_LANDLORD,Toll King
-AWARD_BANKER,Top Banker
-AWARD_DEVELOPER,Developer
-AWARD_HUSTLER,Card Shark
-AWARD_TOUGH,Human Pinball
-AWARD_GOOD_SPORT,Good Sport
-HUD_VAULT,VAULT
-HUD_CARRIED,Carried %.1fK (unsafe)
-HUD_VAULT_CASH,VAULT %.1fK
-HUD_DEEDS,%d deeds
-HUD_TACKLE_READY,Tackle ready (F)
-HUD_TACKLE_WAIT,Tackle %.1f s
-HUD_PROMPT,E: %s
-PHASE_WARMUP,Get ready
-PHASE_RUSH,VAULT RUSH
-PHASE_SUDDEN,SUDDEN DEATH
-PROMPT_CRATE,hold to take the drop
-PROMPT_ZIP,ride the zip line
-PROMPT_CASH,cash this card
-PROMPT_JOB,hold to crack the next safe
-PROMPT_DEED,hold to claim
-PROMPT_ALARM,hold to install the alarm
-PROMPT_CROWBAR,hold to break in
-PROMPT_BIG_JOB,hold to start The Big Job
-PROMPT_SWAP_MEET,hold to swap
-HINT_HOLD_AT_DOOR,Walk to the door and hold E
-HINT_NO_BUILDING,You have no building to swap
-HINT_CRACK,Press E when the needle is in the green. Q: leave
-PICK_RIVAL,Send the Collector after...
-PICK_BUILDING,Give away which building?
-ALERT_STREET,%s completed %s!
-ALERT_ROBBERY,Someone is cracking %s!
-ALERT_ALARM,ALARM! %s is marked
-ALERT_BIG_JOB,%s started The Big Job on %s!
-ALERT_STOLEN,%s stole %s
-ALERT_DROP,Rare card dropping at the clock tower
-ALERT_RUSH,VAULT RUSH! Tolls doubled
-ALERT_SUDDEN,Sudden death: next deposit wins
-ALERT_DEBT,You are in debt: your cheapest building is exposed
-ALERT_DROPPED,%s disconnected
-ALERT_BACK,%s is back
-busy,You are busy
-match not running,The match has not started
-not your card,You no longer have that card
-already interacting,Already doing something
-go to the door,Go to the door
-wrong street,Wrong street for that Deed
-already owned,Already owned
-not your building,Not your building
-already has an alarm,It already has an alarm
-pick a rival,Pick a rival
-stand on a street you have completed,Stand on a street you have completed
-already has a penthouse,It already has a penthouse
-only at your own vault,Only at your own vault
-needs a rival building,Needs a rival building
-bank your deed first,Bank your deed first
-needs a complete rival street,Needs a rival's complete street
-a Big Job is already running,A Big Job is already running
-pick one of your buildings,Pick one of your buildings
-out of range,Out of range
-cannot land there,Cannot land there
-no zip line here,No zip line here
-nothing to take,Nothing to take
-too far,Too far
-hand is full,Your hand is full
-cooling down,Tackle is cooling down
-too late,Too late
-HUD_STREETS,STREETS
-HUD_CARRYING,CARRYING
-HUD_UNSAFE,Unsafe!
-HUD_EMPTY,Empty
-HUD_SAFE,Safe
-HUD_TACKLE,TACKLE
-HUD_STATUS_DEED,Bank that deed!
-HUD_STATUS_DEBT,IN DEBT
-HUD_STATUS_HIKE,Rent x2
+LOBBY_WAIT,Waiting for the host
 MENU_HELP,Help
 MENU_BACK,Back
-TOAST_STREET,Wrong street
-TOAST_OWNED,Taken
-TOAST_NOT_YOURS,Not yours
-TOAST_FAR,Too far
-CARD_DEED_SHORT,Claim a building
-CARD_CASH_BUNDLE_SHORT,Get cash
-CARD_PENTHOUSE_SHORT,Bigger toll
-CARD_PAYDAY_SHORT,Draw 2
-CARD_TOLL_BOOTH_SHORT,Toll every 2s
-CARD_RENT_HIKE_SHORT,Double rent
-CARD_COLLECTOR_SHORT,Drone takes 5K
-CARD_TAX_DAY_SHORT,Rivals drop 2K
-CARD_CROWBAR_SHORT,Steal a deed
-CARD_BIG_JOB_SHORT,Rob a street
-CARD_SWAP_MEET_SHORT,Trade buildings
-CARD_STUN_DART_SHORT,Knock down
-CARD_ALARM_SHORT,Block a theft
-CARD_GLUE_TRAP_SHORT,Stick a rival
-CARD_SMOKE_BOMB_SHORT,"Hide, no alarms"
-CARD_GRAPPLE_SHORT,Swing 3 times
-HELP_T_WIN,Win
-HELP_T_CLAIM,Claim
-HELP_T_BANK,Bank
-HELP_T_STEAL,Steal
 HELP_T_TACKLE,Tackle
 HELP_T_MOVE,Move
-HELP_T_RUN,Run
 HELP_T_JUMP,Jump
-HELP_T_USE,Use
-HELP_T_CARD,Play
-HELP_T_PICK,Pick
-HELP_T_DROP,Drop
-HELP_T_PAUSE,Pause
-RESULTS_COPY_TIP,Copy match summary
+HELP_T_USE,Grab
+HELP_T_CARD,Card
 MENU_SETTINGS,Settings
 SET_VOLUME,Volume
-SET_MOUSE,Mouse
-SET_STICK,Stick
-SET_INVERT,Invert Y
+SET_MOUSE,Mouse speed
+SET_STICK,Stick speed
+SET_INVERT,Invert up and down
 SET_FULLSCREEN,Fullscreen
-SET_VSYNC,VSync
+SET_VSYNC,Vertical sync
 SET_QUALITY,Quality
 SET_MOTION,Less motion
 SET_HIGH,High
+SET_MEDIUM,Medium
 SET_LOW,Low
 SET_ON,On
 SET_OFF,Off
-SET_COPY,Copy log
+SET_COPY,Copy log for a bug report
 SET_COPIED,Copied
 SET_MUSIC,Music
-HELP_T_INCOME,Income
-HELP_T_CHOOSE,New card
 SET_TAB_SOUND,Sound
 SET_TAB_SCREEN,Screen
 SET_TAB_CONTROLS,Controls
 SET_TAB_ACCESS,Comfort
 SET_SFX,Effects
 SET_UI,Menus
-SET_ANNOUNCER,Announcer
 SET_VOICE,Voice
-SET_HOLD_SPRINT,Tap to sprint
-SET_HOLD_INTERACT,Tap to use
-SET_HOLD_DISCARD,Tap to drop
+SET_HOLD_INTERACT,Tap instead of hold
 SET_TEXT_SIZE,Text size
-SET_SHAKE,Shake
+SET_SHAKE,Screen shake
 SET_FLASH,Flashes
-SET_REMAP,Change buttons
+SET_REMAP,Keys and buttons
 BIND_KEYS,Keys
 BIND_PAD,Gamepad
-BIND_PRESS,Press it now
+BIND_PRESS,Press the new one now
 BIND_RESET,Reset all
 BIND_NONE,-
 BIND_FORWARD,Forward
@@ -266,17 +89,10 @@ BIND_BACK,Back up
 BIND_LEFT,Left
 BIND_RIGHT,Right
 BIND_JUMP,Jump
-BIND_SPRINT,Sprint
-BIND_INTERACT,Use
+BIND_INTERACT,"Grab, put down"
 BIND_TACKLE,Tackle
-BIND_PLAY,Play card
-BIND_DISCARD,Drop card
 BIND_PING,Ping
-BIND_PREV,Card left
-BIND_NEXT,Card right
-BIND_PICK_LEFT,Pick left
-BIND_PICK_RIGHT,Pick right
-BIND_CARD,Card
+BIND_CARD,Use card
 BIND_LOOK_UP,Look up
 BIND_LOOK_DOWN,Look down
 BIND_LOOK_LEFT,Look left
@@ -288,133 +104,22 @@ BIND_MOUSE_M,Middle click
 BIND_WHEEL_UP,Wheel up
 BIND_WHEEL_DOWN,Wheel down
 BIND_MOUSE_N,Mouse %d
-CARD_NEON_SIGN_NAME,Neon Sign
-CARD_NEON_SIGN_DESC,Your building pays double income. No Alarm on it
-CARD_NEON_SIGN_SHORT,Double income
-CARD_DOUBLE_LOCK_NAME,Double Lock
-CARD_DOUBLE_LOCK_DESC,Safes in your building take 2 more stops
-CARD_DOUBLE_LOCK_SHORT,Harder safe
-CARD_STICKY_STEP_NAME,Sticky Step
-CARD_STICKY_STEP_DESC,Whoever takes this deed is stuck for 4 s
-CARD_STICKY_STEP_SHORT,Traps the thief
-CARD_COURT_ORDER_NAME,Court Order
-CARD_COURT_ORDER_DESC,Your stolen deeds fly straight home
-CARD_COURT_ORDER_SHORT,Recall stolen deeds
-CARD_LOOPHOLE_NAME,Loophole
-CARD_LOOPHOLE_DESC,"Pay no tolls, fees or tax for 45 s"
-CARD_LOOPHOLE_SHORT,Pay nothing
-CARD_SLIP_AWAY_NAME,Slip Away
-CARD_SLIP_AWAY_DESC,Free of glue and cannot be caught for 6 s
-CARD_SLIP_AWAY_SHORT,Cannot be caught
-CARD_AIR_HORN_NAME,Air Horn
-CARD_AIR_HORN_DESC,Nearby rivals stop what they are doing
-CARD_AIR_HORN_SHORT,Interrupt rivals
-CARD_STICKY_FINGERS_NAME,Sticky Fingers
-CARD_STICKY_FINGERS_DESC,Lift 4K from a rival right beside you
-CARD_STICKY_FINGERS_SHORT,Grab 4K nearby
-CARD_STETHOSCOPE_NAME,Stethoscope
-CARD_STETHOSCOPE_DESC,Your next safe has 2 fewer stops
-CARD_STETHOSCOPE_SHORT,Quicker safe
-CARD_SOFT_SHOES_NAME,Soft Shoes
-CARD_SOFT_SHOES_DESC,Your next safe raises no alert
-CARD_SOFT_SHOES_SHORT,Silent safe
-CARD_BUYOUT_NAME,Buyout
-CARD_BUYOUT_DESC,Buy a rival building for twice its value
-CARD_BUYOUT_SHORT,Buy their building
-CARD_CONDEMNED_NAME,Condemned Notice
-CARD_CONDEMNED_DESC,A rival building loses its owner
-CARD_CONDEMNED_SHORT,Evict a rival
-CARD_OPEN_TITLE_NAME,Open Title
-CARD_OPEN_TITLE_DESC,"Claim any free building, slowly"
-CARD_OPEN_TITLE_SHORT,Claim anywhere
-CARD_QUICK_SALE_NAME,Quick Sale
-CARD_QUICK_SALE_DESC,Sell your building for cash you carry
-CARD_QUICK_SALE_SHORT,Sell for cash
-CARD_CLEAN_SLATE_NAME,Clean Slate
-CARD_CLEAN_SLATE_DESC,Swap your other cards for new ones
-CARD_CLEAN_SLATE_SHORT,New hand
-CARD_EARLY_RENT_NAME,Early Rent
-CARD_EARLY_RENT_DESC,"Two paydays now, in cash you carry"
-CARD_EARLY_RENT_SHORT,Rent right now
-CARD_BLOCK_PARTY_NAME,Block Party
-CARD_BLOCK_PARTY_DESC,Your street earns triple for 60 s. No tolls
-CARD_BLOCK_PARTY_SHORT,Triple income
-CARD_COURIER_NAME,Courier Slip
-CARD_COURIER_DESC,Bank your cash from anywhere. Fee 30%
-CARD_COURIER_SHORT,Bank from anywhere
-CARD_MAIL_REDIRECT_NAME,Mail Redirect
-CARD_MAIL_REDIRECT_DESC,Take a rival's next rent payment
-CARD_MAIL_REDIRECT_SHORT,Steal their rent
-CARD_CAB_HOME_NAME,Cab Home
-CARD_CAB_HOME_DESC,Ride to your vault. Not with a deed
-CARD_CAB_HOME_SHORT,Ride home
-CARD_TOW_LINE_NAME,Tow Line
-CARD_TOW_LINE_DESC,Drag a rival to your side
-CARD_TOW_LINE_SHORT,Pull a rival
-CARD_MARBLES_NAME,Marbles
-CARD_MARBLES_DESC,"Knocks down whoever steps on them, even you"
-CARD_MARBLES_SHORT,Trips anyone
-CARD_CASH_MAGNET_NAME,Cash Magnet
-CARD_CASH_MAGNET_DESC,Pull in all loose cash nearby
-CARD_CASH_MAGNET_SHORT,Grab loose cash
-PROMPT_NEON_SIGN,hold to light the sign
-PROMPT_DOUBLE_LOCK,hold to fit the lock
-PROMPT_STICKY_STEP,hold to coat the step
-PROMPT_OPEN_TITLE,hold to claim
-PROMPT_QUICK_SALE,hold to sell
-PROMPT_BUYOUT,hold to buy this building
-PROMPT_CONDEMNED,hold to post the notice
-PICK_RIVAL_ANY,Pick a rival
-already has a fitting,It already has an upgrade or alarm
-nothing of yours is stolen,Nothing of yours is stolen
-nobody close enough,Nobody close enough
-already active,Already active
-nothing to swap out,No other cards to swap
-you have no building,You have no building
-you carry no cash,You carry no cash
-they have no building,They have no building
-stuck in glue,Stuck in glue
-not while carrying a deed,Not while carrying a deed
-already at your vault,Already at your vault
-no loose cash near,No loose cash near
-that street is complete,That street is complete
-not enough cash,Not enough cash
-cannot reach them,Cannot reach them
-HELP_PAGE,%d / %d
-TOAST_CASH,No money
-SET_CALLOUTS,Announcer voice
-MENU_TRIALS,Trials
-TRIAL_1,First Job
-TRIAL_2,Sticky Street
-TRIAL_3,Big Night
-TRIAL_PLAY,Play
-TRIAL_SKIP,Skip
-TRIAL_RETRY,Again
-TRIAL_BACK,Back
-TRIAL_COURSES,Courses
-CITY_CARTOON_DOWNTOWN,Cartoon Downtown
-CITY_TABLETOP_TOWN,Tabletop Town
-no rent in sudden death,No rent in sudden death
-MENU_PROFILE,Profile
-MENU_COLLECTION,Collection
+MENU_PROFILE,Record
+MENU_COLLECTION,Wardrobe
 META_BACK,Back
 META_WINS,Wins
 META_WIN_RATE,Win rate
-META_HEISTS,Heists
 META_TACKLES,Tackles
-META_BANKED,Cash banked
 META_STREAK,Best streak
 META_FAVOURITE,Favourite card
 META_PACK,Pack
 META_NONE,Plain
 META_EQUIPPED,On
-META_NEW,New achievement
+META_NEW,New on your record
 META_SKIN,Skins
 META_HAT,Hats
-META_FLAG,Flags
-META_VAULT,Vaults
-META_EFFECT,Heist effects
-ACH_FIRST_MATCH,First Night Out
+META_EFFECT,Victory effects
+ACH_FIRST_MATCH,First Day Out
 ACH_MATCHES_10,Regular
 ACH_MATCHES_50,Local Legend
 ACH_FIRST_WIN,First Take
@@ -424,28 +129,11 @@ ACH_WINS_100,Untouchable
 ACH_BIG_WIN,Full House
 ACH_STREAK_3,Hot Streak
 ACH_STREAK_5,On Fire
-ACH_FIRST_HEIST,First Heist
-ACH_HEISTS_10,Safe Hands
-ACH_HEISTS_50,Master Cracker
-ACH_HEISTS_200,Ghost
-ACH_THREE_HEISTS,Triple Job
 ACH_FIRST_TACKLE,Gotcha
 ACH_TACKLES_25,Bouncer
 ACH_TACKLES_100,Wrecking Ball
-ACH_BANKED_50,Piggy Bank
-ACH_BANKED_500,High Roller
-ACH_BANKED_2000,Tycoon
-ACH_CLAIMS_10,Landlord
-ACH_CLAIMS_75,Mogul
-ACH_TOLLS_50,Pay Up
-ACH_TOLLS_500,Toll Baron
-ACH_KNOCKED_50,Bounce Back
 ACH_CARDS_100,Card Shark
-ACH_CARDS_500,Dealer
-ACH_RICH_MATCH,Big Score
-ACH_TRIAL_1,Trained
-ACH_TRIAL_ALL,Full Course
-ACH_TRIAL_STARS,Nine Stars
+ACH_RICH_MATCH,Big Street
 COS_SKIN_GOLD,Gold
 COS_SKIN_RUSTY,Rusty
 COS_SKIN_CHROME,Chrome
@@ -459,66 +147,175 @@ COS_HAT_PARTY,Party Hat
 COS_HAT_HALO,Halo
 COS_HAT_COWBOY,Cowboy
 COS_HAT_CHEF,Chef
-COS_FLAG_STRIPES,Stripes
-COS_FLAG_CHECKER,Checkers
-COS_FLAG_STAR,Star
-COS_FLAG_TAILS,Swallowtail
-COS_FLAG_FRINGE,Gold Fringe
-COS_VAULT_COINS,Coin Piles
-COS_VAULT_LAMPS,Lamps
-COS_VAULT_NEON,Neon Ring
-COS_VAULT_GARDEN,Garden
-COS_VAULT_CONES,Work Site
 COS_EFFECT_GOLD,Gold Burst
 COS_EFFECT_HEARTS,Hearts
 COS_EFFECT_FIREWORKS,Fireworks
 COS_EFFECT_BUBBLES,Bubbles
-MOD_GOLD_RUSH,Gold Rush
-MOD_GOLD_RUSH_DESC,"Crates fall twice as often"
-MOD_LOW_GRAVITY,Low Gravity
-MOD_LOW_GRAVITY_DESC,"Big floaty jumps"
-MOD_TAX_SEASON,Tax Season
-MOD_TAX_SEASON_DESC,"Everyone drops cash every 90 s"
-MOD_STICKY_STREETS,Sticky Streets
-MOD_STICKY_STREETS_DESC,"Glue puddles appear on the streets"
-MOD_DOUBLE_DEEDS,Double Deeds
-MOD_DOUBLE_DEEDS_DESC,"Claims take half the time"
-MOD_BLACKOUT,Blackout
-MOD_BLACKOUT_DESC,"The lights are out and alarms expose you longer"
-MOD_SUGAR_RUSH,Sugar Rush
-MOD_SUGAR_RUSH_DESC,"Everyone runs faster"
-MOD_ICE_RINK,Ice Rink
-MOD_ICE_RINK_DESC,"Slow to start, slow to stop"
-MOD_BUTTERFINGERS,Butterfingers
-MOD_BUTTERFINGERS_DESC,"A tackle spills all the cash you carry"
-MOD_RUBBER_ARMS,Rubber Arms
-MOD_RUBBER_ARMS_DESC,"Longer tackles, more often"
-MOD_CARD_FRENZY,Card Frenzy
-MOD_CARD_FRENZY_DESC,"Cards arrive twice as fast"
-MOD_BOOM_TOWN,Boom Town
-MOD_BOOM_TOWN_DESC,"Rent and tolls are doubled"
-PING_THIEF,Thief!
-PING_DROP,Drop here
-PING_HEIST,Nice heist
+PING_THIEF,Thief
 PING_HELP,Help me
 PING_WATCH,Watch out
 VOICE_CHAT,Voice chat
 VOICE_NO_MIC,Microphone unavailable
-LOBBY_MATCH,Match
-LOBBY_DECK,Cards in the deck
-LOBBY_MODIFIERS,Random modifier
-LOBBY_RUNNING,Match running - you play the next one
 LOBBY_MUTE,Mute
 LOBBY_UNMUTE,Unmute
 LOBBY_REPORT,Report
 LOBBY_REPORTED,Reported
 LOBBY_KICK,Kick
 PAUSE_PLAYERS,Players
-REFUSED_KICKED,Removed by the host
-MENU_QUICK_MATCH,Quick match
-BIND_SHOOT,Shoot
+REFUSED_KICKED,The host removed you.
+MENU_QUICK_MATCH,Find a match
+BIND_SHOOT,"Shoot, throw"
 BIND_AIM,Aim
 BIND_RELOAD,Reload
 HELP_T_SHOOT,Shoot
 HELP_T_AIM,Aim
 HELP_T_RELOAD,Reload
+HUD_DAY,Day %d of 3
+HUD_LET_GO,LET GO
+PROMPT_TAKE,Pick up
+PROMPT_MOVE,Move
+PROMPT_ROB,Hold to steal
+PROMPT_PUT,Put down
+PROMPT_PLACE,Build here
+PROMPT_SWAP,Swap for this one
+PROMPT_MAIL,Open
+KIND_DONUT,donut shop
+KIND_PIZZA,pizza place
+KIND_FISH,fish shop
+KIND_CACTUS,cactus shop
+NEWS_DAY,Day %d
+NEWS_FIRST_DAY,Three days. The richest street wins.
+NEWS_RENT,Rent today: ×%d
+NEWS_GO,GO
+NEWS_LAST_CALL,Last call
+NEWS_LAST_CALL_2,Only shops standing on a street get paid.
+NEWS_TOWER,New on the market
+NEWS_TOWER_2,"A three-floor tower, landing in the Square."
+NEWS_GIFT,A free tower
+NEWS_GIFT_2,It stands by your gate. Catch up.
+NEWS_STOLEN,Your %s is gone
+NEWS_STOLEN_2,%s has it. Tackle them.
+NEWS_GOLDEN,SILENT
+NEWS_SET,Three of a kind
+NEWS_SET_2,All three pay double.
+LINE_GIFT,%s was given a tower
+LINE_STOLE,%s took %s's %s
+LINE_HOME,%s kept a stolen %s
+LINE_SET,%s has three of a kind
+LINE_SET_LOST,Your three of a kind is broken
+LINE_FAKE,%s stole a fake
+LINE_NOPE,%s bounced it back
+LINE_SHUTTERS,%s closed their shutters
+LINE_DROPPED,%s lost connection
+LINE_BACK,%s is back
+LINE_KIND,"%d thefts, and always the %s."
+LINE_VICTIM,%d uninvited visits to %s.
+LINE_SPLASH,Went swimming with a building: %d
+LINE_THROW,People hit with a flying building: %d
+LINE_GOLD,Silent thefts nobody heard: %d
+LINE_SAVED,Buildings taken back from thieves: %d
+LINE_TACKLES,Tackles that landed: %d
+LINE_MISSES,Tackled thin air %d times.
+LINE_TUMBLES,Fell over %d times and got up again.
+LINE_RICH,Made $%d in a single day.
+LINE_FORTRESS,Was not robbed. Not once., not once
+LINE_HONEST,Never stole anything. Suspicious.
+LINE_CLOSE,Dollars short of winning: %d
+LINE_BROUGHT,Buildings carried home: %d
+PAYDAY,Payday
+PAYDAY_AFTER,After day %d
+HINT_TAKE,Pick up a shop
+HINT_HOME,Carry it to your street
+HINT_ROB,"Hold at a rival's shop, let go in the red"
+HINT_THROW,"Throw it over water, or at somebody"
+HINT_CHASE,Tackle the thief to get it back
+HINT_CARD,Use your card
+HINT_MAIL,Mailboxes hold cards
+LEARN_TAKE,Pick up this shop
+LEARN_HOME,Carry it home and it is yours
+LEARN_THROW,Pick up another one and throw it
+LEARN_ROB,Hold to steal. Let go in the red and nobody hears
+LEARN_TACKLE,Dive. This is how you stop a thief
+LEARN_SET,Bring home three donut shops. They pay double
+LEARN_MAIL,Mailboxes give you one card
+LEARN_CARD,Use your card
+LEARN_DONE,That is the whole job. Now rob your friends.
+TOAST_SHUTTERS,Their shutters are down.
+TOAST_FULL,Your street is full. Stand at a shop to swap it.
+TOAST_MAIL_EMPTY,Empty. It fills up again soon.
+TOAST_HAVE_CARD,You already have a card.
+TOAST_STUCK,Stuck in glue.
+TOAST_NO_ROOM,No room here.
+TOAST_NEED_HOUSE,Stand at a rival's shop.
+CARD_HOOK,Hook
+CARD_HOOK_DESC,Pulls a shop out of someone's hands.
+CARD_SKATES,Skates
+CARD_SKATES_DESC,"Full speed for 4 seconds, even under a tower."
+CARD_GLUE,Glue
+CARD_GLUE_DESC,The next rival who steps in it is stuck.
+CARD_FAKE_HOUSE,Fake shop
+CARD_FAKE_HOUSE_DESC,Looks real on your street. Blows up on the thief.
+CARD_SMOKE,Smoke
+CARD_SMOKE_DESC,Hides you and quiets a screaming shop.
+CARD_SHUTTERS,Shutters
+CARD_SHUTTERS_DESC,Nobody can steal from you for 12 seconds.
+CARD_NOPE,Nope
+CARD_NOPE_DESC,"For 5 seconds, what hits you bounces back."
+CARD_DEAL_BREAKER,Deal breaker
+CARD_DEAL_BREAKER_DESC,"Take any shop at once, without a sound."
+GUN_OINKERS,"Coin sprayer. Fast, close range."
+GUN_VAULTIE,"Cork cannon. Slow, pushes people away."
+GUN_SACKETT,Pouch launcher. Bursts where it lands.
+GUN_CHING,"Receipt rifle. Slow, far and exact."
+MENU_LEARN,Learn to play
+MENU_PLAY_FRIENDS,Play with friends
+MENU_SAME_HOUSE,Play on this network
+LOBBY_WALK,Walk around
+LOBBY_PANEL,Back to the list
+LOBBY_PANEL_HOST,Back to start the job
+RESULTS_WINS,%s owns this town
+RESULTS_DRAW,%s share this town
+RESULTS_AGAIN,Play again
+RESULTS_TOWN,Back to town
+HELP_GOAL,Fill your street with shops. The most money after three days wins.
+HELP_TAKE,Pick one up and carry it home. More floors pay more and slow you down.
+HELP_SET,Three shops of the same kind on your street pay double.
+HELP_ROB,Hold at a rival's shop. Let go in the red part and it stays silent.
+HELP_STOP,"Tackle a thief, or shoot until they fall over. They drop the shop."
+HELP_PAY,"Every day ends with a payday, and rent doubles each day. Nobody can steal money."
+HELP_CARDS,The cards
+HELP_RULES,The rules
+HELP_T_PING,Ping
+PING_HOUSE,That shop
+PING_TEAM,Team up?
+META_STOLEN,Shops stolen
+META_SAVED,Shops taken back
+ACH_FIRST_THEFT,That's Mine Now
+ACH_THEFTS_10,Removal Service
+ACH_THEFTS_50,Moving Company
+ACH_THEFTS_200,Where Did Everything Go?
+ACH_THREE_THEFTS,Busy Day
+ACH_BROUGHT_75,Strong Neck
+ACH_SAVED_5,Give It Back
+ACH_SAVED_25,Neighbourhood Watch
+ACH_SETS_1,Three of a Kind
+ACH_SETS_25,Collector
+ACH_GOLD_10,Soft Hands
+ACH_GOLD_100,Didn't Hear a Thing
+ACH_THROW_HIT,Special Delivery
+ACH_THROW_HIT_20,Air Mail
+ACH_SPLASH_1,Houseboat
+ACH_TUMBLES_50,Bounce Back
+ACH_RENT_2000,Landlord
+MENU_STAMP,STOLEN
+SET_CHANGE,Change
+RESULTS_PAPER,THE STEAL ESTATE GAZETTE   -   LATE EDITION
+HELP_GOAL_T,The goal
+HELP_TAKE_T,Find
+HELP_SET_T,Match
+HELP_ROB_T,Steal
+HELP_STOP_T,Defend
+HELP_PAY_T,Payday
+HUD_DUE,payday
+ASK_AGAIN,Sure? Press again
+ASK_ENDS_FOR_ALL,Ends it for everyone. Sure?

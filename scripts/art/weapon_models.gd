@@ -3,7 +3,7 @@
 extends RefCounted
 
 const Rig := preload("res://scripts/art/character_rig.gd")
-const PINK: Color = Color("#ff8fb0")
+const PINK: Color = Color("#c97f8b")
 const PAPER: Color = Color("#fff6e3")
 
 
@@ -47,13 +47,13 @@ static func build(character: String) -> Node3D:
 			gun.position = Vector3(0.44, 1.02, -0.18)
 			_tube(gun, 0.12, 0.72, Color("#7a5636"), Vector3.ZERO)
 			_tube(gun, 0.15, 0.1, Tokens.INK, Vector3(0, 0, -0.34))
-			_ball(gun, 0.14, Color("#d9b46a"), Vector3(0, 0, -0.45))
+			_ball(gun, 0.14, Color("#a3854f"), Vector3(0, 0, -0.45))
 			_box(gun, Vector3(0.07, 0.18, 0.08), Tokens.INK, Vector3(0, -0.17, 0.08))
 			muzzle.position = Vector3(0, 0, -0.62)
 		_:
 			# A long rifle that prints: till body, receipt roll and barrel.
 			gun.position = Vector3(0.4, 0.82, -0.2)
-			_box(gun, Vector3(0.16, 0.2, 0.42), Tokens.ALARM_RED, Vector3.ZERO)
+			_box(gun, Vector3(0.16, 0.2, 0.42), Color("#2b2a30"), Vector3.ZERO)
 			_tube(gun, 0.05, 0.7, Tokens.INK, Vector3(0, 0.03, -0.52))
 			_tube(gun, 0.08, 0.1, Tokens.LOOT_GOLD, Vector3(0, 0.03, -0.86))
 			_ball(gun, 0.1, PAPER, Vector3(0, 0.17, 0.05))

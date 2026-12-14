@@ -6,6 +6,8 @@ const DIR: String = "user://matchlogs"
 
 
 static func save(results: Dictionary) -> void:
+	if Settings.is_rehearsal():
+		return
 	DirAccess.make_dir_recursive_absolute(DIR)
 	var stamp: String = Time.get_datetime_string_from_system().replace(":", "-")
 	var file: FileAccess = FileAccess.open("%s/%s.json" % [DIR, stamp], FileAccess.WRITE)

@@ -6,15 +6,11 @@ const SECTION: String = "bindings"
 ## Action -> its name in the strings file. Debug keys are left out.
 const ACTIONS: Dictionary = {
 	&"move_forward": "BIND_FORWARD", &"move_back": "BIND_BACK", &"move_left": "BIND_LEFT",
-	&"move_right": "BIND_RIGHT", &"jump": "BIND_JUMP", &"sprint": "BIND_SPRINT",
-	&"interact": "BIND_INTERACT", &"tackle": "BIND_TACKLE", &"play_card": "BIND_PLAY",
-	&"shoot": "BIND_SHOOT", &"aim": "BIND_AIM", &"reload": "BIND_RELOAD",
-	&"discard": "BIND_DISCARD", &"ping": "BIND_PING", &"card_prev": "BIND_PREV",
-	&"card_next": "BIND_NEXT", &"pick_left": "BIND_PICK_LEFT", &"pick_right": "BIND_PICK_RIGHT",
-	&"card_slot_1": "BIND_CARD", &"card_slot_2": "BIND_CARD", &"card_slot_3": "BIND_CARD",
-	&"card_slot_4": "BIND_CARD", &"card_slot_5": "BIND_CARD", &"card_slot_6": "BIND_CARD",
-	&"card_slot_7": "BIND_CARD", &"look_up": "BIND_LOOK_UP", &"look_down": "BIND_LOOK_DOWN",
-	&"look_left": "BIND_LOOK_LEFT", &"look_right": "BIND_LOOK_RIGHT", &"pause": "BIND_PAUSE",
+	&"move_right": "BIND_RIGHT", &"jump": "BIND_JUMP", &"interact": "BIND_INTERACT",
+	&"tackle": "BIND_TACKLE", &"card": "BIND_CARD", &"shoot": "BIND_SHOOT", &"aim": "BIND_AIM",
+	&"reload": "BIND_RELOAD", &"ping": "BIND_PING", &"look_up": "BIND_LOOK_UP",
+	&"look_down": "BIND_LOOK_DOWN", &"look_left": "BIND_LOOK_LEFT", &"look_right": "BIND_LOOK_RIGHT",
+	&"pause": "BIND_PAUSE",
 }
 
 ## The project's own events, taken before anything saved is applied.

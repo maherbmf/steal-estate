@@ -14,6 +14,7 @@ var _started: bool = false
 var _corrections: int = 0
 var _done: bool = false
 var _lost_host: bool = false
+var starts: int = 0
 
 
 func _ready() -> void:
@@ -101,9 +102,12 @@ func _on_state(state: Game.State) -> void:
 		return
 	if state == Game.State.MATCH:
 		_started = true
+		starts += 1
 		scenario.view = Game.view
 		scenario.session = Game.session
 		scenario.pilot = null
+		if not scenario.session.game_event.is_connected(scenario.on_event):
+			scenario.session.game_event.connect(scenario.on_event)
 		scenario.session.corrected.connect(func(at: Vector3) -> void:
 			_corrections += 1
 			Log.info("CORRECTED to %s from %s" % [at, scenario.view.player.global_position]))

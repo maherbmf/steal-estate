@@ -1,68 +1,57 @@
-# Playtest instrumentation (task 2.19): what happened in a match, and a short text summary.
+# What happened in a match, for balance runs and playtests (docs/RULES_V3.md, section 12).
 class_name MatchLog
 extends RefCounted
 
 var counts: Dictionary = {}
-var timeline: Array = []
-var first_street_s: float = -1.0
+## One entry per payday: {day, leader, coins: {peer: coins}}.
+var days: Array = []
+var first_home_s: float = -1.0
 var duration_s: float = 0.0
 var winner: int = 0
-var how: String = ""
 var rows: Array = []
 
 
 func count(kind: String, what: String) -> void:
 	if not counts.has(kind):
 		counts[kind] = {}
-	counts[kind][what] = counts[kind].get(what, 0) + 1
+	counts[kind][what] = int(counts[kind].get(what, 0)) + 1
 
 
-func note(time: float, player: int, what: String) -> void:
-	timeline.append({"t": snappedf(time, 0.1), "player": player, "what": what})
+func of(kind: String, what: String) -> int:
+	return int(counts.get(kind, {}).get(what, 0))
 
 
-func street_completed(time: float, player: int, street: String) -> void:
-	if first_street_s < 0.0:
-		first_street_s = time
-	note(time, player, "completed " + street)
+func first_home(time: float) -> void:
+	if first_home_s < 0.0:
+		first_home_s = time
 
 
-func finish(time: float, winning_player: int, reason: String, standings: Array) -> void:
+func day_over(day: int, leader: int, standings: Array) -> void:
+	var coins: Dictionary = {}
+	for row: Dictionary in standings:
+		coins[row["id"]] = row["coins"]
+	days.append({"day": day, "leader": leader, "coins": coins})
+
+
+func finish(time: float, winning_player: int, standings: Array) -> void:
 	duration_s = time
 	winner = winning_player
-	how = reason
 	rows = standings
-
-
-func total(kind: String) -> int:
-	var sum: int = 0
-	for value: Variant in counts.get(kind, {}).values():
-		sum += int(value)
-	return sum
 
 
 func summary() -> String:
 	var lines: PackedStringArray = []
-	lines.append("Match: %d players, %d s, ended by %s" % [rows.size(), roundi(duration_s), how])
-	lines.append("First street completed: %s" % ("never" if first_street_s < 0.0
-			else "%d s" % roundi(first_street_s)))
-	lines.append("Steals: %d tried, %d banked" % [counts.get("steals", {}).get("attempted", 0),
-			counts.get("steals", {}).get("succeeded", 0)])
-	lines.append("Tackles: %d hit, %d missed" % [counts.get("tackles", {}).get("hit", 0),
-			counts.get("tackles", {}).get("missed", 0)])
-	lines.append("Cards: %d drawn, %d played, %d cashed, %d discarded" % [total("drawn"),
-			total("played"), total("cashed"), total("discarded")])
+	lines.append("Match: %d players, %d s, first house home after %.0f s" % [rows.size(), roundi(duration_s),
+			first_home_s])
+	lines.append("Robberies: %d started, %d home, %d saved, %d taken by a third player" % [
+			of("robberies", "started"), of("robberies", "home"), of("robberies", "saved"), of("robberies", "third")])
+	lines.append("Tackles: %d hit, %d missed. Throws: %d, %d hit" % [of("tackles", "hit"), of("tackles", "missed"),
+			of("throws", "thrown"), of("throws", "hit")])
 	for row: Dictionary in rows:
-		lines.append("%s (%s): net %.1fK, %d streets, %d deeds" % [row["name"], row["character"],
-				row["net"], row["streets"], row["deeds"]])
-	var path: PackedStringArray = []
-	for entry: Dictionary in timeline:
-		if entry["player"] == winner:
-			path.append("%ds %s" % [roundi(entry["t"]), entry["what"]])
-	lines.append("Winner's path: " + ", ".join(path))
+		lines.append("%s (%s): %d coins, %d floors" % [row["name"], row["character"], row["coins"], row["floors"]])
 	return "\n".join(lines)
 
 
 func to_dict() -> Dictionary:
-	return {"counts": counts, "timeline": timeline, "first_street_s": first_street_s,
-			"duration_s": duration_s, "winner": winner, "how": how, "rows": rows}
+	return {"counts": counts, "days": days, "first_home_s": first_home_s, "duration_s": duration_s,
+			"winner": winner, "rows": rows}

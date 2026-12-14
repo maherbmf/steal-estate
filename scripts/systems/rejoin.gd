@@ -9,21 +9,21 @@ static func move(sim: MatchSim, old: int, new: int) -> void:
 	player.id = new
 	player.connected = true
 	sim.players[new] = player
-	for id: String in sim.buildings:
-		if sim.buildings[id]["owner"] == old:
-			sim.buildings[id]["owner"] = new
-	for street: String in sim.streets:
-		if sim.streets[street]["owner"] == old:
-			sim.streets[street]["owner"] = new
-	for id: String in sim.deeds:
-		if sim.deeds[id]["carrier"] == old:
-			sim.deeds[id]["carrier"] = new
-	for store: Dictionary in [sim.traps, sim.darts, sim.drones, sim.shots]:
+	for id: int in sim.houses:
+		var house: Dictionary = sim.houses[id]
+		if house.get("by", 0) == old:
+			house["by"] = new
+		if house.has("flight") and house["flight"]["by"] == old:
+			house["flight"]["by"] = new
+		var robbery: Dictionary = sim.house_notes[id]["robbery"]
+		if robbery.get("thief", 0) == old:
+			robbery["thief"] = new
+	for store: Dictionary in [sim.glue, sim.shots]:
 		for id: int in store:
-			for field: String in ["owner", "target"]:
-				if store[id].get(field, 0) == old:
-					store[id][field] = new
-	if sim.big_job.get("thief", 0) == old:
-		sim.big_job["thief"] = new
-	if sim.tied.has(old):
-		sim.tied[sim.tied.find(old)] = new
+			if store[id].get("owner", 0) == old:
+				store[id]["owner"] = new
+	for other: int in sim.players:
+		var victims: Dictionary = sim.players[other].victims
+		if victims.has(old):
+			victims[new] = victims[old]
+			victims.erase(old)

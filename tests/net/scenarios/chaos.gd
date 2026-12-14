@@ -1,57 +1,41 @@
-# Everyone runs about, tackles and plays whatever they hold. Nothing may break or desync.
+# Everybody plays and also sends random and broken requests. Nothing may crash or drift apart.
 extends "res://tests/net/scenario.gd"
 
-var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
-var _goal: Vector3
-var _next: float = 0.0
-var _fed: float = 0.0
-var _events: int = 0
-var _set_up: bool = false
+const KINDS: Array[String] = ["grab", "release", "put", "throw", "tackle", "fire", "reload", "mail", "card", "nonsense"]
 
-const CARDS: Array[String] = ["glue_trap", "smoke_bomb", "stun_dart", "collector", "tax_day",
-		"grapple", "crowbar", "alarm", "toll_booth", "penthouse", "rent_hike", "payday"]
+
+func rules() -> Dictionary:
+	return {"match.ready_s": 2, "match.day_s": 40, "match.tower_at_s": 10, "cards.mailbox_refill_s": 3}
 
 
 func duration() -> float:
-	return 75.0
+	return 100.0
 
 
-func tick(time: float) -> void:
-	if not _set_up:
-		_set_up = true
-		_rng.seed = 100 + index
-		_goal = Vector3(0, 0, 40)
-		session.game_event.connect(func(_type: String, _data: Dictionary) -> void: _events += 1)
-	if role == "host" and time > _fed:
-		_fed = time + 4.0
-		for peer: int in sim.players:
-			if sim.players[peer].hand.size() < 6:
-				give(peer, CARDS[_rng.randi() % CARDS.size()])
-	if time < 2.5 or session.phase() == MatchSim.Phase.OVER:
+func tick(_time: float) -> void:
+	if not playing():
+		pilot.stop()
 		return
-	if time > _next:
-		_next = time + _rng.randf_range(0.4, 1.6)
-		_act()
-	if session.me()["action"].is_empty() and pilot.walk(_goal, 3.0):
-		_goal = Vector3(_rng.randf_range(-45, 45), 0, _rng.randf_range(-45, 30))
+	pilot.play(index % 2 == 1)
+	if role == "host" and randf() < 0.01:
+		var player: SimPlayer = sim.players.values().pick_random()
+		player.card = Cards.ids().pick_random()
+	if randf() < 0.12:
+		session.request(KINDS.pick_random(), _junk())
 
 
-func _act() -> void:
-	var hand: Array = session.mine.get("hand", [])
-	if not session.mine.get("safe", {}).is_empty():
-		session.request("press", {"t": _rng.randf() * 2.0, "rtt": Net.rtt})
-		return
-	if _rng.randf() < 0.25:
-		view.camera.yaw = _rng.randf() * TAU
-		view.tackle()
-	elif not hand.is_empty():
-		view.actions.selected = _rng.randi() % hand.size()
-		var found: Dictionary = view.actions.context()
-		if found.is_empty():
-			view.actions.play()
-		else:
-			(found["act"] as Callable).call()
+func _junk() -> Dictionary:
+	var houses: Array = session.state["houses"].keys()
+	var any: Array = [0, -5, 99999999, NAN, INF, "x", null, Vector3.INF, [], {}, houses.pick_random()]
+	var args: Dictionary = {}
+	for key: String in ["house", "held", "swap", "dir", "view_age", "box", "aim"]:
+		if randf() < 0.6:
+			args[key] = any.pick_random() if randf() < 0.5 else Vector3(randfn(0, 1), 0, randfn(0, 1))
+	if randf() < 0.6:
+		args["house"] = houses.pick_random()
+		args["box"] = randi() % 4
+	return args
 
 
 func verdict() -> String:
-	return "" if _events > 20 else "only %d events" % _events
+	return "" if int(heard.get("settled", 0)) > 2 else "hardly anything happened: %s" % heard

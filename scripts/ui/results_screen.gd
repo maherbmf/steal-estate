@@ -1,11 +1,12 @@
-# End of match: placements, a callout for everyone, the playtest summary, rematch. Local only.
+# End of the match: the winner's street behind, and the front page of the paper: who won, what
+# everybody made, and one true, funny line each.
+# Local only.
 class_name ResultsScreen
 extends Node
 
 const Art := preload("res://scripts/art/card_icons.gd")
-const Backdrop := preload("res://scripts/ui/backdrop.gd")
+const Style := preload("res://scripts/art/ui_theme.gd")
 const Confetti := preload("res://scripts/ui/confetti.gd")
-const Picto := preload("res://scripts/ui/picto.gd")
 const Profile := preload("res://scripts/meta/profile.gd")
 const MetaIcons := preload("res://scripts/meta/meta_icons.gd")
 
@@ -14,161 +15,113 @@ var data: Dictionary
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	var column: VBoxContainer = UiKit.centered(self, 6)
-	column.custom_minimum_size.x = 1280
-	column.add_theme_constant_override(&"separation", 22)
-	UiKit.behind(column, Backdrop.new())
+	var rows: Array = data["rows"]
+	if is_instance_valid(Game.view):
+		Game.view.honour(rows[0]["slot"])
+		for entry: Array in Houses.on_street(Game.session.state["houses"], rows[0]["slot"]):
+			if Game.view.houses.has(entry[0]):
+				(Game.view.houses[entry[0]] as HouseView).feel("happy", 600.0)
+	var canvas: CanvasLayer = CanvasLayer.new()
+	canvas.layer = 6
+	add_child(canvas)
 	var confetti: Control = Confetti.new()
 	confetti.set_anchors_preset(Control.PRESET_FULL_RECT)
-	column.get_parent().get_parent().get_parent().add_child(confetti)
-	var heading: HBoxContainer = Picto.strip(column, ["trophy"], 120.0)
-	heading.tooltip_text = tr("RESULTS_TITLE")
-	heading.mouse_filter = Control.MOUSE_FILTER_PASS
-	_progress(heading)
+	canvas.add_child(confetti)
+	var edge: MarginContainer = MarginContainer.new()
+	edge.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
+	edge.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	edge.add_theme_constant_override(&"margin_right", 72)
+	edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	canvas.add_child(edge)
+	var column: VBoxContainer = UiKit.sheet(edge)
+	column.custom_minimum_size.x = 800
+	column.add_theme_constant_override(&"separation", 8)
+	(column.get_parent() as Control).size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
-	var rows: Array = data["rows"]
-	var podium: HBoxContainer = HBoxContainer.new()
-	podium.alignment = BoxContainer.ALIGNMENT_CENTER
-	podium.add_theme_constant_override(&"separation", 22)
-	column.add_child(podium)
-	for index: int in [1, 0, 2]:
-		if index < rows.size():
-			_stand(podium, rows[index], index)
-	if rows.size() > 3:
-		var rest: HBoxContainer = HBoxContainer.new()
-		rest.alignment = BoxContainer.ALIGNMENT_CENTER
-		rest.add_theme_constant_override(&"separation", 16)
-		column.add_child(rest)
-		for index: int in range(3, rows.size()):
-			_also_ran(rest, rows[index], index)
+	var winners: Array = data.get("winners", [])
+	var names: PackedStringArray = []
+	for row: Dictionary in rows:
+		if winners.has(row["id"]):
+			names.append(str(row["name"]))
+	var paper: Label = UiKit.typed(column, tr("RESULTS_PAPER"), 25, Tokens.INK_SOFT)
+	paper.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UiKit.rule(column, 2)
+	var title: Label = UiKit.label(column, tr("RESULTS_WINS" if names.size() == 1 else "RESULTS_DRAW") % " + ".join(names), 60)
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title.custom_minimum_size.x = 800
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UiKit.rule(column, 5)
+	for index: int in rows.size():
+		_row(column, rows[index], index)
+	_progress(column)
 
+	UiKit.gap(column, 14)
 	var buttons: HBoxContainer = HBoxContainer.new()
-	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-	buttons.add_theme_constant_override(&"separation", 26)
+	buttons.add_theme_constant_override(&"separation", 20)
 	column.add_child(buttons)
 	if Net.is_host():
-		var again: Button = UiKit.button(buttons, tr("RESULTS_REMATCH"), Game.start_match, 44)
-		Picto.on_button(again, "rematch", 60).grab_focus.call_deferred()
-	# The full numbers are for playtest notes, so they go to the clipboard rather than the screen.
-	var copy: Button = UiKit.button(buttons, tr("RESULTS_COPY"),
-			func() -> void: DisplayServer.clipboard_set(data["summary"]))
-	copy.tooltip_text = tr("RESULTS_COPY_TIP")
-	UiKit.Style.paint_button(Picto.on_button(copy, "copy"), Tokens.SKY)
+		UiKit.button(buttons, tr("RESULTS_AGAIN"), Game.start_match, "main", UiKit.TEXT).grab_focus.call_deferred()
+		UiKit.button(buttons, tr("RESULTS_TOWN"), Game.back_to_town)
+	else:
+		UiKit.typed(buttons, tr("LOBBY_WAIT"), UiKit.SMALL, Tokens.ALARM_RED).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var leave: Button = UiKit.button(buttons, tr("MENU_LEAVE"), Game.to_menu.bind(""))
-	UiKit.Style.paint_button(Picto.on_button(leave, "leave"), Tokens.ALARM_RED)
 	if not Net.is_host():
 		leave.grab_focus.call_deferred()
 
 
-## This match added to the stat card, and any achievement it just unlocked. Shown beside the
-## trophy so the screen grows no taller.
-func _progress(heading: HBoxContainer) -> void:
-	if Game.session == null:
-		return
-	var fresh: Array[String] = Profile.record_match(data, Game.session.my_id())
-	if (data["rows"] as Array).size() < 2:
-		return
-	var card: Dictionary = Profile.public_card()
-	Picto.strip(heading, ["=%d" % card["wins"], "crown", "=%d%%" % card["win_rate"], "stars",
-			"=%d" % card["best_streak"]], 52.0)
-	for id: String in fresh.slice(0, 5):
-		var medal: TextureRect = Art.rect(heading, MetaIcons.achievement(id), 96.0)
-		medal.tooltip_text = "%s: %s" % [tr("META_NEW"), tr("ACH_" + id.to_upper())]
-		medal.mouse_filter = Control.MOUSE_FILTER_PASS
-
-
-## One podium place: portrait, name, block with the numbers, awards.
-func _stand(parent: Node, row: Dictionary, index: int) -> void:
-	var colors: Array[Color] = [Tokens.LOOT_GOLD, Tokens.STEEL.lightened(0.35),
-			Tokens.LOOT_GOLD.lerp(Tokens.ALARM_RED, 0.45).lightened(0.15)]
-	var stack: VBoxContainer = VBoxContainer.new()
-	stack.custom_minimum_size.x = 400
-	stack.alignment = BoxContainer.ALIGNMENT_END
-	stack.add_theme_constant_override(&"separation", 6)
-	parent.add_child(stack)
-	if index == 0:
-		var crown: TextureRect = Art.rect(stack, Art.icon("crown"), 48.0)
-		crown.custom_minimum_size.y = 42
-	Art.rect(stack, Art.portrait(row.get("character", "oinkers")), 136.0 if index == 0 else 112.0)
-	var who: HBoxContainer = HBoxContainer.new()
-	who.alignment = BoxContainer.ALIGNMENT_CENTER
-	stack.add_child(who)
-	_symbol(who, row, index)
-	UiKit.label(who, str(row["name"]), UiKit.TEXT, Tokens.INK)
-	var block: PanelContainer = PanelContainer.new()
-	block.add_theme_stylebox_override(&"panel", UiKit.Style.box(colors[index], 10.0, 16, 8.0, 5))
-	block.custom_minimum_size.y = [178.0, 150.0, 132.0][index]
-	stack.add_child(block)
-	var numbers: VBoxContainer = VBoxContainer.new()
-	numbers.alignment = BoxContainer.ALIGNMENT_CENTER
-	numbers.add_theme_constant_override(&"separation", -6)
-	block.add_child(numbers)
-	UiKit.label(numbers, str(index + 1), [62, 50, 42][index], Tokens.INK).horizontal_alignment = \
-			HORIZONTAL_ALIGNMENT_CENTER
-	Picto.strip(numbers, ["coin", "=%.1fK" % row["net"]], 58.0)
-	# Streets, then takedowns and deaths, on one line so the podium grows no taller.
-	Picto.strip(numbers, ["street3", "=%d " % row["streets"], "crosshair",
-			"=%d" % row["stats"].get("kills", 0), "stars", "=%d" % row["stats"].get("deaths", 0)], 46.0)
-	var awards: VBoxContainer = VBoxContainer.new()
-	awards.add_theme_constant_override(&"separation", 0)
-	stack.add_child(awards)
-	_medals(awards, row["awards"], 96.0)
-
-
-func _also_ran(parent: Node, row: Dictionary, index: int) -> void:
-	var chip: PanelContainer = PanelContainer.new()
-	chip.add_theme_stylebox_override(&"panel", UiKit.Style.box(Color.WHITE, 6.0, 16, 4.0, 4))
-	chip.custom_minimum_size.x = 400
-	parent.add_child(chip)
+func _row(parent: Node, row: Dictionary, index: int) -> void:
+	var mine: bool = Game.session != null and row["id"] == Game.session.my_id()
+	var ink: Color = Tokens.ALARM_RED if mine else Tokens.INK
+	var holder: PanelContainer = PanelContainer.new()
+	holder.add_theme_stylebox_override(&"panel", Style.ruled(9.0))
+	parent.add_child(holder)
 	var line: HBoxContainer = HBoxContainer.new()
-	line.add_theme_constant_override(&"separation", 10)
-	chip.add_child(line)
-	UiKit.label(line, "%d." % (index + 1), UiKit.TEXT, Tokens.INK)
-	Art.rect(line, Art.portrait(row.get("character", "oinkers")), 78.0)
+	line.add_theme_constant_override(&"separation", 20)
+	holder.add_child(line)
+	Art.rect(line, Art.portrait(row.get("character", "oinkers")), 108.0 if index == 0 else 72.0)
 	var text: VBoxContainer = VBoxContainer.new()
-	text.add_theme_constant_override(&"separation", -4)
+	text.add_theme_constant_override(&"separation", 0)
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	line.add_child(text)
 	var who: HBoxContainer = HBoxContainer.new()
+	who.add_theme_constant_override(&"separation", 12)
 	text.add_child(who)
-	_symbol(who, row, index)
-	UiKit.label(who, "%s  %.1fK" % [row["name"], row["net"]], UiKit.SMALL, Tokens.INK)
-	_medals(text, row["awards"], 56.0)
-	# Takedowns and deaths beside the medals, so the chip is no taller.
-	Picto.strip(line, ["crosshair", "=%d" % row["stats"].get("kills", 0), "stars",
-			"=%d" % row["stats"].get("deaths", 0)], 34.0)
+	Art.rect(who, Art.player_symbol(Tokens.PLAYER_SYMBOLS[int(row["slot"])],
+			Tokens.on_paper(Tokens.PLAYER_COLORS[int(row["slot"])])), 24.0)
+	UiKit.label(who, str(row["name"]), UiKit.TEXT, ink)
+	var words: Label = UiKit.label(text, _closing(row.get("line", {})), 27, Tokens.INK_SOFT)
+	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var coins: Label = UiKit.typed(line, "$%d" % row["coins"], 56 if index == 0 else 40, ink)
+	coins.custom_minimum_size.x = 180
+	coins.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
 
-func _symbol(parent: Node, row: Dictionary, index: int) -> void:
-	# The match is still on screen behind, so it knows each player's colour and shape.
-	if not is_instance_valid(Game.view) or Game.view.session.state.is_empty():
+## The closing line the host picked, in this player's language.
+func _closing(line: Dictionary) -> String:
+	if line.is_empty():
+		return ""
+	var args: Array = []
+	for value: Variant in line.get("args", []):
+		args.append(tr(value) if value is String and (value as String).begins_with("KIND_") else value)
+	var text: String = tr(str(line["key"]))
+	return text % args if not args.is_empty() else text
+
+
+## This match added to the stat card, and any achievement it just unlocked.
+func _progress(parent: Node) -> void:
+	# A match with computer test players is only a test.
+	if Game.session == null or (Game.host != null and Game.host.test_players != null):
 		return
-	var peer: int = row.get("id", index)
-	Art.rect(parent, Art.player_symbol(Game.view.player_label(peer).left(1), Game.view.color_of(peer)), 36.0)
-
-
-## A row of medals; hovering or focusing one names it underneath.
-func _medals(parent: Node, awards: Array, side: float) -> void:
-	var row: HBoxContainer = HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override(&"separation", 10)
-	parent.add_child(row)
-	var caption: Label = UiKit.label(parent, " ", UiKit.SMALL, Tokens.INK)
-	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	for award: String in awards.slice(0, 4):
-		var medal: Button = Button.new()
-		medal.icon = Art.medal(Picto.AWARDS.get(award, "star"))
-		medal.expand_icon = true
-		medal.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		medal.custom_minimum_size = Vector2(side, side)
-		medal.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		medal.tooltip_text = tr(award)
-		for state: StringName in [&"normal", &"hover", &"pressed"]:
-			medal.add_theme_stylebox_override(state, StyleBoxEmpty.new())
-		UiKit.Style.juice(medal)
-		var name_it: Callable = func() -> void: caption.text = tr(award)
-		var hush: Callable = func() -> void: caption.text = " "
-		medal.mouse_entered.connect(name_it)
-		medal.focus_entered.connect(name_it)
-		medal.mouse_exited.connect(hush)
-		medal.focus_exited.connect(hush)
-		row.add_child(medal)
+	var fresh: Array[String] = Profile.record_match(data, Game.session.my_id())
+	if fresh.is_empty():
+		return
+	UiKit.gap(parent, 6)
+	var line: HBoxContainer = HBoxContainer.new()
+	line.add_theme_constant_override(&"separation", 14)
+	parent.add_child(line)
+	for id: String in fresh.slice(0, 4):
+		var medal: TextureRect = Art.rect(line, MetaIcons.achievement(id), 68.0)
+		medal.tooltip_text = tr("ACH_" + id.to_upper())
+		medal.mouse_filter = Control.MOUSE_FILTER_PASS
+	UiKit.label(line, "%s: %s" % [tr("META_NEW"), tr("ACH_" + fresh[0].to_upper())], UiKit.SMALL)

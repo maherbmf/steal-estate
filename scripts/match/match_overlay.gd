@@ -1,47 +1,42 @@
-# In-match extras that sit above the HUD: pause menu, rival/building picker and the F1 panel.
+# In-match extras that sit above the HUD: the pause menu and the F1 tuning panel.
 class_name MatchOverlay
 extends Node
 
 const Help := preload("res://scripts/ui/help_screen.gd")
-const Picto := preload("res://scripts/ui/picto.gd")
 const SettingsScreen := preload("res://scripts/ui/settings_screen.gd")
 const Lobby := preload("res://scripts/ui/lobby_screen.gd")
-const TrialHost := preload("res://scripts/trials/trial_host.gd")
 
 var view: MatchView
 var _pause: VBoxContainer
 var _pause_layer: CanvasLayer
 var _people: VBoxContainer
+var _first: Button
 
 
 func _ready() -> void:
-	view.actions.picker_wanted.connect(_open_picker)
 	_pause = UiKit.centered(self, 7)
-	_pause_layer = _pause.get_parent().get_parent().get_parent() as CanvasLayer
-	_pause.custom_minimum_size.x = 520
+	_pause_layer = UiKit.layer_of(_pause)
+	_pause.custom_minimum_size.x = 480
 	UiKit.dim(_pause)
-	var heading: HBoxContainer = Picto.strip(_pause, ["pause"], 110.0)
-	heading.tooltip_text = tr("MENU_PAUSED")
-	heading.mouse_filter = Control.MOUSE_FILTER_PASS
-	Picto.on_button(UiKit.button(_pause, tr("MENU_RESUME"), _set_paused.bind(false), 44), "play")
-	_entry("MENU_HELP", "help", Tokens.LOOT_GOLD, func() -> void: add_child(Help.new()))
-	_entry("MENU_SETTINGS", "gear", Tokens.PAPER, _open_settings)
+	UiKit.heading(_pause, tr("MENU_PAUSED"), 60)
+	_first = UiKit.line(_pause, tr("MENU_RESUME"), _set_paused.bind(false))
+	_entry("MENU_HELP", func() -> void: add_child(Help.new()))
+	_entry("MENU_SETTINGS", _open_settings)
 	if SteamService.in_lobby():
 		# Lets a friend who dropped out come back into their seat.
-		_entry("LOBBY_INVITE", "invite", Tokens.CASH_MINT, SteamService.invite)
-	_entry("MENU_LEAVE", "leave", Tokens.SKY, Game.to_menu.bind(""))
-	_entry("MENU_QUIT", "power", Tokens.ALARM_RED, get_tree().quit)
+		_entry("LOBBY_INVITE", SteamService.invite)
 	if Net.online:
-		_entry("PAUSE_PLAYERS", "friends", Tokens.PAPER, _toggle_people)
+		_entry("PAUSE_PLAYERS", _toggle_people)
 		_people = VBoxContainer.new()
 		_people.add_theme_constant_override(&"separation", 8)
 		_people.visible = false
 		_pause.add_child(_people)
 		view.session.lobby_changed.connect(_fill_people)
+	var others: bool = Net.is_host() and not Net.peers.is_empty()
+	for way: Array in [["MENU_LEAVE", Game.to_menu.bind("")], ["MENU_QUIT", get_tree().quit]]:
+		UiKit.ask_first(_entry(way[0], way[1]), tr("ASK_ENDS_FOR_ALL" if others else "ASK_AGAIN"), way[1])
 	_pause_layer.visible = false
-	# Tuning changes the rules, which would make a trial time worthless.
-	if not Game.host is TrialHost:
-		_add_tuning()
+	_add_tuning()
 	Game.state_changed.connect(_on_state)
 
 
@@ -51,7 +46,7 @@ func _on_state(state: Game.State) -> void:
 		return
 	_pause_layer.visible = false
 	for child: Node in get_children():
-		if child is Picker or child is Help or child is SettingsScreen:
+		if child is Help or child is SettingsScreen:
 			child.queue_free()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
@@ -79,8 +74,8 @@ func _fill_people() -> void:
 		Lobby.social_buttons(row, session, peer)
 
 
-func _entry(key: String, icon: String, color: Color, action: Callable) -> void:
-	UiKit.Style.paint_button(Picto.on_button(UiKit.button(_pause, tr(key), action), icon), color)
+func _entry(key: String, action: Callable) -> Button:
+	return UiKit.line(_pause, tr(key), action, UiKit.TEXT)
 
 
 func _open_settings() -> void:
@@ -104,23 +99,15 @@ func _set_paused(on: bool) -> void:
 	view.set_input_enabled(not on)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if on else Input.MOUSE_MODE_CAPTURED
 	if on:
-		(_pause.get_child(1) as Button).grab_focus()
-		UiKit.Style.pop(_pause.get_parent() as Control, 0.9)
-
-
-func _open_picker(title: String, options: Array, chosen: Callable) -> void:
-	var picker: Picker = Picker.new()
-	add_child(picker)
-	view.set_input_enabled(false)
-	picker.closed.connect(view.set_input_enabled.bind(true))
-	picker.open(title, options, chosen)
+		_first.grab_focus()
+		UiKit.Style.pop(_pause.get_parent() as Control)
 
 
 func _add_tuning() -> void:
 	var layer: CanvasLayer = CanvasLayer.new()
 	layer.layer = 2
 	var panel: PanelContainer = PanelContainer.new()
-	panel.add_theme_stylebox_override(&"panel", UiKit.style(Color(Tokens.VAULT_NAVY, 0.88), 24.0))
+	panel.add_theme_stylebox_override(&"panel", UiKit.Style.sheet(24.0))
 	panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	panel.offset_left = -756
 	panel.offset_right = -16

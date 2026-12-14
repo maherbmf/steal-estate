@@ -1,6 +1,6 @@
 # STEAL ESTATE: BUILD SPEC FOR CLAUDE
 
-Version 2.4, updated 13 Dec 2026: repository created, prototype plan added (`docs/PROTOTYPE_PLAN.md`), look mock added (`docs/plan/`). Version 2.3 followed brainstorm rounds 14-16 (see 19.1, item 17). Version 2.0 covered rounds 5-7. This file is the single source of truth for building the game. The humans have a separate visual plan (`Steal Estate - Game Plan.pdf`). If the two ever disagree, ask the humans, then update this file.
+Version 3.0, updated 14 Dec 2026: new rules and look (see 0A). Version 2.4, 13 Dec 2026: repository created, prototype plan added (`docs/PROTOTYPE_PLAN.md`), look mock added (`docs/plan/`). Version 2.3 followed brainstorm rounds 14-16 (see 19.1, item 17). Version 2.0 covered rounds 5-7. This file is the single source of truth for building the game. The humans have a separate visual plan (`Steal Estate - Game Plan.pdf`). If the two ever disagree, ask the humans, then update this file.
 
 Read this whole file before doing anything. Then read `PLAN.md` and `DECISIONS.md` in the project root if they exist (they hold current progress), and continue from the first unchecked task.
 
@@ -24,16 +24,10 @@ All numbers in this spec are **starting values for tuning**, not final balance. 
 
 ## 0A. Handover status (read this first in a new chat)
 
-- **Date of this snapshot:** 13 Dec 2026.
-- **State:** planning only. **Nothing is installed and nothing is built.** The repository `maherbmf/steal-estate` now exists and holds this spec, the plan PDFs, the look mock and `docs/PROTOTYPE_PLAN.md` (the detailed work order for building the prototype: spec Phases 0-2). Day 1 (tool installs) has not started.
-- **What exists:** this spec and the visual plan `Steal Estate - Game Plan v6.pdf` (14 pages). Both were produced in one planning conversation; you have no other memory of it. Section 19 summarizes what was decided and why.
-- **The humans may ask for one of two things:**
-  1. **"Continue the brainstorm."** Go to section 17, pick the items with the nearest deadline, and run question-card rounds as described in section 19.2. After each few rounds, update this file (and offer to update the PDF).
-  2. **"Start day 2" / start building.** Confirm day 1 installs are done (task 0.1), then follow section 13. The "before prototype" items (D1-D4) were settled in round 8; the Cash Register perk wording still needs one confirmation (4.16).
-- **If the project folder already contains `PLAN.md`,** building has started since this snapshot: trust `PLAN.md`, `DECISIONS.md` and `CHANGELOG.md` over this status block.
-- **PDF v6** (`Steal Estate - Game Plan v6.pdf`, 14 pages) shows every decision up to round 16, including the new street-block map colors. Rounds 11-16: Ching's perk confirmed; D6, D7, D10, D12, D13, D16 and T3 settled; ranked cut (one game mode); modifiers host-optional; stats only (no season track); all cards free from the start.
-- **Since PDF v4:** rounds 8-10 settled D1-D4, D18, most of D13, a rough D12 layout, and made the game **English only**. PDF v6 shows all of this. Business arrangements between the two partners are deliberately **left out of the PDF and of this repository** (humans' request). They are kept privately by the humans.
-- **Values marked "suggested" or "pending" in this spec are not approved.** Do not treat them as decisions; confirm with the humans first.
+- **14 Dec 2026:** rule set v3 is approved and the whole game is built on it. Section 4, 5 and 10.1 and 12.1 changed. Trust `PLAN.md`, `DECISIONS.md` and `KNOWN_ISSUES.md` over older parts of this file.
+- **Next:** real people play it; then tune numbers in `data/rules.json`. Steam app and store page are the owner's.
+- Parts of sections 13, 17 and 19 describe the old design and are history.
+- Business arrangements between the partners are deliberately left out of this repository.
 
 ---
 
@@ -108,243 +102,10 @@ If a gate fails, the response is to change the cheapest thing first (numbers, th
 ---
 
 ## 4. Game design
+Replaced on 14 Dec 2026 by **`docs/RULES_V3.md`**, approved by the owner. The old design (cards, deeds, vaults, tolls, guns that kill) is in the Git history.
 
-### 4.1 Pillars
-1. **Every card is an action.** No effect resolves in a menu. The player goes somewhere and does something.
-2. **Easy in, deep later.** A new player understands the goal in 60 seconds. Depth comes from timing, routes, card combinations and reading opponents.
-3. **Built for stories.** Design for loud, visible, clip-worthy moments.
-
-### 4.2 Match structure
-| Item | Value |
-|---|---|
-| Players | 2-6, free-for-all |
-| Match length | 9:00 total: 7:30 main phase + 1:30 Vault Rush |
-| Win (instant) | A player owns 3 complete streets at the same time |
-| Win (time) | Highest net worth when the clock hits 0:00 |
-| Net worth | vault cash + sum of owned deed values + 5K per complete street + carried cash at half value |
-| Tie | Most complete streets, then most deeds, then sudden death (next deposit wins) |
-| Respawn | No death. Knockdowns only. |
-
-**Vault Rush (final 90 seconds):** tolls doubled, card draw interval halved, safe-crack time x0.75, a rare drop spawns at the plaza immediately and every 30 seconds. Music and lighting change. This exists for the peak-end effect: the ending must be the most intense part.
-
-### 4.3 The city
-- Built from **streets**. A street is a color group of **3 buildings** placed close together. Each building has a deed value.
-- City size scales with player count at match start:
-
-| Players | Streets | Buildings | Map radius |
-|---|---|---|---|
-| 2 | 4 | 12 | small |
-| 3-4 | 6 | 18 | medium |
-| 5-6 | 8 | 24 | full |
-
-- Implement scaling by enabling or disabling street blocks in one city scene and moving the outer walls, not by separate maps.
-- **Cities planned (decided):** 1. **Cartoon Downtown** (launch city: bright classic city of shops and apartments). 2. **Tabletop Town** (a miniature city on a giant desk: books as towers, a lamp as the sun, coins and pencils as props). 3. **Harbor Town** (docks, warehouses, cranes, lighthouse; vertical routes). 4. **Desert Boomtown** (oasis towers, markets, palm courtyards). One new city per season after launch, in that order unless the humans change it. What makes cities 2-4 *play* differently is undecided (section 17).
-- All buildings start **unowned**. There are no AI landlords and no bots in the design (decision by the humans, 13 Dec 2026). Do not add them.
-- Each player has a **vault** on the city edge, evenly spaced. It is their spawn, their deposit point and where stolen deeds are banked.
-- A central **plaza** is where rare card drops land. It should be equally reachable from all vaults.
-- Traversal target: vault to plaza in about 8 seconds at sprint; across the full map in about 20 seconds.
-- **Layout of Cartoon Downtown (decided, round 9):** a square grid of city blocks split by a **canal**. The canal is a **moat around the central plaza**, so the plaza is an island reached by **4 bridges**, one per side. Every vault stays equally far from the plaza. Bridges are the intended hotspots for tackles and drop fights.
-- **Plaza landmark (decided):** a **bank clock tower**. It is visible from everywhere and acts as the compass, shows the match clock, and rings and glows red when Vault Rush starts. Drops land at its foot.
-- **No rooftops (decided).** Buildings are not walkable on top, there are no stairs to roofs, and roofs are never part of a route. Keep buildings at 3 floors or less for readability.
-- **Shortcuts (decided):** **alleys** between buildings (escape cuts, good Glue Trap spots), and one-way **laundry-line zip lines**. Zip lines start from ladders on the clock tower and on canal-side cranes or poles and run between the blocks and the bridges. Count and routes: see the street-tier table below. Zip lines need their own network handling (host-authoritative ride, fixed path), so build them as one shared component.
-- **Canal (decided):** anyone who falls in or is tackled in **swims slowly** (`canal.swim_mps`, suggested 3.0) to a ladder. Everything they were carrying **floats away slowly** on the current: carried cash becomes floating pickups and a carried Deed item floats too. **Anyone can collect it** by swimming to it or reaching it from a bank. A floating Deed follows the dropped-deed rules in 4.8 step 7 (the owner touching it returns it; a rival picking it up becomes the thief); its auto-return timer is a separate flag `canal.deed_return_s` (suggested 15, slightly longer than on land because it is slow to reach). Floating cash that nobody collects disappears after `canal.cash_float_s` (suggested 20). Suggested values are not approved.
-- **Street names (decided):** money puns that hint at the color: **Red Ink Rd** (red), **Gold Bar Blvd** (gold), **Mint St** (mint), **Royalty Row** (violet), **Rose Gold Way** (pink), **Copper Ct** (orange), **Blue Chip Blvd** (blue), **Greenback Ave** (green). Names are string keys, not hardcoded.
-- **Street tiers and blocks (decided round 16).** Tiers follow the names, and **valuable streets face the canal**. Each block holds one inner street (facing the canal and plaza) and one outer street (facing the vaults):
-
-| Block | Inner street (canal side) | Outer street (vault side) | Enabled from |
-|---|---|---|---|
-| Top-left | Gold Bar Blvd (high) | Red Ink Rd (low) | 2 players |
-| Top-right | Royalty Row (mid) | Mint St (low) | 2 players |
-| Bottom-right | Blue Chip Blvd (high) | Greenback Ave (mid) | 3-4 players |
-| Bottom-left | Rose Gold Way (mid) | Copper Ct (low) | 5-6 players |
-
-  This gives exactly the tier mix in the table below at every map size. The v6 PDF map matches this table.
-- **Zip lines (decided round 16):** **4**, one per diagonal, from the clock tower out toward each vault corner (one-way, outward). They are the fast escape from the plaza after a drop. In smaller maps, only the lines over enabled blocks are active.
-
-Street deed values (each building on the street has this value; toll scales with it):
-
-| Tier | Streets (full map) | Deed value | Base toll per tick |
-|---|---|---|---|
-| Low | 3 | 2K | 1K |
-| Mid | 3 | 3K | 1.5K |
-| High | 2 | 4K | 2K |
-
-In the 4-street map use 2 low, 1 mid, 1 high. In the 6-street map use 2 low, 2 mid, 2 high.
-
-### 4.4 Cards and the hand
-- Hand limit: **7** for every character. Starting hand: **5**: 2 Deeds of different streets, 1 Cash Bundle, the player's **pocket card** (4.17), and 1 random draw.
-- **Card control is always manual (decided).** The player selects a card and confirms it. Do not build auto-select, "smart" context play or suggested-card highlighting as the default. Keep a `controls.smart_play` flag in `rules.json`, default `false`, so a softer mode can be tested if playtests demand it.
-- **Timer draw:** every **6 seconds** each player draws 1 card from the shared weighted deck. If the hand is full, the draw is skipped (no burn).
-- **Map drops:** every **45 seconds** a crate lands at the plaza with a 5-second warning beacon visible to all. It holds 1 rare card. First to interact (0.5 s hold) takes it.
-- **Playing a card:** select with number keys 1-7 or scroll, confirm with left mouse. Some cards need a target or a location (see 5).
-- **Cashing a card:** any card can be dropped into your own vault for its **cash value** instead of being played. This keeps dead cards useful.
-- **Discard:** hold the discard key 0.5 s to throw away a card with no benefit.
-- Deck weights are data (section 8). Starting weights: Deed 30, Cash Bundle 18, Toll Booth 8, Rent Hike 4, Collector 4, Tax Day 3, Crowbar 9, Swap Meet 3, Alarm 6, Glue Trap 4, Smoke Bomb 3, Grapple 3, Stun Dart 3, Payday 3, Penthouse 2. The Big Job is drop-only.
-- Deed cards are colored. The street color is rolled from streets that are **enabled in this match**, weighted toward streets with unowned buildings.
-
-### 4.5 Money
-- Units are thousands, shown as "K".
-- **Carried cash** is visible on the character (a money bag that grows in 3 size steps: 1-4K, 5-9K, 10K+). Carrying 10K+ slows sprint by 8%.
-- **Vault cash** is safe from tackles. Deposit is instant on entering the vault zone.
-- When a player owes money (toll, Collector, Tax Day) it is taken from **carried cash first, then vault cash**.
-- If a player cannot pay in full, they pay what they have and gain **Debt** for 20 seconds: their cheapest building has its alarm disabled and its safe-crack time halved. (This replaces "pay with property" from the card game and keeps the action physical.)
-
-### 4.6 Claiming and completing
-- Play a **Deed** card, then go to any unowned building on that street and hold interact for **1.5 s**. The card is consumed when the claim completes, not when selected. Getting tackled cancels the claim and keeps the card.
-- Owning all 3 buildings completes the street: a banner shows to all players, the street gets a glow in the owner's color, and its tolls become active.
-- Tolls only apply on **complete** streets.
-
-### 4.7 Tolls
-- Passive toll: a rival who is inside the boundary of a complete street pays the owner the base toll once on entry, with a 10-second per-player cooldown per street.
-- **Toll Booth** card (30 s): on one complete street, rivals inside pay the base toll every 2 seconds.
-- **Rent Hike** doubles the next single toll payment or Collector payment you receive.
-- **Penthouse** upgrade: +50% toll on that street, and heists against it gain one extra dial stop.
-
-### 4.8 Stealing
-**Crowbar (single building):**
-1. Play Crowbar, go to a rival-owned building, hold interact 1.0 s to start.
-2. If the building has an **Alarm**, the alarm is consumed, the attempt fails, the Crowbar is consumed, and the thief is marked on everyone's map for 8 s.
-3. Otherwise a **safe-crack skill check** opens (the thief is rooted and exposed). **The lock type depends on the street tier (decided):**
-   - **Low tier: timing dial.** A needle sweeps a dial; press interact inside the highlighted zone. **3 stops.** Needle speed increases each stop. Zone width starts at 40 degrees and shrinks 6 degrees per stop. A miss adds 1.5 s and makes a loud noise. **This is the only lock in the Phase 2 prototype; all tiers use it until alpha.**
-   - **Mid tier: combo sequence** (alpha). A short pattern of directions flashes; the player repeats it from memory. Exact design pending (section 17).
-   - **High tier: listen and feel** (alpha). The player turns the dial slowly and stops on an audio click and gamepad rumble cue. Must have a visual cue too, for accessibility and for players without sound. Exact design pending (section 17).
-   - Build the crack minigame behind a `LockType` interface from the start so new locks are added without touching the heist flow.
-4. The owner gets an alert banner and a map marker **2 seconds after** cracking begins.
-5. On success the thief receives the **Deed item**, carried visibly in hand. Sprint is 10% slower while carrying it.
-6. The thief must reach their **own vault** to bank it. On banking, ownership transfers.
-7. If the thief is knocked down, the Deed item drops. If the owner touches it, it returns instantly. If another rival picks it up, they become the thief. If nobody touches it for 10 s, it returns to the owner.
-8. While a building's deed is in transit, the building counts as owned by nobody for street completion.
-
-**Robberies have no cushion (decided).** When a deed is stolen there is no insurance payout, no free revenge card, and no thief highlight for the victim beyond the normal owner alert in step 4. The humans chose "let it hurt" knowing it raises the risk of new players quitting. Implement the softeners as flags in `rules.json`, all default **off**: `robbery.insurance_k` (0), `robbery.revenge_card` (false), `robbery.revenge_marker_s` (0). If the Fun Gate shows newcomers bouncing off, propose turning one on and retesting.
-
-**The Big Job (complete street):** drop-only card. Announces to all players which street is targeted. Three stages, one per building, each a 2-stop crack. All three Deed items must be banked; they can be carried one at a time. The owner and any other rival can intercept. Stage progress is kept if the thief is knocked down and returns within 15 s.
-
-**Swap Meet:** go to a rival building and hold interact 2.0 s; choose one of your own deeds from a radial menu. The two buildings swap owners instantly. Blocked by Alarm.
-
-### 4.9 Defense and gadgets
-| Card | Effect | Numbers |
-|---|---|---|
-| Alarm | Install on one of your buildings (hold 1.0 s). Invisible to rivals. Blocks the next Crowbar, Swap Meet or Big Job stage on it. | Max 1 per building. |
-| Glue Trap | Place on the ground. First rival to step on it is rooted. | Root 3.0 s. Lasts 60 s. Visible within 6 m. Max 2 active per player. |
-| Smoke Bomb | Throw. Blocks vision and silences alarms and owner alerts triggered inside it. | Radius 6 m, 8 s. |
-| Grapple | Fire at a wall, lamp post, crane or the far canal bank to pull yourself there (there are no rooftops). Can cross the canal without a bridge. | 3 charges, range 18 m. |
-| Stun Dart | One ranged shot, slow projectile. Hit causes a knockdown. | Speed 30 m/s, range 25 m. |
-| Collector | Pick a rival. A drone spawns at your vault and chases them. On contact it takes a fee and flies it back to you. It fails if the target reaches their own vault first or after 15 s. | Fee 5K. Drone speed 1.15x sprint. |
-| Tax Day | Every rival drops cash on the ground where they stand, from carried first then vault. Anyone can pick it up. | 2K each. |
-| Payday | Draw 2 cards immediately (ignores hand limit by 1). | |
-
-### 4.10 Tackle
-- Dedicated button, always available, not a card.
-- Lunge forward **4 m** over 0.25 s. On hit: target is **knocked down 1.5 s**, drops **50% of carried cash** (rounded up, as pickups) and any carried Deed item.
-- On miss: attacker is in recovery for **0.8 s** (slowed, cannot act).
-- Cooldown **3.0 s**. Target has **1.0 s immunity** after standing up.
-- A player who is cracking a safe, claiming or installing is hit automatically if in range (no dodge).
-- Vault zones are safe ground: rivals cannot enter another player's vault zone (a soft barrier pushes them out), so a player standing in their own vault cannot be tackled.
-
-### 4.11 Movement
-| Stat | Value |
-|---|---|
-| Run speed | 6.0 m/s |
-| Sprint | 8.5 m/s, stamina 5 s, regen 3 s after 1 s delay |
-| Jump height | 1.4 m, one air-control jump |
-| Mantle | auto-climb ledges up to 1.6 m |
-| Swim | canal only, slow (see 4.3), no sprint, cannot play cards or tackle |
-| Camera | third-person orbit, shoulder offset, collision-aware, FOV 75 |
-| Input | keyboard and mouse, and gamepad, both fully supported and rebindable |
-
-Feel target: responsive and slightly exaggerated. Acceleration to full speed in 0.15 s, stop in 0.1 s. Visual wobble and lean are cosmetic only and never affect collision.
-
-### 4.12 Comeback and anti-snowball rules
-**Decided (round 8): only announced drops is on.** Every rule below exists as a flag in `data/rules.json`; the defaults are:
-- **On:** rare drops are announced to all, so the leader cannot quietly collect them (`comeback.announce_drops` = true).
-- **Off:** WANTED marker on a player with 2 complete streets (`comeback.wanted_marker` = false).
-- **Off:** +50% Crowbar weight for the lowest-net-worth player (`comeback.last_place_crowbar` = 0).
-- **Off:** Deed draws weighted toward streets the player already owns part of (`comeback.deed_finish_weight` = false). Deed draws use only the rule in 4.4.
-- Risk, stated once: nothing but the other players stops a runaway leader. If the Fun Gate shows leaders pulling away, propose turning on the WANTED marker first.
-
-### 4.13 Match modifiers (Alpha)
-One random modifier per match, shown on the loading screen. About 12 at launch. Examples: Blackout (short view distance, alarms louder), Gold Rush (double drop rate), Low Gravity, Tax Season (Tax Day every 90 s), Sticky Streets (glue traps spawn randomly), Rush Hour (traffic obstacles), Double Deeds (claims take half time). Modifiers are data-driven rule overrides. **Decided (round 13):** one random modifier every match by default; the host can switch modifiers off in the lobby (`lobby.modifiers` = random | off).
-
-### 4.14 Meta systems (Alpha and later)
-- **One game mode (decided round 12).** There is **no ranked mode, no rating, no tiers and no ladder**. Every multiplayer match is the same mode (free-for-all, 2-6 players). Solo time trials (4.18) are practice, not a second competitive mode. Do not build rating, ranked queues or rank badges.
-- **Long-term goal is stats only (decided round 13):** the public stat card and Steam achievements. **No season track** (free or paid) and no level/XP bar. Nothing in the game is unlocked by playing except achievement cosmetics (below).
-- **Lobbies (decided round 13):** invite friends through Steam, or **public quick match** that fills a 2-6 player match with strangers. Needs mute, report and host kick from the start of public play (task 6.6 moves earlier, into 4.8).
-- **Public stat card:** wins, win rate, heists completed, tackles, cash banked, best streak, favorite card. Visible to others in lobby and on the end screen. Stored as Steam stats.
-- **Cards (decided round 14):** **every card is available from the start**. Nothing unlocks. The host chooses which optional cards (beyond the 16 base cards) are in the match deck, with a sensible default set. New cards added in seasons are sidegrades, never strictly stronger, and are free for everyone.
-- **Cosmetics (decided):** three categories are sold or earned: **character skins** (for example Gold Piggy, Rusty Safe, hats and accessories), **vault and flag styles** (the look of your vault and the flag on buildings you own), and **heist effects** (confetti, alarm sound, victory sting when you bank a deed). **There are no emotes or taunts** (decided round 12). No random purchases. **Split (decided round 14):** most cosmetics are sold in small packs; about a quarter are earned through Steam achievements so non-paying players also have something to show.
-- **Never sold (decided):** characters (they have perks, so selling one would be pay-to-win), cards, or anything else that affects winning. Every character is free or earned by playing.
-- **Price (decided):** about **US$8** at launch. Regional pricing and cosmetic pack prices are pending.
-- **Seasons:** about every 3 months: one new city (in the order in 4.3), 4-6 new cards, 3-4 modifiers, cosmetics. Seasons are content drops only: no track, no reset.
-
-### 4.15 Psychology principles to respect in every feature
-- Low friction start: from launching the game to moving in a match with a friend in as few clicks as possible. Measure it.
-- Competence: early, visible success. The tutorial (time trial #1) ends with the player completing a heist.
-- **New players get no special protection (decided round 12):** no rookie badge, no extra cards, no softer rules. The tutorial is the only on-ramp. Risk, stated once: new players may quit after their first robbery; watch first-match completion in playtests.
-- Variable rewards: card draws, drops, modifiers. Never monetized.
-- Loss aversion: stolen buildings are named and decorated by the owner so the loss is felt. Always give the victim an immediate, visible way to respond.
-- Goal gradient: progress to 3 streets is always on screen for self and visible for others.
-- Peak-end: Vault Rush plus an awards screen that gives every player at least one positive callout.
-- Social: proximity voice, the ping wheel, shared end-screen moments.
-- Ethics, non-negotiable: no pay-to-win, no loot boxes, no artificial timers pressuring purchases, no penalties for not playing, no dark patterns.
-
-### 4.16 Characters and perks
-The characters are **living objects (decided)**: money-themed things with legs, arms and a face, wearing a small bandit mask. The starting cast is four, with proper names (decided round 9-10):
-
-| Name | Object | Look | Perk (decided round 8) |
-|---|---|---|---|
-| **Oinkers** | Piggy Bank | Round, coin slot on top, rattles when running | Runs 6% faster while carrying no cash |
-| **Vaultie** | Walking Safe | Boxy, dial on the front | Knocked down for 1.0 s instead of 1.5 s |
-| **Sackett** | Money Bag | Floppy sack tied at the top, bills poking out | Drops 30% of carried cash when tackled instead of 50% |
-| **Ching** | Cash Register | Display "head", drawer pops open when surprised | +1K each time it cashes a card at its own vault (replaces "hand limit 8"; confirmed round 11) |
-
-- The humans chose **"one small perk each"** over cosmetic-only characters, knowing it adds balance work. In round 8 they approved the first three perks and asked to change Cash Register's, because an 8th card slot is likely the strongest perk late in a match. They confirmed the replacement in round 11: **+1K each time Ching cashes a card at its own vault**.
-- The game uses only the proper names (Oinkers, Vaultie, Sackett, Ching) in UI, store text and callouts. The object type is description only. Note: "Vaultie" is close to the game term "vault"; the HUD must always show vaults with a vault icon and the word VAULT, and character names in the player's color, so the two never get confused.
-- Perks are data (`data/characters/<id>.json`, key `perk` with an effect id and params) and each perk must be a single small modifier of an existing rule. No active abilities, no cooldown moves.
-- Two players may pick the same character (decided). Body color and pattern identify the player; the character is the silhouette.
-- More characters can be added in seasons; each must be free or earned.
-
-### 4.17 Pocket card
-- Before each match, in the lobby, every player picks **one pocket card (decided)** that is guaranteed to be in their starting hand.
-- **Rules (decided round 8):** any card with cash value 3 or less that is not drop-only is eligible (this excludes only The Big Job). Two players may pick the same pocket card. The pick is **hidden** from rivals until the match starts.
-- The pick is remembered per player between matches so a rematch takes one click.
-- Character perk plus pocket card is the main source of pre-match strategy and of balance risk. The balance simulator (task 2.18) must sweep all character and pocket-card combinations.
-
-### 4.18 Solo heist time trials
-- The answer to "what do I do when no friends are online" **(decided)**. There are **no bots**.
-- **Solo practice, not a second game mode (decided round 13).** Course #1 is the **tutorial** (decided round 11): claim, deposit cash, crack a safe, escape, bank the deed, beat a target time.
-- Preset heist courses in sections of the city (run a route, crack a sequence of safes, avoid traps and alarms, bank the deeds) against the clock, with Steam leaderboards filtered to friends and global.
-- Reuses movement, locks, gadgets and the city. Planned for alpha (task 4.15).
-- **Launch content (decided round 15): 3 courses**, the tutorial plus 2, easy to hard. More courses can arrive with each new city. **No daily or weekly challenge.** Trials reward best times on friends and global leaderboards, and achievements. Exact course routes are designed in Phase 4 and shown to the humans first.
-
-### 4.19 Session structure
-**Single matches with one-click rematch (decided).** No series, no party playlists at launch. The rematch keeps the lobby, characters and pocket cards.
-
----
-
-## 5. Prototype card set (Phase 2)
-
-All 16 must work in the grey-box prototype. `cash` is the value when cashed at the vault.
-
-| id | Name | Type | cash | Target | Summary |
-|---|---|---|---|---|---|
-| deed | Deed | property | 2 | unowned building of its street | Claim (1.5 s hold) |
-| cash_bundle | Cash Bundle | money | face value (1, 2 or 5; weights 5:3:1) | self | Spawns as carried cash |
-| penthouse | Penthouse | upgrade | 3 | own complete street | +50% toll, +1 dial stop |
-| payday | Payday | utility | 1 | self | Draw 2 |
-| toll_booth | Toll Booth | income | 2 | own complete street | 30 s, toll every 2 s |
-| rent_hike | Rent Hike | income | 1 | self (buff) | Next toll or Collector x2 |
-| collector | Collector | income | 3 | rival | Drone, 5K |
-| tax_day | Tax Day | income | 2 | all rivals | Each drops 2K |
-| crowbar | Crowbar | heist | 2 | rival building | 3-stop crack |
-| big_job | The Big Job | heist | 5 | rival complete street | 3 stages, drop-only |
-| swap_meet | Swap Meet | heist | 3 | rival building + own deed | Swap owners |
-| stun_dart | Stun Dart | gadget | 1 | aimed | Knockdown |
-| alarm | Alarm | defense | 2 | own building | Blocks next theft |
-| glue_trap | Glue Trap | defense | 1 | ground | Root 3 s |
-| smoke_bomb | Smoke Bomb | gadget | 1 | thrown | 6 m, 8 s |
-| grapple | Grapple | gadget | 1 | aimed | 3 charges |
-
-Card names, text and art must be original. Do not copy names, wording, layouts or iconography from any existing property card game.
+## 5. Card set
+Replaced by section 7 of `docs/RULES_V3.md`: eight cards from mailboxes, one held at a time.
 
 ---
 
@@ -518,21 +279,7 @@ Stats and unlocks are stored through Steam stats and achievements via `SteamServ
 ## 10. Art pipeline (all code-generated, zero budget)
 
 ### 10.1 Style
-Chunky stylized cartoon. Rounded shapes, bold flat colors, thick dark outlines, strong readable silhouettes, exaggerated proportions. Low polygon counts with bevels. Looks intentional, like a toy city. The style is chosen because code can generate it well; do not attempt realism.
-
-Reference palette (also used by the UI and the plan document):
-
-| Token | Hex | Use |
-|---|---|---|
-| vault_navy | #0B132B | darkest UI, night sky |
-| ink | #14213D | outlines, text |
-| loot_gold | #FFC733 | primary accent, cash, highlights |
-| alarm_red | #FF4D3D | danger, heists, alerts |
-| cash_mint | #2EC4A6 | safe, success, property |
-| gadget_violet | #7B61FF | defense and gadgets |
-| paper | #FFF6E0 | light UI background |
-
-Street colors (must stay distinguishable for colorblind players; pair each with a unique icon shape on signs and HUD): red, gold, mint, violet, pink, blue, orange, green. Player colors are a separate set of 6 and are shown with a pattern as well as a color.
+Decided 14 Dec 2026: **stylish heist at dusk**, see section 13 of `docs/RULES_V3.md`. Goofy, not childish. Shops and town are built by `tools/models_v3/` (three.js, exported to glb); characters by `scripts/art/character_models.gd`. Colours live in `scripts/autoload/tokens.gd`. The sections below are older; where they disagree, the rules file wins.
 
 ### 10.2 Models
 - Write **Blender Python scripts** in `/tools/blender/` that build models from primitives with bevel and solidify modifiers, assign flat-color materials, and export `.glb` to `/assets/models/`. The humans run them with: open Blender, Scripting tab, open file, Run. Give them exact steps. Also provide a command-line form (`blender --background --python script.py`) in a `.bat` file they can double-click.
@@ -576,15 +323,12 @@ Allowed only if the license permits commercial use without attribution requireme
 
 ## 11. Audio pipeline
 
-- **Sound effects are synthesized** by a Python script (`/tools/audio/generate_sounds.py`, numpy + scipy or soundfile). Keep the script in the repo so everything can be regenerated.
-- **One sonic palette:** bright, percussive, musical. Marimba and brass-like tones, cash-register bells, mechanical dial clicks. One musical key for all pitched sounds. Success rises in pitch, failure falls, paired actions (on/off, claim/lose) use paired intervals.
-- Durations: UI taps 30-80 ms, feedback 100-300 ms, celebrations up to 1.2 s. 2-5 ms fades to avoid clicks. Normalize peaks to about -3 dBFS.
-- Required events at prototype: card draw, card play, claim start, claim done, street complete, cash pickup, deposit, toll paid, toll received, crack tick, crack hit, crack miss, crack success, alarm, alert to owner, tackle whoosh, tackle hit, knockdown, get up, trap set, trap triggered, smoke, grapple, dart fire, dart hit, drop incoming, drop landed, rush start, win, lose.
-- Positional 3D audio for world events with sensible attenuation; UI sounds non-positional.
-- **Music** is the weakest area. Approach: a small adaptive set generated by script (main loop, Vault Rush variant, menu, results) and, if quality is not good enough, free-license tracks logged in `LICENSES.md`. Tell the humans honestly when a track is not good enough to ship.
-- **Character sounds (decided):** object noises only, made by the same generator script (see 10.3).
-- **Announcer (decided round 9):** a **synthetic police-scanner radio voice** calls out big moments (break-in, street complete, Big Job, drop incoming, Vault Rush, final 10 seconds, winner), always together with a text banner. Generate the lines with a free, offline text-to-speech tool whose voice license allows commercial use (check and log it in `LICENSES.md`), then run them through a radio filter (band-pass, light distortion, squelch clicks) in the audio script. The banners must work on their own: an `announcer.voice` setting can turn the voice off. If the voice sounds cheap at the Look Gate, fall back to banners plus sound stings and tell the humans.
-- Mix buses: Master, Music, SFX, UI, Voice, Announcer. All with sliders in settings.
+- **Everything is made by scripts** in `tools/audio/`: `band.py` models instruments, `stuff.py` models materials, `generate_music.py` and `generate_sounds.py` write the files. Keep them so that everything can be made again.
+- **One palette:** a small night-club band (upright bass, brushes, guitar, electric piano, vibes, muted brass) in D minor, and real things: brick, wood, brass, cloth, paper, wet stone. No beeps, no cartoon noises.
+- **Music follows the play** (`scripts/audio/band.gd`): rhythm always, melody now and then, a heat layer while you steal or are robbed, its own pieces for last call, payday, menu and results. Big moments push the music down for a second.
+- World sounds are positional; menu sounds are not. Repeats vary a little in pitch. The sum is limited so that it never clips.
+- Shops scream and characters make object noises. There is no speech.
+- Buses: Master, Music, SFX, UI, Voice, all with sliders in settings.
 
 ---
 
@@ -592,21 +336,12 @@ Allowed only if the license permits commercial use without attribution requireme
 
 ### 12.1 Feel brief
 ```
-In one line:   A loud, chunky cartoon heist where everything bounces and nothing is safe
-Personality:   playful, cheeky, bold, fast, friendly
-Energy:        5/5
-Visual:        chunky rounded shapes, thick outlines, hard offset shadows, flat bold colors,
-               hazard stripes and safe dials as motifs
-Type:          heavy block display + clean sans
-Motion:        bouncy springs with overshoot, 200-350 ms, squash and stretch
-Sound:         bright, musical, percussive; registers, dial clicks, brass stabs
-Haptics:       medium, varied (gamepad rumble)
-Ambient:       signs wobble, cash flutters, dials idle-spin, city reacts to heists
-Celebrations:  reserved for street complete, clean heist, win
-Tone:          cheeky heist comedy: humor from what happens (smug thieves, panicked owners,
-               slapstick tackles), not from jokes in the text
-RTL:           no (English only)
-Avoid:         gritty tone, realistic violence, gambling imagery, tiny text, dull palettes
+In one line:   A dry, well-dressed heist comedy where the loot is a screaming building
+Interface:     property paperwork: cream sheets, navy ink, one red, rubber stamps
+Type:          serif headings, typewriter figures, heavy sign letters in the world
+Motion:        quick and firm; paper slides, stamps land. Comedy belongs to the characters
+Words:         short, deadpan, plain English
+Avoid:         toy look, sticker icons, rainbow buttons, clutter, gritty violence
 ```
 
 ### 12.2 Tokens (`/scripts/autoload/tokens.gd` or a Resource)

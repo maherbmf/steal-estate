@@ -11,6 +11,16 @@ const GOLD: Color = Color("f4bd45")
 const CHROME: Color = Color("dfe6f0")
 const PAPER_GREEN: Color = Color("a6dfa0")
 const BILL_INK: Color = Color("2f7a4a")
+const TROUSERS: Color = Color("272a36")
+const LEATHER: Color = Color("1d1a1f")
+const LINEN: Color = Color("e9e2d2")
+
+
+## The player's colour as wool: the same colour, only deeper.
+static func _wool(color: Color) -> Color:
+	var deep: Color = color.darkened(0.24)
+	deep.s *= 0.88
+	return deep
 
 
 static func make(character: String, color: Color) -> Rig:
@@ -40,47 +50,113 @@ static func _pivot(parent: Node3D, at: Vector3) -> Node3D:
 	return node
 
 
-static func _legs(rig: Rig, hip: float, half_width: float, limb: Color, shoe: Color) -> void:
+static func _legs(rig: Rig, hip: float, half_width: float, color: Color) -> void:
 	for side: float in [-1.0, 1.0]:
 		var leg: Node3D = _pivot(rig, Vector3(side * half_width, hip, 0))
 		rig.legs.append(leg)
 		var kit: Kit = Kit.new()
 		var floor_y: float = -hip
-		kit.tube(Kit.MATTE, Kit.curve(Vector3.ZERO, Vector3(side * 0.01, floor_y * 0.5, -0.05),
-				Vector3(side * 0.01, floor_y + 0.13, 0.0), 5), 0.078, 0.062, limb, 8)
-		kit.box(Kit.MATTE, Vector3(0, floor_y + 0.035, -0.05), Vector3(0.2, 0.07, 0.31), 0.035, WHITE)
-		kit.ball(Kit.GLOSS, Vector3(0, floor_y + 0.095, -0.035), Vector3(0.095, 0.075, 0.135), shoe, 14, 8)
-		kit.ball(Kit.MATTE_FLAT, Vector3(0, floor_y + 0.08, -0.152), Vector3(0.07, 0.042, 0.05), WHITE, 10, 6)
-		kit.ring(Kit.MATTE, Vector3(0, floor_y + 0.155, 0.0), 0.06, 0.022, WHITE,
+		# Pressed trousers that end above the ankle, a sock in the player's colour, pointed shoes.
+		kit.tube(Kit.CLOTH_FLAT, Kit.curve(Vector3(0, 0.04, 0), Vector3(side * 0.012, floor_y * 0.5, -0.03),
+				Vector3(side * 0.012, floor_y + 0.17, 0.0), 6), 0.1, 0.076, TROUSERS, 9, false)
+		kit.ring(Kit.CLOTH_FLAT, Vector3(side * 0.012, floor_y + 0.175, 0), 0.066, 0.016, TROUSERS.lightened(0.08),
 				Basis(Vector3.RIGHT, PI * 0.5), 14, 6)
-		for lace: int in 2:
-			kit.box(Kit.MATTE_FLAT, Vector3(0, floor_y + 0.163 - lace * 0.012, -0.075 - lace * 0.038),
-					Vector3(0.085, 0.014, 0.022), 0.006, WHITE, Basis(Vector3.RIGHT, -0.4), 1)
+		kit.tube(Kit.MATTE, PackedVector3Array([Vector3(side * 0.012, floor_y + 0.2, 0), Vector3(0, floor_y + 0.07, 0.01)]),
+				0.05, 0.05, color, 8)
+		kit.box(Kit.MATTE_FLAT, Vector3(0, floor_y + 0.016, -0.065), Vector3(0.135, 0.032, 0.35), 0.015, Color("0f0d10"))
+		kit.box(Kit.MATTE_FLAT, Vector3(0, floor_y + 0.02, 0.08), Vector3(0.11, 0.04, 0.09), 0.012, Color("0f0d10"))
+		kit.ball(Kit.GLOSS, Vector3(0, floor_y + 0.062, 0.03), Vector3(0.07, 0.062, 0.085), LEATHER, 12, 8)
+		kit.ball(Kit.GLOSS, Vector3(0, floor_y + 0.048, -0.105), Vector3(0.064, 0.042, 0.14), LEATHER, 14, 8)
 		kit.commit(leg)
 
 
-## Rubber-hose arms ending in white cartoon gloves.
-static func _arms(rig: Rig, shoulder: Vector3, limb: Color, reach: float = 0.29) -> void:
+## Long sleeves in the coat's wool, a linen cuff with a brass link, and black leather gloves.
+static func _arms(rig: Rig, shoulder: Vector3, wool: Color, reach: float = 0.4) -> void:
 	for side: float in [-1.0, 1.0]:
 		var arm: Node3D = _pivot(rig.body, Vector3(side * shoulder.x, shoulder.y, shoulder.z))
 		rig.arms.append(arm)
 		var kit: Kit = Kit.new()
-		var hand: Vector3 = Vector3(side * 0.13, -reach, -0.04)
-		kit.tube(Kit.MATTE, Kit.curve(Vector3.ZERO, Vector3(side * 0.17, -0.02, 0.01), hand, 7), 0.064, 0.05, limb, 8)
-		var aim: Basis = Basis(Vector3.BACK, side * 0.3)
+		var hand: Vector3 = Vector3(side * 0.12, -reach, -0.05)
+		kit.ball(Kit.CLOTH_FLAT, Vector3(side * 0.01, -0.01, 0), Vector3(0.1, 0.095, 0.1), wool, 12, 8)
+		kit.tube(Kit.CLOTH_FLAT, Kit.curve(Vector3(side * 0.02, 0, 0), Vector3(side * 0.17, -reach * 0.35, 0.03), hand, 8),
+				0.085, 0.07, wool, 9, false)
+		var aim: Basis = Basis(Vector3.BACK, side * 0.12)
 		var down: Vector3 = aim * Vector3.DOWN
 		var across: Vector3 = aim * Vector3.RIGHT
-		kit.ring(Kit.MATTE, hand + down * 0.005, 0.058, 0.028, WHITE, aim * Basis(Vector3.RIGHT, PI * 0.5), 12, 6)
-		kit.ball(Kit.MATTE, hand + down * 0.085, Vector3(0.09, 0.09, 0.07), WHITE, 12, 8, aim)
-		for finger: int in 3:
-			var spread: float = (finger - 1) * 0.052
-			var root: Vector3 = hand + down * 0.12 + across * spread
-			kit.tube(Kit.MATTE, PackedVector3Array([root, root + down * 0.075 + across * spread * 0.5]),
-					0.034, 0.03, WHITE, 7)
-		var thumb: Vector3 = hand + down * 0.07 - across * side * 0.065 + Vector3(0, 0, -0.025)
-		kit.tube(Kit.MATTE, PackedVector3Array([thumb, thumb + down * 0.045 - across * side * 0.045
-				+ Vector3(0, 0, -0.01)]), 0.034, 0.029, WHITE, 7)
+		var turn: Basis = aim * Basis(Vector3.RIGHT, PI * 0.5)
+		kit.ring(Kit.CLOTH_FLAT, hand, 0.062, 0.02, wool.darkened(0.15), turn, 14, 6)
+		kit.tube(Kit.MATTE_FLAT, PackedVector3Array([hand - down * 0.01, hand + down * 0.035]), 0.06, 0.058, LINEN, 10)
+		kit.ball(Kit.METAL_FLAT, hand + down * 0.018 + Vector3(side * 0.06, 0, 0), Vector3.ONE * 0.014, GOLD, 6, 4)
+		kit.ball(Kit.MATTE, hand + down * 0.1, Vector3(0.068, 0.078, 0.046), LEATHER, 12, 8, aim)
+		for finger: int in 4:
+			var spread: float = (finger - 1.5) * 0.034
+			var root: Vector3 = hand + down * 0.145 + across * spread
+			var bend: Vector3 = root + down * 0.045 + across * spread * 0.25 + Vector3(0, 0, -0.006)
+			kit.tube(Kit.MATTE, PackedVector3Array([root, bend, bend + down * 0.036 + Vector3(0, 0, -0.022)]),
+					0.021, 0.016, LEATHER, 6)
+		var thumb: Vector3 = hand + down * 0.08 - across * side * 0.052 + Vector3(0, 0, -0.02)
+		kit.tube(Kit.MATTE, PackedVector3Array([thumb, thumb + down * 0.04 - across * side * 0.03,
+				thumb + down * 0.078 - across * side * 0.034 + Vector3(0, 0, -0.012)]), 0.023, 0.017, LEATHER, 6)
 		kit.commit(arm)
+
+
+## A long coat round any body, open at the front, with lapels and the player's symbol on the back.
+## `surface` and `outward` are as for _mask. From `belly` down it hangs straight and flares.
+static func _coat(rig: Rig, surface: Callable, outward: Callable, top: float, belly: float, hem: float,
+		open: float, color: Color, mark_y: float, mark_size: float, flare: float = 0.0) -> void:
+	var wool: Color = _wool(color)
+	var coat: Node3D = _pivot(rig.body, Vector3(0, top, 0))
+	var drop: Vector3 = Vector3(0, -top, 0)
+	var at: Callable = func(angle: float, y: float, off: float) -> Vector3:
+		var out: Vector3 = outward.call(angle)
+		var base: Vector3 = surface.call(angle, maxf(y, belly))
+		var below: float = maxf(belly - y, 0.0)
+		# Folds gather towards the hem.
+		var fold: float = sin(angle * 9.0) * 0.016 * smoothstep(0.0, 0.4, below)
+		return Vector3(base.x, y, base.z) + out * (0.035 + off + below * flare + fold) + drop
+	var cloth: Kit = Kit.new()
+	var angle_of: Callable = func(u: float, v: float) -> float:
+		# The fronts fall together towards the hem.
+		var cut: float = open * (1.0 - 0.38 * v)
+		return lerpf(cut, TAU - cut, u)
+	cloth.sheet(Kit.CLOTH, func(u: float, v: float) -> Vector3:
+		return at.call(angle_of.call(u, v), lerpf(top, hem, v), 0.0), 40, 12, wool, Vector3.ZERO,
+			func(_u: float, v: float) -> float: return v * v * 0.8)
+	# Collar, turned up.
+	cloth.sheet(Kit.CLOTH, func(u: float, v: float) -> Vector3:
+		var angle: float = lerpf(open * 1.05, TAU - open * 1.05, u)
+		return (at.call(angle, top, 0.012 + v * 0.022) as Vector3) + Vector3(0, v * 0.1 - 0.02, 0),
+			30, 2, wool.darkened(0.45), Vector3.ZERO)
+	for side: float in [-1.0, 1.0]:
+		cloth.sheet(Kit.CLOTH, func(u: float, v: float) -> Vector3:
+			var y: float = lerpf(top, lerpf(top, hem, 0.5), v)
+			var wide: float = 0.34 * (1.0 - v) * (1.0 if v > 0.12 else 0.75)
+			var angle: float = side * (open * (1.0 - 0.19 * v) + u * wide)
+			return at.call(angle, y, 0.014 + 0.01 * u), 3, 8, wool.darkened(0.45), Vector3.ZERO)
+	rig.parts["coat_mesh"] = cloth.commit(coat)
+	rig.parts["coat"] = coat
+	# Half belt with brass buttons, centre seam, and the symbol where a chaser sees it.
+	var kit: Kit = Kit.new()
+	var belt_y: float = mark_y - mark_size - 0.1
+	kit.sheet(Kit.CLOTH, func(u: float, v: float) -> Vector3:
+		return at.call(PI + (u - 0.5) * 1.15, belt_y - (v - 0.5) * 0.075, 0.014), 14, 2, wool.darkened(0.45), Vector3.ZERO)
+	for side: float in [-1.0, 1.0]:
+		kit.ball(Kit.METAL_FLAT, at.call(PI + side * 0.48, belt_y, 0.024), Vector3.ONE * 0.021, GOLD, 8, 5)
+	kit.sheet(Kit.CLOTH, func(u: float, v: float) -> Vector3:
+		return at.call(PI + (u - 0.5) * 0.05, lerpf(belt_y - 0.04, hem + 0.02, v), 0.006), 2, 8, wool.darkened(0.6), Vector3.ZERO)
+	var index: int = maxi(Tokens.PLAYER_COLORS.find(color), 0)
+	var ink: Color = Kit.INK if color.get_luminance() > 0.55 else LINEN
+	kit.slab(Kit.MATTE_FLAT, (at.call(PI, mark_y, 0.0) as Vector3) + Vector3(0, 0, 0.016), Kit.symbol(index, mark_size), 0.016, ink)
+	kit.commit(coat)
+
+
+## A box with round corners, for the coat of the two square ones: distance from the middle by angle.
+static func _square(half: Vector3) -> Callable:
+	return func(angle: float, y: float) -> Vector3:
+		var x: float = sin(angle)
+		var z: float = -cos(angle)
+		var reach: float = pow(pow(absf(x) / half.x, 7.0) + pow(absf(z) / half.z, 7.0), -1.0 / 7.0)
+		return Vector3(x * reach, y, z * reach)
 
 
 ## A glossy ball eye with an iris that can look around and a lid that blinks.
@@ -88,11 +164,11 @@ static func _eye(rig: Rig, body: Kit, at: Vector3, yaw: float, radius: float, ir
 	var eye: Node3D = _pivot(rig.body, at)
 	eye.rotation.y = yaw
 	# The white never moves, so it is drawn as part of the body.
-	body.ball(Kit.GLOSS_FLAT, at, Vector3.ONE * radius, Color("fffdf8"), 14, 10, Basis(Vector3.UP, yaw))
+	body.ball(Kit.GLOSS_FLAT, at, Vector3.ONE * radius, Color("efe9d8"), 14, 10, Basis(Vector3.UP, yaw))
 	var gaze: Node3D = _pivot(eye, Vector3.ZERO)
 	var pupil: Kit = Kit.new()
-	pupil.ball(Kit.GLOSS_FLAT, Vector3(0, 0, -radius * 0.86), Vector3(0.56, 0.56, 0.22) * radius, iris, 12, 7)
-	pupil.ball(Kit.GLOSS_FLAT, Vector3(0, 0, -radius * 1.02), Vector3(0.3, 0.3, 0.12) * radius, Kit.INK, 10, 6)
+	pupil.ball(Kit.GLOSS_FLAT, Vector3(0, 0, -radius * 0.86), Vector3(0.46, 0.46, 0.2) * radius, iris, 12, 7)
+	pupil.ball(Kit.GLOSS_FLAT, Vector3(0, 0, -radius * 1.02), Vector3(0.25, 0.25, 0.12) * radius, Kit.INK, 10, 6)
 	pupil.ball(Kit.GLINT, Vector3(radius * 0.22, radius * 0.1, -radius * 1.13), Vector3.ONE * radius * 0.13,
 			Color.WHITE, 8, 5)
 	pupil.commit(gaze).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -140,7 +216,7 @@ static func _strap(kit: Kit, surface: Callable, outward: Callable, y: float, hal
 		var at: float = y + half * lerpf(0.5, -0.5, v)
 		return (surface.call(angle, at) as Vector3) + (outward.call(angle) as Vector3) * 0.008,
 			32, 2, Kit.INK, Vector3.ZERO)
-	_knot(kit, (surface.call(PI, y) as Vector3) + Vector3(0, 0, 0.02))
+	_knot(kit, (surface.call(PI, y) as Vector3) + Vector3(0, 0, 0.06))
 
 
 static func _knot(kit: Kit, at: Vector3) -> void:
@@ -149,15 +225,6 @@ static func _knot(kit: Kit, at: Vector3) -> void:
 		kit.sheet(Kit.CLOTH, func(u: float, v: float) -> Vector3:
 			return at + Vector3(side * (0.02 + v * 0.11) + (u - 0.5) * (0.05 + v * 0.05), -v * 0.19, 0.02 + v * 0.07),
 				2, 6, Kit.INK, Vector3.BACK, func(_u: float, v: float) -> float: return v)
-
-
-## The player's symbol on a disc of the player's colour, facing `facing` (usually the back).
-static func _badge(kit: Kit, at: Vector3, basis: Basis, color: Color, radius: float) -> void:
-	kit.slab(Kit.GLOSS_FLAT, at, Kit.disc(radius, 20), 0.028, WHITE, basis)
-	kit.slab(Kit.GLOSS_FLAT, at + basis.z * 0.008, Kit.disc(radius * 0.84, 20), 0.028, color, basis)
-	var mark: Color = Kit.INK if color.get_luminance() > 0.55 else WHITE
-	var index: int = maxi(Tokens.PLAYER_COLORS.find(color), 0)
-	kit.slab(Kit.MATTE_FLAT, at + basis.z * 0.022, Kit.symbol(index, radius * 0.46), 0.02, mark, basis)
 
 
 static func _bill(kit: Kit, at: Vector3, basis: Basis, size: Vector2 = Vector2(0.14, 0.26)) -> void:
@@ -173,49 +240,56 @@ static func _bill(kit: Kit, at: Vector3, basis: Basis, size: Vector2 = Vector2(0
 # --- Oinkers -----------------------------------------------------------------
 
 static func _oinkers(rig: Rig, color: Color) -> void:
-	var pink: Color = Color("fb7fa9")
-	var deep: Color = Color("e85a88")
+	var pink: Color = Color("d98a96")
+	var deep: Color = Color("b9606f")
 	var mid: float = 0.88
 	var radii: Vector3 = Vector3(0.49, 0.455, 0.47)
-	rig.setup(0.48)
+	rig.setup(0.62)
+	rig.body.scale = Vector3.ONE * 0.88
+	rig.body.position.y = -0.4
 	rig.head_y = 1.5
-	rig.lid_open = 0.28
-	_legs(rig, 0.48, 0.2, deep, color)
-	_arms(rig, Vector3(0.43, mid - 0.04, 0.0), deep)
+	rig.lid_open = -0.08
+	_legs(rig, 0.62, 0.15, color)
+	_arms(rig, Vector3(0.43, mid - 0.02, 0.02), _wool(color))
 	var surface: Callable = func(angle: float, y: float) -> Vector3:
 		var k: float = sqrt(maxf(1.0 - pow((y - mid) / radii.y, 2.0), 0.0))
 		return Vector3(radii.x * k * sin(angle), y, -radii.z * k * cos(angle))
 	var outward: Callable = func(angle: float) -> Vector3: return Vector3(sin(angle), 0, -cos(angle))
 	var kit: Kit = Kit.new()
 	kit.ball(Kit.GLOSS, Vector3(0, mid, 0), radii, pink, 30, 20)
-	_mask(rig, kit, surface, outward, mid + 0.13, 0.11, 1.05, 0.31, 0.098, Color("7a4424"), pink, 0.14)
-	_strap(kit, surface, outward, mid + 0.13, 0.11)
+	_mask(rig, kit, surface, outward, mid + 0.13, 0.11, 1.05, 0.31, 0.098, Color("7a4424"), deep, 0.24)
 	# Snout.
 	var nose: Basis = Basis(Vector3.RIGHT, -PI * 0.5)
 	kit.lathe(Kit.GLOSS, Vector3(0, mid - 0.09, -radii.z + 0.06), PackedVector2Array([Vector2(0.15, 0),
 			Vector2(0.148, 0.09), Vector2(0.135, 0.13), Vector2(0.1, 0.148), Vector2(0.0, 0.152)]),
-			Color("fd9cbc"), 20, nose)
+			Color("e3a3aa"), 20, nose)
 	for side: float in [-1.0, 1.0]:
 		kit.ball(Kit.MATTE_FLAT, Vector3(side * 0.052, mid - 0.09, -radii.z - 0.093), Vector3(0.027, 0.042, 0.012),
 				Color("8a2d4c"), 10, 7)
-		# Rosy cheeks.
-		var cheek: float = side * 0.72
-		kit.ball(Kit.GLOSS_FLAT, (surface.call(cheek, mid - 0.09) as Vector3) * Vector3(0.975, 1, 0.975),
-				Vector3(0.075, 0.05, 0.022), deep, 12, 7, Basis(Vector3.UP, -cheek))
 	# Smirk.
 	kit.tube(Kit.MATTE_FLAT, Kit.curve((surface.call(-0.2, mid - 0.27) as Vector3) * Vector3(1.01, 1, 1.01),
 			(surface.call(0.02, mid - 0.33) as Vector3) * Vector3(1.04, 1, 1.04),
 			(surface.call(0.24, mid - 0.24) as Vector3) * Vector3(1.01, 1, 1.01), 8), 0.012, 0.012, Color("8a2d4c"), 6)
-	# Belly band in the player's colour with a gold buckle, and the coin slot.
-	kit.ring(Kit.GLOSS_FLAT, Vector3(0, mid - 0.31, 0), 0.35, 0.03, color, Basis(Vector3.RIGHT, PI * 0.5), 28, 6)
-	kit.box(Kit.METAL, Vector3(0, mid - 0.31, -0.378), Vector3(0.12, 0.085, 0.035), 0.015, GOLD, Basis.IDENTITY, 2)
-	kit.box(Kit.MATTE, Vector3(0, mid + radii.y - 0.01, 0.03), Vector3(0.3, 0.05, 0.09), 0.02, Color("3a1426"))
-	# Scarf collar in the player's colour, holding the cape.
-	var collar_y: float = mid + 0.3
-	kit.ring(Kit.GLOSS, Vector3(0, collar_y, 0.02), 0.362, 0.034, color,
-			Basis(Vector3.UP, 0.2) * Basis(Vector3.RIGHT, PI * 0.5), 18, 7, PI + 0.4)
-	for side: float in [-1.0, 1.0]:
-		kit.ball(Kit.METAL, Vector3(side * 0.358, collar_y, -0.055), Vector3.ONE * 0.048, GOLD, 10, 7)
+	# A toothpick in the corner of the mouth.
+	var chew: Vector3 = (surface.call(0.24, mid - 0.24) as Vector3) * Vector3(1.01, 1, 1.01)
+	kit.tube(Kit.MATTE_FLAT, PackedVector3Array([chew, chew + Vector3(0.07, -0.035, -0.12)]), 0.008, 0.005, Color("d9b98a"), 5)
+	# Waistcoat with brass buttons and a watch chain; the coin slot on top.
+	kit.sheet(Kit.CLOTH, func(u: float, v: float) -> Vector3:
+		var angle: float = u * TAU
+		var y: float = lerpf(mid - 0.27 - 0.05 * cos(angle), mid - 0.452, v)
+		return (surface.call(angle, y) as Vector3) + (outward.call(angle) as Vector3) * 0.014,
+			36, 6, TROUSERS.lightened(0.05), Vector3.ZERO)
+	for i: int in 2:
+		var y: float = mid - 0.35 - i * 0.05
+		kit.ball(Kit.METAL_FLAT, (surface.call(0.0, y) as Vector3) + Vector3(0, 0, -0.02), Vector3.ONE * 0.019, GOLD, 8, 5)
+	kit.tube(Kit.METAL_FLAT, Kit.curve((surface.call(0.04, mid - 0.35) as Vector3) * Vector3(1.05, 1, 1.05), Vector3(0.16, mid - 0.46, -0.36),
+			(surface.call(0.7, mid - 0.33) as Vector3) * Vector3(1.05, 1, 1.05), 8), 0.011, 0.011, GOLD, 6)
+	kit.box(Kit.MATTE, Vector3(0, mid + radii.y - 0.01, 0.03), Vector3(0.3, 0.05, 0.09), 0.02, Color("2a1016"))
+	# An old crack in the porcelain, and the plaster that holds it.
+	var crack: PackedVector3Array = PackedVector3Array()
+	for point: Vector2 in [Vector2(-0.75, 0.3), Vector2(-0.6, 0.27), Vector2(-0.63, 0.22), Vector2(-0.5, 0.2)]:
+		crack.append((surface.call(point.x, mid + point.y + 0.06) as Vector3) * Vector3(1.004, 1, 1.004))
+	kit.tube(Kit.MATTE_FLAT, crack, 0.006, 0.004, Color("5a2a33"), 4)
 	kit.commit(rig.body)
 
 	var coin: Node3D = _pivot(rig.body, Vector3(0, mid + radii.y + 0.1, 0.03))
@@ -242,7 +316,7 @@ static func _oinkers(rig: Rig, color: Color) -> void:
 		ears.append(ear)
 	rig.parts["ears"] = ears
 
-	var tail: Node3D = _pivot(rig.body, Vector3(0, mid - 0.27, radii.z * 0.82))
+	var tail: Node3D = _pivot(rig.body, Vector3(0, mid - 0.5, radii.z * 0.95))
 	var curl: Kit = Kit.new()
 	var path: PackedVector3Array = PackedVector3Array()
 	for i: int in 29:
@@ -253,54 +327,38 @@ static func _oinkers(rig: Rig, color: Color) -> void:
 	curl.commit(tail)
 	rig.parts["tail"] = tail
 
-	# Cape: hangs from the collar, streams out behind when running.
-	var cape: Node3D = _pivot(rig.body, Vector3(0, collar_y, 0.33))
-	var cloth: Kit = Kit.new()
-	var drape: Callable = func(u: float, v: float) -> Vector3:
-		var t: float = u * 2.0 - 1.0
-		var wide: float = 0.27 + v * 0.25
-		var wrap: float = -t * t * (0.19 - v * 0.08)
-		return Vector3(t * wide, -v * 0.53 + absf(t) * 0.02,
-				0.02 + sin(minf(v * 2.6, 1.0) * PI * 0.5) * 0.17 + wrap + sin(t * 11.0) * 0.022 * v)
-	cloth.sheet(Kit.CLOTH, drape, 20, 14, color, Vector3.BACK,
-			func(_u: float, v: float) -> float: return v * v)
-	cloth.sheet(Kit.METAL_FLAT, func(u: float, v: float) -> Vector3:
-		return (drape.call(u, 0.94 + v * 0.06) as Vector3) + Vector3(0, 0, 0.006),
-			20, 1, GOLD, Vector3.BACK, func(_u: float, _v: float) -> float: return 0.9)
-	rig.parts["cape_mesh"] = cloth.commit(cape)
-	var crest: Kit = Kit.new()
-	_badge(crest, (drape.call(0.5, 0.42) as Vector3) + Vector3(0, 0, 0.035), Basis.IDENTITY, color.darkened(0.2), 0.115)
-	crest.commit(cape)
-	rig.parts["cape"] = cape
+	_coat(rig, surface, outward, mid + 0.2, mid, 0.1, 0.95, color, mid + 0.0, 0.16, -0.06)
 
 
 # --- Vaultie -----------------------------------------------------------------
 
 static func _vaultie(rig: Rig, color: Color) -> void:
-	var steel: Color = Color("a9b4c2")
-	var trim: Color = Color("48608f")
+	var steel: Color = Color("7f8892")
+	var trim: Color = Color("3b4250")
 	var mid: float = 0.93
 	var size: Vector3 = Vector3(0.82, 0.92, 0.64)
 	var front: float = -size.z * 0.5
-	rig.setup(0.47)
-	rig.head_y = 1.5
-	rig.lid_open = 0.3
-	_legs(rig, 0.47, 0.22, trim, color)
-	_arms(rig, Vector3(size.x * 0.5 - 0.01, mid + 0.02, 0.0), trim, 0.3)
+	rig.setup(0.62)
+	rig.body.scale = Vector3.ONE * 0.88
+	rig.body.position.y = -0.4
+	rig.head_y = 1.48
+	rig.lid_open = -0.12
+	_legs(rig, 0.62, 0.18, color)
+	_arms(rig, Vector3(size.x * 0.5 + 0.03, mid + 0.0, 0.0), _wool(color), 0.43)
 	var kit: Kit = Kit.new()
 	kit.box(Kit.METAL, Vector3(0, mid, 0), size, 0.09, steel)
 	for end: float in [-1.0, 1.0]:
-		kit.box(Kit.GLOSS, Vector3(0, mid + end * (size.y * 0.5 - 0.025), 0), Vector3(0.88, 0.085, 0.7), 0.038, trim)
+		kit.box(Kit.GLOSS, Vector3(0, mid + end * (size.y * 0.5 - 0.025), 0), Vector3(0.86, 0.07, 0.68), 0.03, trim)
 	var eye_y: float = mid + 0.23
 	# The mask: flat on the front, the strap wrapping the box.
 	kit.box(Kit.MATTE_FLAT, Vector3(0, eye_y, 0), Vector3(size.x + 0.012, 0.085, size.z + 0.012), 0.012, Kit.INK)
 	var surface: Callable = func(angle: float, y: float) -> Vector3: return Vector3(angle * 0.5, y, front - 0.006)
 	var outward: Callable = func(_angle: float) -> Vector3: return Vector3.FORWARD
-	_mask(rig, kit, surface, outward, eye_y, 0.11, 0.66, 0.3, 0.105, Color("2f6fb0"), steel.darkened(0.08), 0.2)
-	_knot(kit, Vector3(size.x * 0.39, eye_y, size.z * 0.5 + 0.035))
+	_mask(rig, kit, surface, outward, eye_y, 0.11, 0.66, 0.3, 0.105, Color("2f6fb0"), steel.darkened(0.2), 0.26)
+	_knot(kit, Vector3(size.x * 0.39, eye_y, size.z * 0.5 + 0.07))
 	# Door with its gold line, hinges and rivets.
 	var door_y: float = mid - 0.17
-	kit.box(Kit.METAL, Vector3(0, door_y, front - 0.012), Vector3(0.64, 0.44, 0.05), 0.022, Color("9aa6b4"))
+	kit.box(Kit.METAL, Vector3(0, door_y, front - 0.012), Vector3(0.64, 0.44, 0.05), 0.022, Color("6d7680"))
 	for edge: float in [-1.0, 1.0]:
 		kit.box(Kit.METAL_FLAT, Vector3(0, door_y + edge * 0.19, front - 0.04), Vector3(0.56, 0.01, 0.006), 0.003, GOLD, Basis.IDENTITY, 1)
 		kit.box(Kit.METAL_FLAT, Vector3(edge * 0.28, door_y, front - 0.04), Vector3(0.01, 0.39, 0.006), 0.003, GOLD, Basis.IDENTITY, 1)
@@ -315,13 +373,9 @@ static func _vaultie(rig: Rig, color: Color) -> void:
 			kit.ball(Kit.METAL_FLAT, Vector3(edge * 0.362, mid - 0.27 + i * 0.13, front - 0.002),
 					Vector3.ONE * 0.017, CHROME, 6, 3)
 	# Carry handle, side plates.
-	kit.ring(Kit.METAL, Vector3(0, mid + size.y * 0.5, 0.02), 0.14, 0.03, CHROME, Basis.IDENTITY, 18, 8, PI)
+	kit.ring(Kit.METAL, Vector3(0, mid + size.y * 0.5, 0.02), 0.14, 0.026, Color("8d949c"), Basis.IDENTITY, 18, 8, PI)
 	for side: float in [-1.0, 1.0]:
 		kit.box(Kit.GLOSS_FLAT, Vector3(side * (size.x * 0.5 + 0.004), mid - 0.14, 0), Vector3(0.012, 0.36, 0.4), 0.005, trim, Basis.IDENTITY, 1)
-	# Player colour: a belt and a badge on the back.
-	kit.box(Kit.GLOSS, Vector3(0, mid - 0.375, 0), Vector3(size.x + 0.02, 0.085, size.z + 0.02), 0.03, color)
-	kit.box(Kit.GLOSS, Vector3(0, mid - 0.04, size.z * 0.5 + 0.008), Vector3(0.6, 0.5, 0.04), 0.018, trim)
-	_badge(kit, Vector3(0, mid - 0.04, size.z * 0.5 + 0.04), Basis.IDENTITY, color, 0.19)
 	kit.commit(rig.body)
 
 	var dial: Node3D = _pivot(rig.body, Vector3(-0.07, door_y + 0.0, front - 0.055))
@@ -355,17 +409,8 @@ static func _vaultie(rig: Rig, color: Color) -> void:
 	spokes.commit(wheel)
 	rig.parts["wheel"] = wheel
 
-	var flag: Node3D = _pivot(rig.body, Vector3(0.27, mid + size.y * 0.5, 0.16))
-	var pole: Kit = Kit.new()
-	pole.tube(Kit.METAL, PackedVector3Array([Vector3.ZERO, Vector3(0, 0.48, 0)]), 0.017, 0.014, CHROME, 7)
-	pole.ball(Kit.METAL, Vector3(0, 0.5, 0), Vector3.ONE * 0.033, GOLD, 10, 7)
-	pole.commit(flag)
-	var cloth: Kit = Kit.new()
-	cloth.sheet(Kit.CLOTH, func(u: float, v: float) -> Vector3:
-		return Vector3(0.015 + u * 0.34 * 0.4, 0.46 - v * 0.21 * (1.0 - u) - u * 0.105, u * 0.34),
-			8, 4, color, Vector3.RIGHT, func(u: float, _v: float) -> float: return u)
-	rig.parts["flag_mesh"] = cloth.commit(flag)
-	rig.parts["flag"] = flag
+	_coat(rig, _square(Vector3(0.44, 0, 0.36)), func(angle: float) -> Vector3: return Vector3(sin(angle), 0, -cos(angle)),
+			mid + 0.1, mid - 0.3, 0.12, 0.92, color, mid - 0.1, 0.15, 0.03)
 
 
 # --- Sackett -----------------------------------------------------------------
@@ -384,13 +429,14 @@ static func _sack_radius(y: float) -> float:
 
 
 static func _sackett(rig: Rig, color: Color) -> void:
-	var burlap: Color = Color("b08f62")
-	var limb: Color = Color("a06f30")
-	rig.setup(0.47)
-	rig.head_y = 1.55
-	rig.lid_open = 0.22
-	_legs(rig, 0.47, 0.19, limb, color)
-	_arms(rig, Vector3(0.4, 0.82, 0.0), limb)
+	var burlap: Color = Color("8f7349")
+	rig.setup(0.64)
+	rig.body.scale = Vector3(0.82, 0.92, 0.82)
+	rig.body.position.y = -0.4
+	rig.head_y = 1.5
+	rig.lid_open = -0.22
+	_legs(rig, 0.64, 0.14, color)
+	_arms(rig, Vector3(0.43, 0.82, 0.0), _wool(color), 0.44)
 	var surface: Callable = func(angle: float, y: float) -> Vector3:
 		var r: float = _sack_radius(y)
 		return Vector3(r * sin(angle), y, -r * cos(angle))
@@ -401,7 +447,7 @@ static func _sackett(rig: Rig, color: Color) -> void:
 		var y: float = lerpf(0.4, 1.32, i / 18.0)
 		profile.append(Vector2(_sack_radius(y), y))
 	kit.lathe(Kit.WEAVE, Vector3.ZERO, profile, burlap, 30)
-	_mask(rig, kit, surface, outward, 0.92, 0.105, 1.2, 0.33, 0.092, Color("2f8a4c"), burlap.lightened(0.08), 0.1)
+	_mask(rig, kit, surface, outward, 0.92, 0.105, 1.2, 0.33, 0.092, Color("2f8a4c"), burlap.darkened(0.15), 0.16)
 	_strap(kit, surface, outward, 0.92, 0.1)
 	# A dollar sign painted on the belly.
 	var mark: PackedVector3Array = PackedVector3Array()
@@ -419,27 +465,20 @@ static func _sackett(rig: Rig, color: Color) -> void:
 		var y: float = lerpf(0.46, 0.76, i / 8.0)
 		stem.append(Vector3(0, y, -_sack_radius(y) - 0.012))
 	kit.tube(Kit.MATTE_FLAT, stem, 0.016, 0.016, Kit.INK, 6)
-	# A sewn patch on one side and the player's badge on the back.
+	# A sewn patch on one side.
 	var patch: Callable = func(u: float, v: float) -> Vector3:
 		var y: float = 0.66 - v * 0.15
 		var angle: float = 1.05 + u * 0.36
 		return (surface.call(angle, y) as Vector3) + (outward.call(angle) as Vector3) * 0.008
-	kit.sheet(Kit.CLOTH, patch, 4, 4, Color("7a5a94"), Vector3.ZERO)
+	kit.sheet(Kit.CLOTH, patch, 4, 4, Color("5a4a3a"), Vector3.ZERO)
 	for i: int in 4:
 		for v: float in [0.08, 0.92]:
 			kit.ball(Kit.MATTE_FLAT, (patch.call(0.12 + i * 0.25, v) as Vector3) * Vector3(1.012, 1, 1.012),
 					Vector3.ONE * 0.012, WHITE, 6, 4)
-	_badge(kit, Vector3(0, 0.6, _sack_radius(0.6) + 0.004), Basis.IDENTITY, color, 0.17)
-	# Tie in the player's colour, with a bow and tasselled ends.
-	kit.ring(Kit.GLOSS, Vector3(0, 1.27, 0), 0.15, 0.047, color, Basis(Vector3.RIGHT, PI * 0.5), 28, 8)
-	for side: float in [-1.0, 1.0]:
-		kit.ring(Kit.GLOSS, Vector3(side * 0.085, 1.285, -0.18), 0.062, 0.026, color,
-				Basis(Vector3.UP, -side * 0.35) * Basis.from_scale(Vector3(1.25, 0.75, 1)), 16, 7)
-		var end: PackedVector3Array = Kit.curve(Vector3(side * 0.03, 1.26, -0.18), Vector3(side * 0.11, 1.23, -0.25),
-				Vector3(side * 0.13, 1.14, -_sack_radius(1.14) - 0.055), 6)
-		kit.tube(Kit.GLOSS, end, 0.028, 0.024, color, 8)
-		kit.ball(Kit.GLOSS, end[-1], Vector3(0.036, 0.048, 0.036), color, 10, 7)
-	kit.ball(Kit.GLOSS, Vector3(0, 1.275, -0.19), Vector3(0.048, 0.044, 0.04), color, 10, 7)
+	# Rope round the neck.
+	for turn: int in 2:
+		kit.ring(Kit.WEAVE, Vector3(0, 1.25 + turn * 0.045, 0), 0.142, 0.027, Color("c9b183"),
+				Basis(Vector3.RIGHT, PI * 0.5 + 0.06 * (turn - 0.5)), 24, 7)
 	kit.commit(rig.body)
 
 	var top: Node3D = _pivot(rig.body, Vector3(0, 1.3, 0))
@@ -453,27 +492,27 @@ static func _sackett(rig: Rig, color: Color) -> void:
 				Basis(Vector3.BACK, -lean) * Basis(Vector3.UP, (i - 1.5) * 0.35))
 	frill.commit(top)
 	rig.parts["top"] = top
+	_coat(rig, surface, outward, 0.86, 0.6, 0.08, 0.85, color, 0.62, 0.14, -0.04)
 
 
 # --- Ching -------------------------------------------------------------------
 
 static func _ching(rig: Rig, color: Color) -> void:
-	var red: Color = Color("d62a24")
-	var dark: Color = Color("9c1d1d")
-	rig.setup(0.45)
-	rig.head_y = 1.6
-	rig.lid_open = 0.25
-	_legs(rig, 0.45, 0.24, dark, color)
-	_arms(rig, Vector3(0.42, 0.72, 0.02), dark, 0.27)
+	var red: Color = Color("2b2a30")
+	var dark: Color = Color("17161b")
+	rig.setup(0.6)
+	rig.body.scale = Vector3.ONE * 0.86
+	rig.body.position.y = -0.36
+	rig.head_y = 1.58
+	rig.lid_open = -0.1
+	_legs(rig, 0.6, 0.18, color)
+	_arms(rig, Vector3(0.46, 0.74, 0.04), _wool(color), 0.42)
 	var kit: Kit = Kit.new()
 	# Base with its drawer opening and gold trim.
 	kit.box(Kit.GLOSS, Vector3(0, 0.6, 0.02), Vector3(0.84, 0.36, 0.62), 0.07, red)
 	for y: float in [0.45, 0.755]:
 		kit.box(Kit.METAL, Vector3(0, y, 0.02), Vector3(0.87, 0.035, 0.65), 0.016, GOLD)
 	kit.box(Kit.MATTE_FLAT, Vector3(0, 0.6, -0.291), Vector3(0.7, 0.2, 0.012), 0.005, Color("4a0f14"))
-	# Belt in the player's colour round the back and sides, with the badge behind.
-	kit.box(Kit.GLOSS, Vector3(0, 0.68, 0.09), Vector3(0.875, 0.085, 0.5), 0.028, color)
-	_badge(kit, Vector3(0, 0.6, 0.345), Basis.IDENTITY, color, 0.135)
 	# Sloped key deck.
 	var slope: Basis = Basis(Vector3.RIGHT, -0.36)
 	var deck: Vector3 = Vector3(0, 0.83, -0.12)
@@ -486,10 +525,10 @@ static func _ching(rig: Rig, color: Color) -> void:
 		kit.box(Kit.METAL_FLAT, Vector3(side * 0.305, 1.01, 0.13), Vector3(0.012, 0.26, 0.2), 0.005, GOLD, Basis.IDENTITY, 1)
 	kit.box(Kit.GLOSS, Vector3(0, 1.38, 0.08), Vector3(0.7, 0.34, 0.34), 0.085, red)
 	kit.box(Kit.METAL, Vector3(0, 1.38, -0.088), Vector3(0.6, 0.27, 0.024), 0.01, GOLD)
-	kit.box(Kit.GLOSS_FLAT, Vector3(0, 1.38, -0.098), Vector3(0.545, 0.22, 0.016), 0.007, Color("cfe8ea"))
+	kit.box(Kit.GLOSS_FLAT, Vector3(0, 1.38, -0.098), Vector3(0.545, 0.22, 0.016), 0.007, Color("d8cfae"))
 	var surface: Callable = func(angle: float, y: float) -> Vector3: return Vector3(angle * 0.5, y, -0.108)
 	var outward: Callable = func(_angle: float) -> Vector3: return Vector3.FORWARD
-	_mask(rig, kit, surface, outward, 1.375, 0.074, 0.52, 0.24, 0.09, Color("2a86c4"), red, 0.2)
+	_mask(rig, kit, surface, outward, 1.375, 0.074, 0.52, 0.24, 0.09, Color("c8862a"), dark.lightened(0.1), 0.26)
 	# Back panels, so the side players chase is dressed too.
 	for panel: Array in [[1.38, 0.254, Vector2(0.46, 0.2)], [1.05, 0.292, Vector2(0.4, 0.22)]]:
 		var size: Vector2 = panel[2]
@@ -509,7 +548,7 @@ static func _ching(rig: Rig, color: Color) -> void:
 	kit.slab(Kit.METAL, Vector3(0, 1.54, 0.0), crest, 0.05, GOLD)
 	kit.ball(Kit.METAL, Vector3(0, 1.715, 0.0), Vector3.ONE * 0.042, GOLD, 12, 8)
 	kit.commit(rig.body)
-	_label(rig.body, "CHING", Vector3(0, 1.6, -0.033), 0.0011, Color("7a1414"))
+	_label(rig.body, "CHING", Vector3(0, 1.6, -0.033), 0.0011, Color("3a2408"))
 	_label(rig.body, "$ 1.00", Vector3(0, 1.055, -0.054), 0.0012, Kit.INK)
 
 	var keys: Node3D = _pivot(rig.body, Vector3.ZERO)
@@ -531,7 +570,7 @@ static func _ching(rig: Rig, color: Color) -> void:
 	drawer.set_meta(&"rest", drawer.position.z)
 	var tray: Kit = Kit.new()
 	tray.box(Kit.GLOSS, Vector3(0, 0, -0.012), Vector3(0.66, 0.175, 0.05), 0.022, red)
-	tray.box(Kit.MATTE_FLAT, Vector3(0, -0.05, 0.13), Vector3(0.6, 0.04, 0.24), 0.01, Color("6b1a1c"))
+	tray.box(Kit.MATTE_FLAT, Vector3(0, -0.05, 0.13), Vector3(0.6, 0.04, 0.24), 0.01, Color("2a1a10"))
 	for i: int in 5:
 		tray.slab(Kit.METAL, Vector3(-0.2 + i * 0.1, -0.015 + 0.012 * (i % 2), 0.06 + 0.04 * (i % 3)),
 				Kit.disc(0.045, 9), 0.016, GOLD, Basis(Vector3.RIGHT, -1.35))
@@ -562,6 +601,8 @@ static func _ching(rig: Rig, color: Color) -> void:
 				0.005, 0.005, Color("8a8a9c"), 4, false)
 	paper.commit(receipt)
 	rig.parts["receipt"] = receipt
+	_coat(rig, _square(Vector3(0.455, 0, 0.365)), func(angle: float) -> Vector3: return Vector3(sin(angle), 0, -cos(angle)),
+			0.8, 0.6, 0.08, 1.06, color, 0.6, 0.13, 0.02)
 
 
 static func _label(parent: Node3D, text: String, at: Vector3, pixel: float, color: Color) -> void:

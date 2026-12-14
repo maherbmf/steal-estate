@@ -4,7 +4,6 @@ class_name ClientSession
 extends Node
 
 signal lobby_changed
-signal board_changed
 signal match_started(count: int, spawn: Vector3)
 signal state_changed
 signal game_event(type: String, data: Dictionary)
@@ -17,22 +16,18 @@ const PROFILE_PATH: String = "res://scripts/meta/profile.gd"
 const VOICE_PATH: String = "res://scripts/voice/voice_chat.gd"
 
 var lobby: Dictionary = {}
-## The host's picks: {cards, city, modifier}.
-var options: Dictionary = {}
-## True while we watch a running match from the lobby; `board` is its score.
-var running: bool = false
-var board: Dictionary = {}
-var city: String = ""
-## Peer id -> cosmetics dictionary.
-var looks: Dictionary = {}
+## The waiting room rather than a match.
+var warmup: bool = false
+## True when we arrived during a match: we see it, but only play in the next one.
+var watching: bool = false
 ## Names of muted players, which are not shown on this computer.
 var _hidden: Dictionary = {}
 var state: Dictionary = {}
 var mine: Dictionary = {}
-var movers: Dictionary = {}
+## Where the shots in the air are.
+var shots: PackedVector3Array = []
 var remotes: Dictionary = {}
 var character: String = "oinkers"
-var pocket: String = "crowbar"
 var revision: int = 0
 var player_count: int = 2
 var in_match: bool = false
@@ -44,7 +39,6 @@ var log_hashes: bool = false
 func _ready() -> void:
 	Net.message.connect(_on_message)
 	character = Settings.get_value("player", "character", "oinkers")
-	pocket = Settings.get_value("player", "pocket", "crowbar")
 
 
 func _process(delta: float) -> void:
@@ -61,16 +55,14 @@ func me() -> Dictionary:
 
 
 func hello(player_name: String, token: String) -> void:
-	Net.send(1, "hello", {"name": player_name, "token": token, "character": character, "pocket": pocket,
+	Net.send(1, "hello", {"name": player_name, "token": token, "character": character,
 			"look": _look()})
 
 
-func choose(new_character: String, new_pocket: String) -> void:
+func choose(new_character: String) -> void:
 	character = new_character
-	pocket = new_pocket
 	Settings.set_value("player", "character", character)
-	Settings.set_value("player", "pocket", pocket)
-	Net.send(1, "choose", {"character": character, "pocket": pocket, "look": _look()})
+	Net.send(1, "choose", {"character": character, "look": _look()})
 
 
 func _look() -> Dictionary:
@@ -148,25 +140,19 @@ func _on_message(from: int, type: String, data: Dictionary) -> void:
 		"lobby":
 			# A copy: on the host these are the host's own dictionaries.
 			lobby = (data["players"] as Dictionary).duplicate(true)
-			options = (data.get("options", {}) as Dictionary).duplicate(true)
-			running = data.get("running", false)
 			_hide_muted()
 			lobby_changed.emit()
-		"board":
-			board = data if _hidden.is_empty() else _scrub(data.duplicate(true))
-			board_changed.emit()
 		"start":
 			in_match = true
-			running = false
-			city = data.get("city", "")
-			looks = data.get("looks", {})
+			warmup = data["warmup"]
+			watching = data["watching"]
 			player_count = data["count"]
 			state = {}
 			mine = {}
-			movers = {}
+			shots = []
 			remotes.clear()
 			time = 0.0
-			match_started.emit(player_count, data["spawns"].get(my_id(), Vector3.ZERO))
+			match_started.emit(player_count, data["spawn"])
 		"state":
 			_apply(data)
 		"private":
@@ -188,12 +174,9 @@ func _on_message(from: int, type: String, data: Dictionary) -> void:
 func _apply(data: Dictionary) -> void:
 	revision = data["rev"]
 	time = maxf(time, data["time"])
-	var sections: Dictionary = data["sections"]
-	for section: String in StateBuilder.SECTIONS:
-		if sections.has(section):
-			state[section] = sections[section]
-			if section == "players" and not _hidden.is_empty():
-				state[section] = _scrub(sections[section].duplicate(true))
+	StateBuilder.apply(state, data)
+	if not _hidden.is_empty() and state.has("players"):
+		_scrub(state["players"])
 	if log_hashes and state.size() == StateBuilder.SECTIONS.size():
 		Log.info("HASH %d %d" % [revision, state_hash()])
 	state_changed.emit()
@@ -207,15 +190,43 @@ func state_hash() -> int:
 
 
 func _on_move(data: Dictionary) -> void:
-	var host_time: float = data["time"]
+	var host_time: float = data["t"]
 	if absf(host_time - time) > 0.25:
 		time = host_time
 	else:
 		time = lerpf(time, host_time, 0.1)
-	movers = data
-	for peer: int in data["players"]:
+	shots = data.get("s", PackedVector3Array())
+	var at: PackedFloat32Array = data["a"]
+	for index: int in (data["p"] as PackedInt32Array).size():
+		var peer: int = data["p"][index]
 		if peer == my_id():
 			continue
+		var base: int = index * 4
 		if not remotes.has(peer):
 			remotes[peer] = InterpBuffer.new()
-		(remotes[peer] as InterpBuffer).add(host_time, data["players"][peer][0], data["players"][peer][1])
+		(remotes[peer] as InterpBuffer).add(host_time, Vector3(at[base], at[base + 1], at[base + 2]), at[base + 3])
+
+
+## Houses standing on one street as [id, house], in lot order. The owner's own fakes are marked.
+func street(slot: int) -> Array:
+	var houses: Dictionary = state.get("houses", {})
+	var found: Array = Houses.on_street(houses, slot)
+	for entry: Array in found:
+		if mine.get("fakes", []).has(entry[0]):
+			entry[1] = (entry[1] as Dictionary).merged({"fake": true})
+	return found
+
+
+func rent_factor() -> int:
+	return int(state.get("match", {}).get("rent", 1))
+
+
+## Peer ids, richest first, by coins.
+func ranking() -> Array:
+	var players: Dictionary = state.get("players", {})
+	var order: Array = players.keys()
+	order.sort_custom(func(a: int, b: int) -> bool:
+		if players[a]["coins"] != players[b]["coins"]:
+			return players[a]["coins"] > players[b]["coins"]
+		return players[a]["slot"] < players[b]["slot"])
+	return order

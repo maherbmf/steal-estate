@@ -1,4 +1,4 @@
-# Cosmetics: pick a kind, see it on your character, flag and vault, and put it on. Locked items
+# Cosmetics: pick a kind, see it on your character and put it on. Locked items
 # show the achievement that opens them, or a box for packs sold later. No shop here.
 extends Node
 
@@ -9,17 +9,15 @@ const Profile := preload("res://scripts/meta/profile.gd")
 const Cosmetics := preload("res://scripts/meta/cosmetics.gd")
 const Icons := preload("res://scripts/meta/meta_icons.gd")
 const Models := preload("res://scripts/art/character_models.gd")
-const Picto := preload("res://scripts/ui/picto.gd")
 
 var _slot: String = "hat"
 var _look: Dictionary = {}
 var _grid: GridContainer
 var _caption: Label
-var _title: Label
+var _tabs: Dictionary = {}
 var _stage: Node3D
 var _turn: Node3D
 var _camera: Camera3D
-var _flag: Node3D
 
 
 func _ready() -> void:
@@ -27,36 +25,27 @@ func _ready() -> void:
 	Profile.save()
 	var column: VBoxContainer = UiKit.centered(self, 8)
 	UiKit.dim(column)
+	UiKit.heading(column, tr("MENU_COLLECTION"), 60)
 	var tabs: HBoxContainer = HBoxContainer.new()
-	tabs.alignment = BoxContainer.ALIGNMENT_CENTER
-	tabs.add_theme_constant_override(&"separation", 14)
+	tabs.add_theme_constant_override(&"separation", 40)
 	column.add_child(tabs)
-	var first: Button
 	for slot: String in Profile.SLOTS:
-		var tab: Button = _tile(tabs, Icons.shape(slot), 110.0, _open.bind(slot))
-		tab.tooltip_text = tr("META_" + slot.to_upper())
-		if slot == _slot:
-			first = tab
-	first.grab_focus.call_deferred()
-	_title = UiKit.label(column, " ", UiKit.TEXT, Tokens.INK)
-	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_tabs[slot] = UiKit.line(tabs, tr("META_" + slot.to_upper()), _open.bind(slot), UiKit.TEXT)
+	(_tabs[_slot] as Button).grab_focus.call_deferred()
 
 	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override(&"separation", 32)
+	row.add_theme_constant_override(&"separation", 48)
 	column.add_child(row)
 	_build_stage(row)
 	_grid = GridContainer.new()
 	_grid.columns = 4
 	_grid.custom_minimum_size = Vector2(620, 480)
-	_grid.add_theme_constant_override(&"h_separation", 14)
-	_grid.add_theme_constant_override(&"v_separation", 14)
+	_grid.add_theme_constant_override(&"h_separation", 16)
+	_grid.add_theme_constant_override(&"v_separation", 16)
 	row.add_child(_grid)
 
-	_caption = UiKit.label(column, " ", UiKit.SMALL, Tokens.INK)
-	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var back: Button = UiKit.button(column, tr("META_BACK"), _close)
-	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	Picto.on_button(back, "leave")
+	_caption = UiKit.typed(column, " ", UiKit.SMALL)
+	UiKit.button(column, tr("MENU_BACK"), _close, "main").size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_open(_slot)
 
 
@@ -78,7 +67,9 @@ func _close() -> void:
 
 func _open(slot: String) -> void:
 	_slot = slot
-	_title.text = tr("META_" + slot.to_upper())
+	for name: String in _tabs:
+		for state: StringName in [&"font_color", &"font_focus_color", &"font_hover_color"]:
+			(_tabs[name] as Button).add_theme_color_override(state, Tokens.ALARM_RED if name == slot else Tokens.INK)
 	_caption.text = " "
 	_look = Profile.look()
 	for child: Node in _grid.get_children():
@@ -95,9 +86,11 @@ func _item(id: String) -> void:
 	var picture: Texture2D = Icons.shape("none") if id.is_empty() else Icons.cosmetic(id)
 	var open: bool = id.is_empty() or Profile.can_wear(id)
 	var tile: Button = _tile(_grid, picture, 144.0, _pick.bind(id))
+	if not id.is_empty():
+		_swatch(tile, Color(str(Profile.cosmetics()[id]["color"])))
 	var text: String = tr("META_NONE") if id.is_empty() else tr("COS_" + id.to_upper())
 	if Profile.equipped(_slot) == id:
-		_corner(tile, Art.icon("tick"))
+		_corner(tile, Art.icon("tick", Tokens.ALARM_RED))
 		text += "  - " + tr("META_EQUIPPED")
 	elif not open:
 		var unlock: String = Profile.cosmetics()[id]["unlock"]
@@ -135,18 +128,27 @@ func _pick(id: String) -> void:
 
 func _tile(parent: Node, picture: Texture2D, side: float, action: Callable) -> Button:
 	var tile: Button = UiKit.button(parent, "", action)
-	tile.icon = picture
-	tile.expand_icon = true
-	tile.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tile.custom_minimum_size = Vector2(side, side)
-	tile.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var mark: TextureRect = Art.rect(tile, picture, 74.0)
+	mark.position = Vector2((side - 74.0) * 0.5, 26)
+	mark.size = Vector2(74, 74)
 	return tile
 
 
+## A strip of the item's own colour along the bottom, like a paint sample.
+func _swatch(tile: Button, color: Color) -> void:
+	var strip: ColorRect = ColorRect.new()
+	strip.color = color
+	strip.position = Vector2(3, 121)
+	strip.size = Vector2(138, 20)
+	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tile.add_child(strip)
+
+
 func _corner(tile: Button, picture: Texture2D, left: bool = false) -> void:
-	var mark: TextureRect = Art.rect(tile, picture, 52.0)
-	mark.size = Vector2(52, 52)
-	mark.position = Vector2(4 if left else 88, 88)
+	var mark: TextureRect = Art.rect(tile, picture, 36.0)
+	mark.size = Vector2(36, 36)
+	mark.position = Vector2(8 if left else 100, 8)
 
 
 func _build_stage(parent: Node) -> void:
@@ -167,7 +169,7 @@ func _build_stage(parent: Node) -> void:
 	sky.background_mode = Environment.BG_CLEAR_COLOR
 	sky.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	sky.ambient_light_color = Color.WHITE
-	sky.ambient_light_energy = 0.55
+	sky.ambient_light_energy = 0.6
 	world.environment = sky
 	_stage.add_child(world)
 	var sun: DirectionalLight3D = DirectionalLight3D.new()
@@ -180,67 +182,23 @@ func _build_stage(parent: Node) -> void:
 
 ## Rebuilds the preview for the slot being browsed.
 func _dress() -> void:
-	for node: Node in [_turn, _flag]:
-		if node != null:
-			node.queue_free()
-	_turn = null
-	_flag = null
+	if _turn != null:
+		_turn.queue_free()
 	var effect: Node = _stage.get_node_or_null("Effect")
 	if effect != null:
 		effect.free()
-	for child: Node in _stage.get_children():
-		if str(child.name).begins_with("Vault"):
-			child.free()
-	var color: Color = Tokens.PLAYER_COLORS[0]
-	if _slot == "flag":
-		_flag = _sample_flag(color)
-		Cosmetics.apply_flag(_flag, _look)
-		_aim(Vector3(0, 0, 4.2), Vector3(0, -0.1, 0))
-	elif _slot == "vault":
-		_turn = Node3D.new()
-		_stage.add_child(_turn)
-		var block: MeshInstance3D = MeshInstance3D.new()
-		var box: BoxMesh = BoxMesh.new()
-		box.size = Vector3(1.6, 1.6, 1.6)
-		var paint: StandardMaterial3D = StandardMaterial3D.new()
-		paint.albedo_color = color
-		box.material = paint
-		block.mesh = box
-		block.position.y = 0.8
-		_turn.add_child(block)
-		Cosmetics.apply_vault(_turn, Vector3.ZERO, _look)
-		_aim(Vector3(0, 5.0, 6.6), Vector3(0, 0.3, 0))
-	else:
-		_turn = Node3D.new()
-		_turn.rotation.y = 0.5
-		_stage.add_child(_turn)
-		_turn.add_child(Models.make(Settings.get_value("player", "character", "oinkers"), color))
-		Cosmetics.apply_character(_turn, _look)
-		_aim(Vector3(0, 1.5, -3.6), Vector3(0, 0.95, 0))
-		if _slot == "effect":
-			var burst: Node3D = Node3D.new()
-			burst.name = "Effect"
-			_stage.add_child(burst)
-			Cosmetics.play_effect(burst, "deed_banked", Vector3.ZERO, _look)
+	_turn = Node3D.new()
+	_turn.rotation.y = 0.5
+	_stage.add_child(_turn)
+	_turn.add_child(Models.make(Settings.get_value("player", "character", "oinkers"), Tokens.PLAYER_COLORS[0]))
+	Cosmetics.apply_character(_turn, _look)
+	_aim(Vector3(0, 1.5, -3.6), Vector3(0, 0.95, 0))
+	if _slot == "effect":
+		var burst: Node3D = Node3D.new()
+		burst.name = "Effect"
+		_stage.add_child(burst)
+		Cosmetics.play_effect(burst, "settled", Vector3.ZERO, _look)
 
 
 func _aim(from: Vector3, at: Vector3) -> void:
 	_camera.look_at_from_position(from, at)
-
-
-## The same shape as the city's flags: cloth first, then the rod.
-func _sample_flag(color: Color) -> Node3D:
-	var flag: Node3D = Node3D.new()
-	for part: Array in [[Vector3(1.1, 1.7, 0.06), Vector3.ZERO, color],
-			[Vector3(1.35, 0.09, 0.12), Vector3(0, 0.9, 0), Tokens.LOOT_GOLD]]:
-		var mesh: BoxMesh = BoxMesh.new()
-		mesh.size = part[0]
-		var paint: StandardMaterial3D = StandardMaterial3D.new()
-		paint.albedo_color = part[2]
-		mesh.material = paint
-		var piece: MeshInstance3D = MeshInstance3D.new()
-		piece.mesh = mesh
-		piece.position = part[1]
-		flag.add_child(piece)
-	_stage.add_child(flag)
-	return flag

@@ -5,46 +5,37 @@
 ## Short description
 Plain text only; Steam allows "a few hundred characters" (check the exact limit in the editor).
 
-> A real-time property heist for 2-6 friends. Claim buildings, complete streets, charge tolls, crack safes and tackle thieves in a cartoon city of walking money. Every card is something you run out and do.
+> Steal your friends' shops. The whole building. Carry it home on your head while it screams, and collect the rent. A real-time heist for 2-6 friends in a town that never sleeps.
 
 ## About This Game
 
-**Every card is an action.**
-Nothing happens in a menu. Want that building? Run to the door and claim it. Want *their* building? Bring a crowbar, crack the safe, and get the deed home without being flattened.
+**Grab a shop. Run.**
+Donuts, pizza, fish, cactus. Pull one out of the ground, put it on your head and carry it to your street. It is yours now. Until somebody takes it.
 
-**Get rich, stay standing**
-Own three complete streets at once to win on the spot, or be the richest when the clock runs out. Cash you carry is cash you can lose.
+**Three days, three paydays**
+Every shop on your street pays rent, and rent doubles every day. Three of a kind pay double. Money you were paid is safe. Nothing else is.
 
-**Make enemies**
-- Tackle rivals and scatter their money
-- Set alarms and glue traps
-- Vanish in smoke, grapple away, fire a stun dart
-- Send a Collector drone or call Tax Day
-- Attempt The Big Job: rob a whole street, one safe at a time
+**The loot screams**
+Steal well and nobody hears. Steal badly and the building wakes the street. Tackle the thief, trip them, hook the shop out of their hands, or plant a fake one and wait.
 
-**Pick your money**
-Oinkers the piggy bank, Vaultie the walking safe, Sackett the money bag or Ching the cash register. Each has one small perk. Bring one pocket card that only you know about.
+**Bigger is slower**
+A tower is worth three shops and moves like one.
 
-**The last 90 seconds**
-Vault Rush doubles tolls, speeds up cards and drops rare loot.
+**Four crooks**
+Oinkers the piggy bank, Vaultie the walking safe, Sackett the money bag and Ching the cash register, each with their own blaster.
 
 ## Feature list
-| Feature | In the prototype today? |
+| Feature | State today |
 |---|---|
-| 2-6 player free-for-all, about 9-minute matches | Built, needs testing |
-| 16 action cards | Built, needs testing |
-| 4 characters with one perk each, pocket card | Built, needs testing |
-| One city with canal, bridges and zip lines | Built, needs testing |
-| Safe cracking, tackles, The Big Job, Vault Rush, rematch | Built, needs testing |
-| Friend invites through Steam | Built, **never tried against real Steam** |
-| LAN play | Built, needs testing |
+| 2-6 player free-for-all, about 8-minute matches | Built, tested by computer players only |
+| 8 cards, 4 characters with their own blaster | Built, tested by computer players only |
+| Playable waiting room and a short lesson | Built |
+| LAN play | Built, tested on one computer |
+| Friend invites, quick match, voice and pings | Built, **never tried against real Steam** |
+| Records, badges and wardrobe | Built |
 | Controller support | **Untested. Do not tick it on Steam yet** |
-| Public quick match, voice chat, ping wheel | **Not built** |
-| Stats, achievements, leaderboards, cosmetics | **Not built** |
-| Tutorial and solo time trials | **Not built** |
-| Random match modifiers, more cards, more cities | **Not built** |
 
-Steam feature boxes to tick once tested: Online PvP, LAN PvP. Do not tick Single-player until time trials exist. Language: English only. There are no bots.
+Steam feature boxes to tick once tested: Online PvP, LAN PvP. Do not tick Single-player: alone there is only the lesson. Language: English only. There are no bots.
 
 ## Suggested tags (in order)
 Steam needs at least 5 and recommends up to 20; order matters and the top 5 should describe the game. Source: https://partner.steamgames.com/doc/store/tags (13 Dec 2026). Pick each in the Tag Wizard; I have not checked that every name below exists there.
@@ -53,7 +44,7 @@ Steam needs at least 5 and recommends up to 20; order matters and the top 5 shou
 2. PvP
 3. Heist
 4. Party Game
-5. Card Game
+5. Stealth
 6. 3D
 7. Third Person
 8. Funny

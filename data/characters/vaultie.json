@@ -1,10 +1,4 @@
 {
   "id": "vaultie",
-  "name_key": "CHAR_VAULTIE",
-  "perk_key": "PERK_VAULTIE",
-  "shape": "box",
-  "perk": {
-    "effect": "knockdown_s",
-    "value": 1.0
-  }
+  "name_key": "CHAR_VAULTIE"
 }

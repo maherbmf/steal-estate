@@ -8,31 +8,33 @@ const MOVE_EVERY: int = 3 # 20 Hz
 const KICK_MAX: int = 5
 const KICK_GAP_MS: int = 3000
 const KICK_GRACE_S: float = 0.5
-const MODIFIERS: Array[String] = ["random", "off"]
+const CORRECT_GAP_S: float = 0.35
+const WARMUP_STREETS: int = 6
 const LOOK_MAX_KEYS: int = 16
 const LOOK_MAX_BYTES: int = 1024
 
 var sim: MatchSim = null
-## Peer id -> {name, token, character, pocket, look, sid}.
+## Peer id -> {name, token, character, look, sid}.
 var roster: Dictionary = {}
-## Same shape: joined while a match was running, watching from the lobby until it ends.
+## Same shape: joined while a match was running, watching it until it ends.
 var waiting: Dictionary = {}
-## What the host picked in the lobby; handed to MatchSim.start.
-var options: Dictionary = {"cards": (Rules.value(&"deck.optional_default") as Array).duplicate(),
-		"city": CityLayout.CITIES[0], "modifier": "random"}
+## Extra match options, only used by tests.
+var options: Dictionary = {}
+## Computer test players, a testing tool that is never offered in the menus.
+var test_players: TestPlayers = null
 var kicks_used: int = 0
 var seed_override: int = 0
 var revision: int = 0
 
+## The public state as last sent.
 var _sent: Dictionary = {}
 var _private_sent: Dictionary = {}
 var _moved_at: Dictionary = {}
+var _corrected_at: Dictionary = {}
 var _tick: int = 0
-var _match_city: String = CityLayout.CITIES[0]
 var _last_kick_ms: int = -KICK_GAP_MS
 var _kicked_peers: Dictionary = {}
 var _banned: Dictionary = {}
-var _board_in: float = 0.0
 var _open_match: bool = false
 
 
@@ -41,36 +43,72 @@ func _ready() -> void:
 	Net.peer_left.connect(_on_left)
 
 
+## True while the clock runs. The waiting room also has a sim, but anyone may join it.
 func in_match() -> bool:
-	return sim != null and sim.phase != MatchSim.Phase.OVER
+	return sim != null and sim.phase in [MatchSim.Phase.READY, MatchSim.Phase.DAY, MatchSim.Phase.PAYDAY]
+
+
+func in_warmup() -> bool:
+	return sim != null and sim.phase == MatchSim.Phase.WARMUP
 
 
 func start_match() -> bool:
-	if roster.size() < 1 or in_match():
+	if roster.is_empty() or in_match():
 		return false
+	var seats: Dictionary = roster.duplicate()
+	if test_players != null:
+		seats.merge(test_players.roster())
 	sim = MatchSim.new()
-	_match_city = options["city"]
-	sim.start(roster, seed_override if seed_override != 0 else int(randi()), options.duplicate(true))
+	sim.start(seats, seed_override if seed_override != 0 else int(randi()), options.duplicate(true))
+	_open_town()
+	_open_match = true
+	SteamService.set_lobby_running(true)
+	Log.info("Match started with %d players" % seats.size())
+	return true
+
+
+## The playable waiting room, with the same rules minus clock and coins.
+func start_warmup() -> void:
+	if in_match():
+		return
+	sim = MatchSim.new()
+	sim.start_warmup(int(randi()), WARMUP_STREETS)
+	for peer: int in roster:
+		sim.add_player(peer, roster[peer])
+	_open_town()
+
+
+func _open_town() -> void:
 	_sent.clear()
 	_private_sent.clear()
 	_moved_at.clear()
-	var spawns: Dictionary = {}
-	for peer: int in sim.players:
-		spawns[peer] = sim.players[peer].pos
-	_to_players("start", {"count": sim.layout.player_count, "spawns": spawns, "you_are": spawns.keys(),
-			"city": _match_city, "looks": _looks()})
-	_open_match = true
-	SteamService.set_lobby_running(true)
+	_corrected_at.clear()
+	for peer: int in _audience():
+		_send_start(peer)
 	_publish(true)
-	Log.info("Match started with %d players" % roster.size())
-	return true
+
+
+func _send_start(peer: int) -> void:
+	var spawn: Vector3 = sim.players[peer].pos if sim.players.has(peer) else Vector3.ZERO
+	Net.send(peer, "start", {"count": sim.layout.count, "spawn": spawn, "warmup": in_warmup(),
+			"watching": not sim.players.has(peer)})
+
+
+## Everyone who sees the town: those playing and those waiting for the next match.
+func _audience() -> Array:
+	var found: Array = waiting.keys()
+	for peer: int in sim.players:
+		if sim.players[peer].connected and not TestPlayers.is_one(peer):
+			found.append(peer)
+	return found
 
 
 func _physics_process(delta: float) -> void:
 	if sim == null or sim.phase == MatchSim.Phase.LOBBY:
 		return
 	_tick += 1
-	_watch(delta)
+	if test_players != null:
+		test_players.think(sim, delta)
 	var was_over: bool = sim.phase == MatchSim.Phase.OVER
 	sim.step(delta)
 	for event: Dictionary in sim.events:
@@ -78,7 +116,8 @@ func _physics_process(delta: float) -> void:
 		if to == 0:
 			_to_players("event", {"type": event["type"], "data": event["data"]})
 		else:
-			Net.send(to, "event", {"type": event["type"], "data": event["data"]})
+			if _audience().has(to):
+				Net.send(to, "event", {"type": event["type"], "data": event["data"]})
 	var urgent: bool = not sim.events.is_empty()
 	sim.events.clear()
 	# The match can also end between ticks, on a request.
@@ -89,29 +128,20 @@ func _physics_process(delta: float) -> void:
 	if urgent or _tick % PUBLISH_EVERY == 0:
 		_publish(false)
 	if _tick % MOVE_EVERY == 0:
-		var list: Dictionary = {}
-		for peer: int in sim.players:
-			var player: SimPlayer = sim.players[peer]
-			list[peer] = [player.pos, player.yaw]
-		var packet: Dictionary = StateBuilder.movers(sim)
-		packet["time"] = sim.now
-		packet["players"] = list
-		_to_players("move", packet, false)
+		_to_players("move", StateBuilder.movers(sim), false)
 
 
 func _publish(everything: bool) -> void:
 	var state: Dictionary = StateBuilder.public_state(sim)
-	var changed: Dictionary = {}
-	for section: String in StateBuilder.SECTIONS:
-		var bytes: PackedByteArray = var_to_bytes(state[section])
-		if everything or _sent.get(section) != bytes:
-			_sent[section] = bytes
-			changed[section] = state[section]
+	var changed: Dictionary = StateBuilder.difference({} if everything else _sent, state)
+	_sent = state
 	if not changed.is_empty():
 		revision += 1
-		_to_players("state", {"rev": revision, "time": sim.now, "sections": changed})
+		changed["rev"] = revision
+		changed["time"] = sim.now
+		_to_players("state", changed)
 	for peer: int in sim.players:
-		if not sim.players[peer].connected:
+		if not sim.players[peer].connected or TestPlayers.is_one(peer):
 			continue
 		var mine: Dictionary = StateBuilder.private_state(sim, peer)
 		var packed: PackedByteArray = var_to_bytes(mine)
@@ -120,26 +150,9 @@ func _publish(everything: bool) -> void:
 			Net.send(peer, "private", mine)
 
 
-## Match traffic goes to the people in the match, not to those watching from the lobby.
 func _to_players(type: String, data: Dictionary, reliable: bool = true) -> void:
-	for peer: int in sim.players:
-		if sim.players[peer].connected:
-			Net.send(peer, type, data, reliable)
-
-
-func set_options(cards: Array, city: String, modifier: String) -> void:
-	var clean: Array = []
-	for id: Variant in cards:
-		if CardDB.optional_ids().has(id) and not clean.has(id):
-			clean.append(id)
-	options = {"cards": clean, "city": city if CityLayout.CITIES.has(city) else CityLayout.CITIES[0],
-			"modifier": modifier if MODIFIERS.has(modifier) else "random"}
-	# A pocket card that just left the deck falls back to the Crowbar.
-	for list: Dictionary in [roster, waiting]:
-		for peer: int in list:
-			if not CardDB.pocket_cards(clean).has(list[peer]["pocket"]):
-				list[peer]["pocket"] = "crowbar"
-	_send_lobby()
+	for peer: int in _audience():
+		Net.send(peer, type, data, reliable)
 
 
 func can_kick(peer: int) -> bool:
@@ -213,9 +226,18 @@ func _hello(from: int, data: Dictionary) -> void:
 		return
 	var label: String = str(data.get("name", "")).strip_edges().left(16)
 	list[from] = {"name": label if not label.is_empty() else "Player %d" % (seated + 1),
-			"token": token, "character": "oinkers", "pocket": "crowbar", "look": {}, "sid": sid}
-	_board_in = 0.0
+			"token": token, "character": "oinkers", "look": {}, "sid": sid}
 	_choose(from, data)
+	if in_warmup() and roster.has(from):
+		sim.add_player(from, roster[from])
+	elif not in_match() and roster.size() == 1:
+		start_warmup()
+		return
+	if sim != null:
+		_send_start(from)
+		_sent.clear()
+		_private_sent.clear()
+		_publish(true)
 
 
 func _choose(from: int, data: Dictionary) -> void:
@@ -226,11 +248,12 @@ func _choose(from: int, data: Dictionary) -> void:
 	var character: String = str(data.get("character", ""))
 	if not CardDB.character(character).is_empty():
 		list[from]["character"] = character
-	var pocket: String = str(data.get("pocket", ""))
-	if CardDB.pocket_cards(options["cards"]).has(pocket):
-		list[from]["pocket"] = pocket
 	if data.has("look"):
 		list[from]["look"] = clean_look(data["look"])
+	if in_warmup() and sim.players.has(from):
+		sim.players[from].character = list[from]["character"]
+		sim.players[from].look = list[from]["look"]
+		Combat.arm(sim.players[from])
 	_send_lobby()
 
 
@@ -250,14 +273,6 @@ static func clean_look(value: Variant) -> Dictionary:
 	return clean
 
 
-func _looks() -> Dictionary:
-	var looks: Dictionary = {}
-	for peer: int in roster:
-		looks[peer] = roster[peer].get("look", {})
-	return looks
-
-
-## Pocket picks stay hidden: each player is told only their own (spec 4.17).
 func _send_lobby() -> void:
 	var names: Dictionary = {}
 	for list: Dictionary in [roster, waiting]:
@@ -267,29 +282,7 @@ func _send_lobby() -> void:
 					"waiting": waiting.has(peer)}
 	for list: Dictionary in [roster, waiting]:
 		for peer: int in list:
-			Net.send(peer, "lobby", {"players": names, "pocket": list[peer]["pocket"],
-					"character": list[peer]["character"], "options": options,
-					"running": waiting.has(peer) and in_match()})
-
-
-## Once a second, the score for those watching from the lobby: streets held per player.
-func _watch(delta: float) -> void:
-	if waiting.is_empty() or not in_match():
-		return
-	_board_in -= delta
-	if _board_in > 0.0:
-		return
-	_board_in = 1.0
-	var scores: Dictionary = {}
-	for peer: int in sim.players:
-		scores[peer] = {"name": sim.players[peer].name, "character": sim.players[peer].character,
-				"streets": 0}
-	for id: String in sim.streets:
-		var owner_id: int = sim.streets[id]["owner"]
-		if scores.has(owner_id):
-			scores[owner_id]["streets"] += 1
-	for peer: int in waiting:
-		Net.send(peer, "board", {"players": scores})
+			Net.send(peer, "lobby", {"players": names, "character": list[peer]["character"]})
 
 
 ## The match is over: the watchers take their seats for the next one.
@@ -318,7 +311,9 @@ func _move(from: int, data: Dictionary) -> void:
 	if MoveCheck.allowed(sim, player, to, sim.now - _moved_at.get(from, sim.now - 0.05)):
 		player.pos = to
 		_moved_at[from] = sim.now
-	else:
+	elif sim.now - float(_corrected_at.get(from, -CORRECT_GAP_S)) >= CORRECT_GAP_S:
+		# Positions sent before the correction arrives are wrong too: one answer is enough.
+		_corrected_at[from] = sim.now
 		Net.send(from, "correct", {"pos": player.pos})
 
 
@@ -327,8 +322,12 @@ func _on_left(peer: int) -> void:
 		var player: SimPlayer = sim.players[peer]
 		player.connected = false
 		player.remove_at = sim.now + Rules.f(&"net.reconnect_window_s")
-		CardActions.cancel(sim, player)
+		# Nothing stays locked away with someone who is gone.
+		Houses.cancel(sim, player)
+		Houses.drop(sim, player)
 		sim.emit(&"player_dropped", {"name": player.name})
+	elif in_warmup():
+		sim.remove_player(peer)
 	roster.erase(peer)
 	waiting.erase(peer)
 	_send_lobby()
@@ -338,9 +337,8 @@ func _rejoin(old: int, peer: int) -> void:
 	Rejoin.move(sim, old, peer)
 	var player: SimPlayer = sim.players[peer]
 	roster[peer] = {"name": player.name, "token": player.token, "character": player.character,
-			"pocket": player.pocket, "look": player.look, "sid": SteamService.steam_id_of(peer)}
-	Net.send(peer, "start", {"count": sim.layout.player_count, "spawns": {peer: player.pos},
-			"you_are": sim.players.keys(), "city": _match_city, "looks": _looks()})
+			"look": player.look, "sid": SteamService.steam_id_of(peer)}
+	_send_start(peer)
 	_send_lobby()
 	_sent.clear()
 	_private_sent.clear()

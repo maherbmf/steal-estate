@@ -1,16 +1,13 @@
-# App flow: menu, lobby, match, results. Creates the sessions and swaps screens.
+# App flow: menu, playable waiting room, match, results. Creates the sessions and swaps screens.
 # Local to each machine; match state itself is host-owned.
 extends Node
 
-enum State { BOOT, MENU, LOBBY, MATCH, RESULTS, TEST_LEVEL }
+enum State { BOOT, MENU, LOBBY, MATCH, RESULTS }
 
 signal state_changed(state: State)
 
-const TEST_LEVEL_SCENE: String = "res://scenes/world/test_level.tscn"
 const PORT: int = 24555
-const TrialHost := preload("res://scripts/trials/trial_host.gd")
-const TrialView := preload("res://scripts/trials/trial_view.gd")
-const TrialHud := preload("res://scripts/trials/trial_hud.gd")
+const Lesson := preload("res://scripts/match/lesson.gd")
 
 var state: State = State.BOOT
 var session: ClientSession
@@ -20,13 +17,17 @@ var hud: Hud
 var steam_lobby_pending: bool = false
 
 var _screen: Node
-var _overlay: MatchOverlay
+var _overlay: Node
+## The next offline town opens with the guided lesson.
+var _learning: bool = false
 var _message: String = ""
-## Set for one menu visit: open the course list straight away.
-var trials_wanted: bool = false
 var _token: String = ""
 ## Set by test runs so several processes on one computer can be told apart.
 var name_override: String = ""
+
+
+func _exit_tree() -> void:
+	ToyModels.clear()
 
 
 func _ready() -> void:
@@ -72,8 +73,6 @@ func to_menu(message: String = "") -> void:
 	_message = message
 	steam_lobby_pending = false
 	get_tree().paused = false
-	if state == State.TEST_LEVEL:
-		get_tree().unload_current_scene()
 	_show(MainMenu.new())
 	_set_state(State.MENU)
 
@@ -83,24 +82,19 @@ func practice() -> void:
 	_open_lobby(true)
 
 
-## A solo time trial: an offline match with one player, set up as a course.
-func start_trial(course_id: String) -> void:
-	get_tree().paused = false
+## The guided lesson: the waiting room on your own, with a few houses next door to rob.
+func learn() -> void:
 	Net.host_offline()
-	var trial: TrialHost = TrialHost.new()
-	trial.course_id = course_id
-	_make_sessions(true, trial)
-	_say_hello()
+	_open_lobby(true)
+	_learning = true
 
 
-## The course is done: the pause menu and mouse capture stand down, as after a match.
-func finish_trial() -> void:
-	_set_state(State.RESULTS)
-
-
-func to_trials() -> void:
-	trials_wanted = true
-	to_menu()
+## Computer test players asked for on the command line: a testing tool, never in the menus.
+static func test_player_count() -> int:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--test-players="):
+			return arg.get_slice("=", 1).to_int()
+	return 0
 
 
 func host_lan() -> void:
@@ -136,11 +130,10 @@ func start_match() -> void:
 		host.start_match()
 
 
-func open_test_level() -> void:
-	_end_sessions()
-	_show(null)
-	_set_state(State.TEST_LEVEL)
-	get_tree().change_scene_to_file.call_deferred(TEST_LEVEL_SCENE)
+## Everyone back to the waiting room. Host only.
+func back_to_town() -> void:
+	if host != null:
+		host.start_warmup()
 
 
 func _on_steam_hosted() -> void:
@@ -165,25 +158,19 @@ func _open_lobby(hosting: bool) -> void:
 	_say_hello()
 
 
-func _make_sessions(hosting: bool, custom: HostSession = null) -> void:
+func _make_sessions(hosting: bool) -> void:
 	_end_sessions()
+	_learning = false
 	session = ClientSession.new()
 	add_child(session)
-	session.lobby_changed.connect(_on_lobby)
 	session.match_started.connect(_on_match_started)
 	session.game_event.connect(_on_event)
 	session.refused.connect(_on_refused)
 	if hosting:
-		host = custom if custom != null else HostSession.new()
+		host = HostSession.new()
 		add_child(host)
-		if custom != null:
-			# A trial is the same course every time.
-			host.options["modifier"] = "off"
-		elif DisplayServer.get_name() != "headless":
-			# Last time's lobby picks (not in test runs, which need the defaults).
-			var saved: Dictionary = Settings.get_value("lobby", "options", {})
-			if not saved.is_empty():
-				host.set_options(saved.get("cards", []), saved.get("city", ""), saved.get("modifier", ""))
+		if test_player_count() > 0:
+			host.test_players = TestPlayers.create(test_player_count())
 
 
 func _on_refused(reason: String) -> void:
@@ -193,7 +180,7 @@ func _on_refused(reason: String) -> void:
 
 
 func _end_sessions() -> void:
-	# A session on its way out must not answer the next one's messages (a trial retry).
+	# A session on its way out must not answer the next one's messages.
 	if is_instance_valid(host) and Net.message.is_connected(host._on_message):
 		Net.message.disconnect(host._on_message)
 	if is_instance_valid(session) and Net.message.is_connected(session._on_message):
@@ -213,56 +200,55 @@ func _say_hello() -> void:
 		session.hello(player_name(), token())
 
 
-func _on_lobby() -> void:
-	# A trial has no lobby: it starts as soon as its one player is in.
-	if host is TrialHost:
-		if not host.in_match():
-			host.start_match()
-		return
-	if state == State.MENU or state == State.BOOT:
-		var lobby: LobbyScreen = LobbyScreen.new()
-		lobby.session = session
-		_show(lobby)
-		_set_state(State.LOBBY)
-
-
+## The host opened a town: the waiting room, or a match.
 func _on_match_started(count: int, spawn: Vector3) -> void:
 	_show(null)
 	for node: Node in [view, hud, _overlay]:
 		if is_instance_valid(node):
 			node.queue_free()
-	var trial: TrialHost = host as TrialHost
-	if trial != null:
-		var trial_view: TrialView = TrialView.new()
-		trial_view.host = trial
-		trial_view.run = trial.run
-		view = trial_view
-		var trial_hud: TrialHud = TrialHud.new()
-		trial_hud.host = trial
-		trial_hud.run = trial.run
-		hud = trial_hud
-	else:
-		view = MatchView.new()
-		hud = Hud.new()
+	view = MatchView.new()
 	add_child(view)
-	view.setup(session, count, spawn, session.city)
+	view.setup(session, count, spawn, session.watching)
+	hud = Hud.new()
 	hud.view = view
 	hud.session = session
 	add_child(hud)
-	_overlay = MatchOverlay.new()
-	_overlay.view = view
-	add_child(_overlay)
+	if session.warmup:
+		if _learning:
+			var lesson: Lesson = Lesson.new()
+			lesson.name = "Lesson"
+			lesson.view = view
+			lesson.host = host
+			view.add_child(lesson)
+			_make_overlay()
+			_set_state(State.MATCH)
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+			return
+		var room: LobbyScreen = LobbyScreen.new()
+		room.session = session
+		room.view = view
+		_overlay = room
+		add_child(room)
+		_set_state(State.LOBBY)
+		return
+	_make_overlay()
 	_set_state(State.MATCH)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _make_overlay() -> void:
+	var overlay: MatchOverlay = MatchOverlay.new()
+	overlay.view = view
+	_overlay = overlay
+	add_child(overlay)
 
 
 func _on_event(type: String, data: Dictionary) -> void:
 	if view == null:
 		return
-	Feedback.event(type, data, session.my_id())
-	if type == "rush_start" and view != null:
-		view.set_rush(true)
-	elif type == "match_over":
+	if type != "toast":
+		Feedback.event(type, data, session.my_id())
+	if type == "match_over":
 		var results: ResultsScreen = ResultsScreen.new()
 		results.data = data
 		_show(results)

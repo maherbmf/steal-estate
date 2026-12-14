@@ -4,14 +4,13 @@ Every shot is real gameplay with the on-screen display visible. It must make sen
 
 | Time | Shot | Words on screen |
 |---|---|---|
-| 0-3 s | Cold open: a thief sprints off with a deed, gets tackled, money explodes | (none) |
-| 3-6 s | Another player grabs the dropped deed and runs | STEAL THEIR ESTATE |
-| 6-11 s | Claim a building at the door; third building completes the street | CLAIM A STREET |
-| 11-15 s | A rival walks past and pays a toll | CHARGE RENT |
-| 15-22 s | Safe crack; alarm goes off; owner arrives | CRACK THE SAFE |
-| 22-30 s | Quick cuts: glue trap, smoke, grapple, stun dart, zip line, Collector drone | EVERY CARD IS A MOVE |
-| 30-36 s | Vault Rush banner, chaos at the plaza | LAST 90 SECONDS |
-| 36-41 s | A deed banked at the last second, winner shown | (none) |
+| 0-4 s | Cold open: a quiet street, a sleeping pizza shop. Hands grab it. It wakes up and screams | (none) |
+| 4-9 s | The thief runs with the whole building on their head; the owner chases and dives | STEAL THEIR ESTATE |
+| 9-15 s | A shop lands on a street, coins fly; a third donut shop and the row lights up | BRING IT HOME |
+| 15-23 s | Quick cuts: hook, glue, smoke, skates with a tower, the fake shop | (none) |
+| 23-30 s | The tower lands in the Square, everybody goes for it | (none) |
+| 30-37 s | Red sky, last seconds, a shop thrown at a chaser | RENT IS DUE |
+| 37-41 s | Payday: the ranking flips | (none) |
 | 41-45 s | Logo | STEAL ESTATE - 2-6 players |
 
 Add "Wishlist now" only to copies posted outside Steam.

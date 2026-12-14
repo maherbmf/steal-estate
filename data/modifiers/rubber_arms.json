@@ -1,1 +1,0 @@
-{"id": "rubber_arms", "name": "MOD_RUBBER_ARMS", "desc": "MOD_RUBBER_ARMS_DESC", "rules": {"tackle": {"lunge_m": 6.5, "lunge_s": 0.35, "cooldown_s": 2.0}}}

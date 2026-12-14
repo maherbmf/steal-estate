@@ -12,6 +12,8 @@ const WEAVE: StringName = &"weave_o"
 const METAL: StringName = &"metal_o"
 const METAL_FLAT: StringName = &"metal"
 const CLOTH: StringName = &"cloth2"
+## Cloth that does not flutter, on a closed shape.
+const CLOTH_FLAT: StringName = &"wool"
 const GLINT: StringName = &"glint"
 
 const INK: Color = Color("17203a")
@@ -23,18 +25,30 @@ shader_type spatial;
 render_mode %s;
 // UV.x picks the material: glazed ceramic, matte, burlap, brushed metal, cloth. One surface can
 // then hold them all.
-const float ROUGH[5] = {0.16, 0.55, 0.95, 0.34, 0.85};
+const float ROUGH[5] = {0.34, 0.7, 0.95, 0.42, 0.92};
 const float METALNESS[5] = {0.0, 0.0, 0.0, 0.9, 0.0};
-const float COAT[5] = {1.0, 0.1, 0.0, 0.2, 0.0};
+const float COAT[5] = {0.35, 0.0, 0.0, 0.1, 0.0};
 const float THREADS[5] = {0.0, 0.0, 1.0, 0.0, 0.55};
-uniform sampler2D weave_color : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
-uniform sampler2D weave_normal : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
 instance uniform float flutter = 0.0;
 varying vec3 local_at;
 varying vec3 local_n;
 
 float hash(float x) {
 	return fract(sin(x * 91.7) * 43758.5453);
+}
+
+float hash3(vec3 p) {
+	p = fract(p * vec3(0.1031, 0.1030, 0.0973));
+	p += dot(p, p.yxz + 33.33);
+	return fract((p.x + p.y) * p.z);
+}
+
+float blotch(vec3 p) {
+	vec3 i = floor(p);
+	vec3 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(mix(hash3(i), hash3(i + vec3(1, 0, 0)), f.x), mix(hash3(i + vec3(0, 1, 0)), hash3(i + vec3(1, 1, 0)), f.x), f.y),
+			mix(mix(hash3(i + vec3(0, 0, 1)), hash3(i + vec3(1, 0, 1)), f.x), mix(hash3(i + vec3(0, 1, 1)), hash3(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
 
 void vertex() {
@@ -50,22 +64,22 @@ void fragment() {
 	vec3 weight = pow(abs(normalize(local_n)), vec3(4.0));
 	weight /= weight.x + weight.y + weight.z;
 	vec3 at = local_at * 2.2;
-	float thread = dot(weight, vec3(texture(weave_color, at.zy).g, texture(weave_color, at.xz).g,
-			texture(weave_color, at.xy).g)) / 0.13;
-	tint *= mix(1.0, clamp((thread - 1.0) * 1.6 + 1.0, 0.35, 1.9), THREADS[finish]);
+	// Stitched cloth: a soft drawn weave, strong enough to see up close only.
+	vec2 cloth = (at.xy * weight.z + at.zy * weight.x + at.xz * weight.y) * 42.0;
+	float fade = clamp(1.0 - length(fwidth(cloth)) * 0.6, 0.0, 1.0);
+	float thread = sin(cloth.x) * sin(cloth.y);
+	tint *= 1.0 + thread * 0.10 * fade * THREADS[finish];
 	float rough = ROUGH[finish];
-	vec3 bent = NORMAL;
 	if (finish == 3) {
 		// Brushing: fine horizontal streaks in the shine.
 		float streak = hash(floor(local_at.y * 420.0));
-		rough += (streak - 0.5) * 0.22;
-		tint *= 0.94 + 0.12 * streak;
+		rough += (streak - 0.5) * 0.16;
+		tint *= 0.98 + 0.04 * streak;
 	}
-	if (THREADS[finish] > 0.0) {
-		vec2 m = texture(weave_normal, at.xy).rg * 2.0 - 1.0;
-		bent = normalize(NORMAL + vec3(m, 0.0) * THREADS[finish] * 1.1);
-	}
-	NORMAL = bent;
+	// Years on the job: darker patches, duller where hands and walls have rubbed.
+	float worn = blotch(local_at * 7.0) * 0.65 + blotch(local_at * 23.0) * 0.35;
+	tint *= 0.78 + 0.34 * worn;
+	rough += (0.5 - worn) * 0.35;
 	ALBEDO = tint;
 	ROUGHNESS = clamp(rough, 0.05, 1.0);
 	METALLIC = METALNESS[finish];
@@ -96,7 +110,7 @@ void fragment() {
 ## Merged surfaces: paint without and with the ink pass.
 const PAINT: StringName = &"paint"
 const PAINT_INKED: StringName = &"paint_inked"
-const FINISHES: Dictionary = {"gloss": 0.0, "matte": 1.0, "weave": 2.0, "metal": 3.0, "cloth2": 4.0}
+const FINISHES: Dictionary = {"gloss": 0.0, "matte": 1.0, "weave": 2.0, "metal": 3.0, "cloth2": 4.0, "wool": 4.0}
 
 
 class Surface:
@@ -131,8 +145,6 @@ static func _make(kind: StringName) -> Material:
 	shader.code = PAINT_SHADER % mode
 	var paint: ShaderMaterial = ShaderMaterial.new()
 	paint.shader = shader
-	paint.set_shader_parameter("weave_color", load("res://assets/textures/fabric030/color.jpg"))
-	paint.set_shader_parameter("weave_normal", load("res://assets/textures/fabric030/normal.jpg"))
 	if kind == PAINT_INKED and OUTLINES:
 		var ink: Shader = Shader.new()
 		ink.code = OUTLINE_SHADER

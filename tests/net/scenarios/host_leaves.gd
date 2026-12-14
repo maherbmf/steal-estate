@@ -7,7 +7,9 @@ func duration() -> float:
 
 
 func tick(time: float) -> void:
-	if role == "host" and time > 5.0:
+	if playing():
+		pilot.play()
+	if role == "host" and time > 7.0:
 		test.finish("")
 
 

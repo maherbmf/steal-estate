@@ -25,8 +25,8 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	var colors: Array[Color] = [Tokens.ALARM_RED, Tokens.LOOT_GOLD, Tokens.CASH_MINT,
-			Tokens.GADGET_VIOLET, Tokens.PINK, Tokens.SKY]
+	# Torn contracts and banknotes.
+	var colors: Array[Color] = [Tokens.PAPER, Tokens.PAPER_OLD, Tokens.PAPER, Color("9fb98f"), Tokens.ALARM_RED]
 	for index: int in PIECES:
 		var spread: float = fposmod(index * 0.618, 1.0)
 		var speed: float = 260.0 + float((index * 37) % 260)
@@ -35,6 +35,5 @@ func _draw() -> void:
 		if at.y > size.y:
 			continue
 		draw_set_transform(at, _time * 4.0 + index, Vector2(1.0, absf(cos(_time * 5.0 + index)) + 0.15))
-		draw_rect(Rect2(-9, -6, 18, 12), colors[index % colors.size()])
-		draw_rect(Rect2(-9, -6, 18, 12), Tokens.INK, false, 2.0)
+		draw_rect(Rect2(-13, -8, 26, 16), colors[index % colors.size()])
 	draw_set_transform(Vector2.ZERO)

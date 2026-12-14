@@ -1,4 +1,5 @@
-# Third-person orbit camera with shoulder offset and wall collision (spec 4.11). Local only.
+# Third-person orbit camera with shoulder offset and wall collision. It steps back when you carry
+# a house, so the house never hides the road. Local only.
 class_name CameraRig
 extends Node3D
 
@@ -7,6 +8,7 @@ extends Node3D
 @export var arm: SpringArm3D
 @export var camera: Camera3D
 
+const Picto := preload("res://scripts/ui/picto.gd")
 ## Events farther away than this do not shake the camera.
 const SHAKE_REACH_M: float = 12.0
 const SHAKE_MAX_M: float = 0.14
@@ -20,6 +22,9 @@ var look_enabled: bool = true
 ## Held aim: closer over the shoulder, narrower view, slower look.
 var aiming: bool = false
 var _aim: float = 0.0
+## Floors on your head, 0 when you carry nothing.
+var carrying: int = 0
+var _carry: float = 0.0
 
 var _mouse_scale: float = 1.0
 var _stick_scale: float = 1.0
@@ -51,6 +56,11 @@ static func kick(strength: float, at: Vector3) -> void:
 		return
 	var near: float = 1.0 - clampf(_current.target.global_position.distance_to(at) / SHAKE_REACH_M, 0.0, 1.0)
 	_current._shake = maxf(_current._shake, strength * near)
+	# The same jolt in the hands, for whoever plays with a gamepad.
+	var felt: float = strength * near * Settings.shake_amount()
+	if Picto.pad and felt > 0.2:
+		for device: int in Input.get_connected_joypads():
+			Input.start_joy_vibration(device, felt * 0.5, felt * 0.7, 0.12 + felt * 0.14)
 
 
 func _ready() -> void:
@@ -76,12 +86,16 @@ func _process(delta: float) -> void:
 	if look_enabled:
 		var stick: Vector2 = Input.get_vector(&"look_left", &"look_right", &"look_up", &"look_down")
 		_turn(stick * deg_to_rad(Rules.f(&"camera.stick_deg_per_s")) * _stick_scale * _look_factor() * delta)
-	_aim = move_toward(_aim, 1.0 if aiming else 0.0, delta * 7.0)
-	arm.spring_length = lerpf(Rules.f(&"camera.distance_m"), Rules.f(&"combat.aim_distance_m"), _aim)
-	shoulder.position.x = lerpf(Rules.f(&"combat.hip_shoulder_m"), Rules.f(&"combat.aim_shoulder_m"), _aim)
-	camera.fov = lerpf(Rules.f(&"move.camera_fov"), Rules.f(&"combat.aim_fov"), _aim)
+	_aim = move_toward(_aim, 1.0 if aiming and carrying == 0 else 0.0, delta * 7.0)
+	_carry = move_toward(_carry, 1.0 if carrying > 0 else 0.0, delta * 3.5)
+	var back: float = smoothstep(0.0, 1.0, _carry)
+	arm.spring_length = lerpf(lerpf(Rules.f(&"camera.distance_m"), Rules.f(&"camera.carry_distance_m"), back),
+			Rules.f(&"wobble.aim_distance_m"), _aim)
+	shoulder.position.x = lerpf(lerpf(Rules.f(&"camera.shoulder_m"), Rules.f(&"camera.carry_shoulder_m"), back),
+			Rules.f(&"wobble.aim_shoulder_m"), _aim)
+	camera.fov = lerpf(Rules.f(&"move.camera_fov"), Rules.f(&"wobble.aim_fov"), _aim)
 	global_position = target.get_global_transform_interpolated().origin \
-			+ Vector3.UP * Rules.f(&"camera.height_m")
+			+ Vector3.UP * lerpf(Rules.f(&"camera.height_m"), Rules.f(&"camera.carry_height_m"), back)
 	rotation = Vector3(pitch, yaw, 0.0)
 	_shake = move_toward(_shake, 0.0, SHAKE_FADE_PER_S * delta)
 	# Frame offsets move the picture without moving where the player aims.
@@ -97,7 +111,7 @@ func _turn(amount: Vector2) -> void:
 
 
 func _look_factor() -> float:
-	return lerpf(1.0, Rules.f(&"combat.aim_look_factor"), _aim)
+	return lerpf(1.0, Rules.f(&"wobble.aim_look_factor"), _aim)
 
 
 func _on_setting_changed(section: String, _key: String) -> void:

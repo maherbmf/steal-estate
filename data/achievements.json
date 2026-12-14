@@ -60,34 +60,40 @@
   "icon": "stars"
  },
  {
-  "id": "first_heist",
-  "stat": "heists",
+  "id": "first_theft",
+  "stat": "stolen",
   "at": 1,
-  "icon": "dial"
+  "icon": "carry"
  },
  {
-  "id": "heists_10",
-  "stat": "heists",
+  "id": "thefts_10",
+  "stat": "stolen",
   "at": 10,
-  "icon": "dial"
+  "icon": "carry"
  },
  {
-  "id": "heists_50",
-  "stat": "heists",
+  "id": "thefts_50",
+  "stat": "stolen",
   "at": 50,
-  "icon": "crowbar"
+  "icon": "carry"
  },
  {
-  "id": "heists_200",
-  "stat": "heists",
+  "id": "thefts_200",
+  "stat": "stolen",
   "at": 200,
-  "icon": "big_job"
+  "icon": "carry"
  },
  {
-  "id": "three_heists",
-  "stat": "best_heists",
+  "id": "three_thefts",
+  "stat": "best_stolen",
   "at": 3,
-  "icon": "deed"
+  "icon": "house"
+ },
+ {
+  "id": "brought_75",
+  "stat": "brought",
+  "at": 75,
+  "icon": "house"
  },
  {
   "id": "first_tackle",
@@ -108,50 +114,62 @@
   "icon": "tackle"
  },
  {
-  "id": "banked_50",
-  "stat": "banked",
-  "at": 50,
-  "icon": "vault"
+  "id": "saved_5",
+  "stat": "saved",
+  "at": 5,
+  "icon": "shield"
  },
  {
-  "id": "banked_500",
-  "stat": "banked",
-  "at": 500,
-  "icon": "vault"
+  "id": "saved_25",
+  "stat": "saved",
+  "at": 25,
+  "icon": "shield"
  },
  {
-  "id": "banked_2000",
-  "stat": "banked",
-  "at": 2000,
-  "icon": "vault"
+  "id": "sets_1",
+  "stat": "sets",
+  "at": 1,
+  "icon": "star"
  },
  {
-  "id": "claims_10",
-  "stat": "claims",
+  "id": "sets_25",
+  "stat": "sets",
+  "at": 25,
+  "icon": "star"
+ },
+ {
+  "id": "gold_10",
+  "stat": "gold",
   "at": 10,
-  "icon": "flag"
+  "icon": "bolt"
  },
  {
-  "id": "claims_75",
-  "stat": "claims",
-  "at": 75,
-  "icon": "street3"
+  "id": "gold_100",
+  "stat": "gold",
+  "at": 100,
+  "icon": "bolt"
  },
  {
-  "id": "tolls_50",
-  "stat": "tolls",
-  "at": 50,
-  "icon": "coin"
+  "id": "throw_hit",
+  "stat": "throws_hit",
+  "at": 1,
+  "icon": "throw"
  },
  {
-  "id": "tolls_500",
-  "stat": "tolls",
-  "at": 500,
-  "icon": "toll_booth"
+  "id": "throw_hit_20",
+  "stat": "throws_hit",
+  "at": 20,
+  "icon": "throw"
  },
  {
-  "id": "knocked_50",
-  "stat": "knocked",
+  "id": "splash_1",
+  "stat": "splashes",
+  "at": 1,
+  "icon": "fish"
+ },
+ {
+  "id": "tumbles_50",
+  "stat": "tumbles",
   "at": 50,
   "icon": "stars"
  },
@@ -159,36 +177,18 @@
   "id": "cards_100",
   "stat": "cards",
   "at": 100,
-  "icon": "payday"
- },
- {
-  "id": "cards_500",
-  "stat": "cards",
-  "at": 500,
-  "icon": "payday"
+  "icon": "card"
  },
  {
   "id": "rich_match",
-  "stat": "best_net",
-  "at": 40,
-  "icon": "bag"
+  "stat": "best_coins",
+  "at": 150,
+  "icon": "coin"
  },
  {
-  "id": "trial_1",
-  "stat": "trials",
-  "at": 1,
-  "icon": "run"
- },
- {
-  "id": "trial_all",
-  "stat": "trials",
-  "at": 3,
-  "icon": "run"
- },
- {
-  "id": "trial_stars",
-  "stat": "trial_stars",
-  "at": 9,
-  "icon": "stars"
+  "id": "rent_2000",
+  "stat": "rent",
+  "at": 2000,
+  "icon": "coin"
  }
 ]

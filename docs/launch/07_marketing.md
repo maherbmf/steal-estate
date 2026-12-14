@@ -15,34 +15,34 @@
 ## 30 short clip ideas (9:16 for phones, 7-30 s, action in the first second)
 Only post what really happens in the build.
 
-1. Tackle sends a fortune flying
-2. Stealing a deed with the owner one step behind
-3. Winning by completing the third street
-4. Glue trap catches a confident thief
-5. "I set an alarm." Watch what happens
-6. Grapple escape at the last second
-7. Zip line getaway over the canal
-8. Knocked into the canal, money floats away
-9. Third player collects both players' dropped cash
-10. Smoke bomb heist
-11. Stun dart from across the plaza
-12. Collector drone chase
-13. Tax Day makes everyone drop money at once
-14. Swap Meet ruins a friendship
-15. The Big Job, start to finish
-16. The Big Job stopped on the final safe
-17. Toll Booth: rival pays again and again
-18. Four players fight over one rare drop
-19. Vault Rush in 20 seconds
-20. Comeback in the final 10 seconds
+1. Screaming pizza shop runs down a neon street
+2. Owner dives, misses by a hair
+3. Owner dives, does not miss
+4. A thief is robbed on the way home
+5. Let go at the right moment: nobody hears a thing
+6. Let go at the wrong moment: everybody hears it
+7. The fake shop
+8. Smoke swallows a screaming building
+9. Skates with a three-floor tower
+10. Hook pulls a shop out of someone's hands
+11. Glue, right before the gate
+12. Deal breaker takes the best shop in town
+13. Throwing a donut shop at your friend
+14. A shop floats away in the canal
+15. Four players fight over the tower
+16. Home with one second left
+17. One second too late
+18. Three of a kind, stolen back to two
+19. Last place wins on day three
+20. A payday seen from above
 21. Meet Oinkers
 22. Meet Vaultie
 23. Meet Sackett
 24. Meet Ching
-25. "Which pocket card would you take?"
+25. The shops asleep, then awake
 26. One card explained in 10 seconds
 27. Friends' voices during a betrayal (only with their permission)
-28. Before and after: grey boxes to finished city
+28. Before and after: the first version and this one
 29. Funniest bug we fixed
 30. "Guess who wins": pause, then reveal in the next post
 
@@ -62,7 +62,7 @@ Start with smaller ones. Offer several keys so they can bring friends.
 > Subject: Steal Estate - a 2-6 player heist, keys for your group
 >
 > Hi [name], I enjoyed your video on [specific video].
-> We are a small team making Steal Estate: a real-time cartoon heist where friends claim streets, crack each other's safes and tackle thieves. Matches are about 9 minutes.
+> We are a small team making Steal Estate: a real-time heist where friends steal each other's shops, whole, and carry them home on their heads. Matches are about 8 minutes.
 > 30-second clip: [link]
 > Would you like [number] keys for you and your friends? No obligation. If you post about it, please say the keys were free.
 > [your public name and contact]

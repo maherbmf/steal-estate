@@ -2,7 +2,6 @@
 # then the new button. Taking a button that another action uses swaps the two. Local only.
 extends Node
 
-const Art := preload("res://scripts/art/card_icons.gd")
 const Style := preload("res://scripts/art/ui_theme.gd")
 const Picto := preload("res://scripts/ui/picto.gd")
 const Bindings := preload("res://scripts/ui/bindings.gd")
@@ -26,8 +25,9 @@ var _prompt: VBoxContainer
 
 func _ready() -> void:
 	var column: VBoxContainer = UiKit.centered(self, 11)
-	column.add_theme_constant_override(&"separation", 16)
+	column.add_theme_constant_override(&"separation", 12)
 	UiKit.dim(column)
+	UiKit.heading(column, tr("SET_REMAP"), 54)
 	var head: HBoxContainer = _row(column)
 	_cell(head, "", NAME_WIDE)
 	_cell(head, tr("BIND_KEYS"), SLOT_WIDE)
@@ -43,10 +43,13 @@ func _ready() -> void:
 		margin.add_theme_constant_override(side, 14)
 	scroll.add_child(margin)
 	var list: VBoxContainer = VBoxContainer.new()
-	list.add_theme_constant_override(&"separation", 18)
+	list.add_theme_constant_override(&"separation", 0)
 	margin.add_child(list)
 	for action: StringName in Bindings.ACTIONS:
-		var row: HBoxContainer = _row(list)
+		var holder: PanelContainer = PanelContainer.new()
+		holder.add_theme_stylebox_override(&"panel", Style.ruled(6.0))
+		list.add_child(holder)
+		var row: HBoxContainer = _row(holder)
 		var word: String = tr(Bindings.ACTIONS[action])
 		if String(action).begins_with("card_slot_"):
 			word += " " + String(action).get_slice("_", 2)
@@ -54,15 +57,11 @@ func _ready() -> void:
 		_slot(row, action, false)
 		_slot(row, action, true)
 	var bottom: HBoxContainer = _row(column)
-	bottom.alignment = BoxContainer.ALIGNMENT_CENTER
-	var reset: Button = UiKit.button(bottom, tr("BIND_RESET"), _reset, UiKit.SMALL)
-	reset.custom_minimum_size.x = 300
-	var back: Button = UiKit.button(bottom, tr("MENU_BACK"), close, UiKit.SMALL)
-	Picto.on_button(back, "back")
-	back.custom_minimum_size.x = 300
+	UiKit.button(bottom, tr("MENU_BACK"), close, "main")
+	UiKit.ask_first(UiKit.button(bottom, tr("BIND_RESET"), _reset), tr("ASK_AGAIN"), _reset)
 	_prompt = UiKit.centered(self, 12)
 	UiKit.dim(_prompt)
-	UiKit.label(_prompt, tr("BIND_PRESS"), UiKit.TITLE, Tokens.INK)
+	UiKit.label(_prompt, tr("BIND_PRESS"), UiKit.TITLE)
 	_show_prompt(false)
 	_refresh()
 	(_slots[0][2] as Button).grab_focus.call_deferred()
@@ -137,7 +136,7 @@ func _reset() -> void:
 
 
 func _show_prompt(on: bool) -> void:
-	(_prompt.get_parent().get_parent().get_parent() as CanvasLayer).visible = on
+	UiKit.layer_of(_prompt).visible = on
 
 
 func _refresh() -> void:
@@ -174,13 +173,13 @@ func _row(parent: Node) -> HBoxContainer:
 
 
 func _cell(row: HBoxContainer, text: String, wide: float) -> void:
-	var label: Label = UiKit.label(row, text, UiKit.SMALL, Tokens.INK)
+	var label: Label = UiKit.label(row, text, UiKit.SMALL)
 	label.custom_minimum_size.x = wide
 
 
 ## Cards are keyboard only by default and looking is stick only, but any slot can be filled.
 func _slot(row: HBoxContainer, action: StringName, pad: bool) -> void:
-	var button: Button = UiKit.button(row, "", func() -> void: pass, UiKit.SMALL)
+	var button: Button = UiKit.button(row, "", func() -> void: pass)
 	button.custom_minimum_size.x = SLOT_WIDE
 	button.clip_text = true
 	button.pressed.connect(_start.bind(action, pad, button))

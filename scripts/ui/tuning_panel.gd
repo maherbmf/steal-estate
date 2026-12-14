@@ -5,14 +5,12 @@ extends CanvasLayer
 ## Rule key, label key, minimum, maximum, step.
 const SLIDERS: Array = [
 	["move.run_mps", "TUNE_RUN", 3.0, 10.0, 0.1],
-	["move.sprint_mps", "TUNE_SPRINT", 4.0, 14.0, 0.1],
 	["move.accel_s", "TUNE_ACCEL", 0.02, 0.6, 0.01],
 	["move.stop_s", "TUNE_STOP", 0.02, 0.6, 0.01],
 	["move.jump_m", "TUNE_JUMP", 0.5, 3.0, 0.05],
 	["move.gravity_mps2", "TUNE_GRAVITY", 10.0, 50.0, 1.0],
 	["move.air_control", "TUNE_AIR", 0.0, 1.0, 0.05],
 	["move.mantle_m", "TUNE_MANTLE", 0.5, 2.5, 0.05],
-	["move.stamina_s", "TUNE_STAMINA", 1.0, 15.0, 0.5],
 	["camera.distance_m", "TUNE_CAM_DIST", 2.0, 9.0, 0.1],
 	["camera.shoulder_m", "TUNE_CAM_SHOULDER", -1.5, 1.5, 0.05],
 	["camera.height_m", "TUNE_CAM_HEIGHT", 0.8, 3.0, 0.05],

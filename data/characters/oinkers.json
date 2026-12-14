@@ -1,10 +1,4 @@
 {
   "id": "oinkers",
-  "name_key": "CHAR_OINKERS",
-  "perk_key": "PERK_OINKERS",
-  "shape": "sphere",
-  "perk": {
-    "effect": "speed_bonus_when_empty",
-    "value": 0.06
-  }
+  "name_key": "CHAR_OINKERS"
 }

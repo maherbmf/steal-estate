@@ -1,21 +1,19 @@
-# Settings as picture tiles on four tabs (sound, screen, controls, comfort), button remapping,
+# Settings as one form with four pages (sound, screen, controls, comfort), button remapping,
 # and "Copy log" for bug reports.
 # Every change is stored and applied at once. Local only.
 extends Node
 
-const Art := preload("res://scripts/art/card_icons.gd")
 const Style := preload("res://scripts/art/ui_theme.gd")
 const Picto := preload("res://scripts/ui/picto.gd")
 const Rebind := preload("res://scripts/ui/rebind_screen.gd")
-const TABS: Array = [["speaker", "SET_TAB_SOUND"], ["fullscreen", "SET_TAB_SCREEN"],
-		["gamepad", "SET_TAB_CONTROLS"], ["motion", "SET_TAB_ACCESS"]]
-const TILE: Vector2 = Vector2(790, 118)
-const KNOB: int = 52
+const TABS: Array[String] = ["SET_TAB_SOUND", "SET_TAB_SCREEN", "SET_TAB_CONTROLS", "SET_TAB_ACCESS"]
+const WIDE: float = 980.0
+const ROW: float = 78.0
 
 signal closed
 
-var _grid: GridContainer
-var _pages: Array[GridContainer] = []
+var _list: VBoxContainer
+var _pages: Array[VBoxContainer] = []
 var _tabs: Array[Button] = []
 var _rebinding: bool = false
 var _copy: Button
@@ -23,71 +21,55 @@ var _copy: Button
 
 func _ready() -> void:
 	var column: VBoxContainer = UiKit.centered(self, 9)
-	column.add_theme_constant_override(&"separation", 22)
 	UiKit.dim(column)
-	var heading: HBoxContainer = Picto.strip(column, ["gear"], 104.0)
-	heading.tooltip_text = tr("MENU_SETTINGS")
-	heading.mouse_filter = Control.MOUSE_FILTER_PASS
+	UiKit.heading(column, tr("MENU_SETTINGS"), 60)
 	var tabs: HBoxContainer = HBoxContainer.new()
-	tabs.alignment = BoxContainer.ALIGNMENT_CENTER
-	tabs.add_theme_constant_override(&"separation", 24)
+	tabs.add_theme_constant_override(&"separation", 44)
 	column.add_child(tabs)
 	var holder: VBoxContainer = VBoxContainer.new()
-	# The tallest page sets the height, so the screen does not jump between tabs.
-	holder.custom_minimum_size = Vector2(TILE.x * 2.0 + 18.0, TILE.y * 4.0 + 54.0)
+	# The longest page sets the height, so the sheet does not jump between tabs.
+	holder.custom_minimum_size = Vector2(WIDE, ROW * 5.0 + 12.0)
 	column.add_child(holder)
 	for index: int in TABS.size():
-		var tab: Button = UiKit.button(tabs, tr(TABS[index][1]), _show_page.bind(index), UiKit.SMALL)
-		Picto.on_button(tab, TABS[index][0], 44)
-		tab.custom_minimum_size.x = 320
-		_tabs.append(tab)
+		_tabs.append(UiKit.line(tabs, tr(TABS[index]), _show_page.bind(index), UiKit.TEXT))
 
 	_page(holder)
-	_slider("speaker", "SET_VOLUME", "audio", "volume", Vector3(0.0, 1.0, 0.05),
+	_slider("SET_VOLUME", "audio", "volume", Vector3(0.0, 1.0, 0.05),
 			Settings.DEFAULT_VOLUME, true)
-	_slider("bell", "SET_MUSIC", "audio", "music", Vector3(0.0, 1.0, 0.05), Feedback.DEFAULT_MUSIC, true)
-	_slider("bolt", "SET_SFX", "audio", "sfx", Vector3(0.0, 1.0, 0.05), 1.0, true)
-	_slider("mouse", "SET_UI", "audio", "ui", Vector3(0.0, 1.0, 0.05), 1.0, true)
-	_slider("alarm", "SET_ANNOUNCER", "audio", "announcer", Vector3(0.0, 1.0, 0.05), 1.0, true)
-	_slider("friends", "SET_VOICE", "audio", "voice", Vector3(0.0, 1.0, 0.05), 1.0, true)
-	_toggle("bell", "SET_CALLOUTS", "announcer", "voice", true)
+	_slider("SET_MUSIC", "audio", "music", Vector3(0.0, 1.0, 0.05), Feedback.Band.DEFAULT_LEVEL, true)
+	_slider("SET_SFX", "audio", "sfx", Vector3(0.0, 1.0, 0.05), 1.0, true)
+	_slider("SET_UI", "audio", "ui", Vector3(0.0, 1.0, 0.05), 1.0, true)
+	_slider("SET_VOICE", "audio", "voice", Vector3(0.0, 1.0, 0.05), 1.0, true)
 
 	_page(holder)
-	_toggle("fullscreen", "SET_FULLSCREEN", "video", "fullscreen",
+	_toggle("SET_FULLSCREEN", "video", "fullscreen",
 			DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN)
-	_toggle("vsync", "SET_VSYNC", "video", "vsync",
+	_toggle("SET_VSYNC", "video", "vsync",
 			DisplayServer.window_get_vsync_mode() != DisplayServer.VSYNC_DISABLED)
 	_quality()
 
 	_page(holder)
-	_slider("mouse", "SET_MOUSE", "controls", "mouse_sensitivity", Vector3(0.3, 2.5, 0.1), 1.0, false)
-	_slider("gamepad", "SET_STICK", "controls", "stick_sensitivity", Vector3(0.3, 2.5, 0.1), 1.0, false)
-	_toggle("invert", "SET_INVERT", "controls", "invert_y", false)
-	_toggle("run", "SET_HOLD_SPRINT", "accessibility", "toggle_sprint", false)
-	_toggle("door", "SET_HOLD_INTERACT", "accessibility", "toggle_interact", false)
-	_toggle("trash", "SET_HOLD_DISCARD", "accessibility", "toggle_discard", false)
-	var remap: Button = _switch(_tile("gamepad", "SET_REMAP"))
-	UiKit.Style.paint_button(Picto.on_button(remap, "gear", 44), Tokens.SKY)
-	remap.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_slider("SET_MOUSE", "controls", "mouse_sensitivity", Vector3(0.3, 2.5, 0.1), 1.0, false)
+	_slider("SET_STICK", "controls", "stick_sensitivity", Vector3(0.3, 2.5, 0.1), 1.0, false)
+	_toggle("SET_INVERT", "controls", "invert_y", false)
+	_toggle("SET_HOLD_INTERACT", "accessibility", "toggle_interact", false)
+	var remap: Button = _switch("SET_REMAP")
+	remap.text = tr("SET_CHANGE")
 	remap.pressed.connect(_open_rebind.bind(remap))
 
 	_page(holder)
 	_text_size()
-	_slider("tackle", "SET_SHAKE", "accessibility", "screen_shake", Vector3(0.0, 1.0, 0.1), 1.0, true)
-	_slider("bolt", "SET_FLASH", "accessibility", "flash", Vector3(0.0, 1.0, 0.1), 1.0, true)
-	_toggle("motion", "SET_MOTION", "accessibility", "reduced_motion", false)
+	_slider("SET_SHAKE", "accessibility", "screen_shake", Vector3(0.0, 1.0, 0.1), 1.0, true)
+	_slider("SET_FLASH", "accessibility", "flash", Vector3(0.0, 1.0, 0.1), 1.0, true)
+	_toggle("SET_MOTION", "accessibility", "reduced_motion", false)
 	_show_page(0)
 
+	UiKit.gap(column, 4)
 	var bottom: HBoxContainer = HBoxContainer.new()
-	bottom.alignment = BoxContainer.ALIGNMENT_CENTER
-	bottom.add_theme_constant_override(&"separation", 28)
+	bottom.add_theme_constant_override(&"separation", 20)
 	column.add_child(bottom)
-	_copy = UiKit.button(bottom, tr("SET_COPY"), _copy_log, UiKit.SMALL)
-	UiKit.Style.paint_button(Picto.on_button(_copy, "copy"), Tokens.SKY)
-	_copy.custom_minimum_size.x = 300
-	var back: Button = UiKit.button(bottom, tr("MENU_BACK"), close, UiKit.SMALL)
-	Picto.on_button(back, "back")
-	back.custom_minimum_size.x = 300
+	UiKit.button(bottom, tr("MENU_BACK"), close, "main")
+	_copy = UiKit.button(bottom, tr("SET_COPY"), _copy_log)
 	_tabs[0].grab_focus.call_deferred()
 
 
@@ -106,18 +88,17 @@ func close() -> void:
 
 
 func _page(holder: VBoxContainer) -> void:
-	_grid = GridContainer.new()
-	_grid.columns = 2
-	_grid.add_theme_constant_override(&"h_separation", 18)
-	_grid.add_theme_constant_override(&"v_separation", 18)
-	holder.add_child(_grid)
-	_pages.append(_grid)
+	_list = VBoxContainer.new()
+	_list.add_theme_constant_override(&"separation", 0)
+	holder.add_child(_list)
+	_pages.append(_list)
 
 
 func _show_page(index: int) -> void:
 	for i: int in _pages.size():
 		_pages[i].visible = i == index
-		UiKit.Style.paint_button(_tabs[i], Tokens.LOOT_GOLD if i == index else Tokens.GREY_BLOCK)
+		for state: StringName in [&"font_color", &"font_focus_color", &"font_hover_color"]:
+			_tabs[i].add_theme_color_override(state, Tokens.ALARM_RED if i == index else Tokens.INK)
 
 
 func _open_rebind(from: Button) -> void:
@@ -130,10 +111,9 @@ func _open_rebind(from: Button) -> void:
 
 
 func _text_size() -> void:
-	var button: Button = _switch(_tile("help", "SET_TEXT_SIZE"))
+	var button: Button = _switch("SET_TEXT_SIZE")
 	var paint: Callable = func() -> void:
 		button.text = "%d%%" % roundi(float(Settings.get_value("accessibility", "text_scale", 1.0)) * 100.0)
-		UiKit.Style.paint_button(button, Tokens.SKY)
 	paint.call()
 	button.pressed.connect(func() -> void:
 		var now: float = float(Settings.get_value("accessibility", "text_scale", 1.0))
@@ -146,50 +126,32 @@ func _text_size() -> void:
 		paint.call())
 
 
-## A picture and a word; the control goes on the right of the returned row.
-func _tile(icon: String, key: String) -> HBoxContainer:
+## A word on a ruled line; the control goes at the right end.
+func _line(key: String) -> HBoxContainer:
 	var holder: PanelContainer = PanelContainer.new()
-	holder.add_theme_stylebox_override(&"panel", Style.box(Color.WHITE, 14.0, 20, 6.0, 4))
-	holder.custom_minimum_size = TILE
-	_grid.add_child(holder)
+	holder.add_theme_stylebox_override(&"panel", Style.ruled(6.0))
+	holder.custom_minimum_size = Vector2(WIDE, ROW)
+	_list.add_child(holder)
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override(&"separation", 18)
 	holder.add_child(row)
-	Art.rect(row, Art.icon(icon), 84.0)
-	var word: Label = UiKit.label(row, tr(key), UiKit.SMALL, Tokens.INK)
-	word.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	UiKit.label(row, tr(key), 32).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return row
 
 
 ## span is lowest, highest and step.
-func _slider(icon: String, key: String, section: String, name_in: String, span: Vector3,
-		fallback: float, percent: bool) -> HSlider:
-	var row: HBoxContainer = _tile(icon, key)
-	var holder: PanelContainer = row.get_parent() as PanelContainer
+func _slider(key: String, section: String, name_in: String, span: Vector3, fallback: float, percent: bool) -> void:
+	var row: HBoxContainer = _line(key)
 	var slider: HSlider = HSlider.new()
 	slider.min_value = span.x
 	slider.max_value = span.y
 	slider.step = span.z
 	slider.value = float(Settings.get_value(section, name_in, fallback))
-	slider.custom_minimum_size = Vector2(300, 64)
+	slider.custom_minimum_size = Vector2(360, 56)
 	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var track: StyleBoxFlat = Style.box(Tokens.GREY_BLOCK, 0.0, 10, 0.0, 4)
-	track.content_margin_top = 11.0
-	track.content_margin_bottom = 11.0
-	var filled: StyleBoxFlat = track.duplicate() as StyleBoxFlat
-	filled.bg_color = Tokens.CASH_MINT
-	slider.add_theme_stylebox_override(&"slider", track)
-	slider.add_theme_stylebox_override(&"grabber_area", filled)
-	slider.add_theme_stylebox_override(&"grabber_area_highlight", filled)
-	var image: Image = Art.icon("coin").get_image()
-	image.resize(KNOB, KNOB, Image.INTERPOLATE_LANCZOS)
-	var knob: ImageTexture = ImageTexture.create_from_image(image)
-	image.resize(KNOB + 12, KNOB + 12, Image.INTERPOLATE_LANCZOS)
-	slider.add_theme_icon_override(&"grabber", knob)
-	slider.add_theme_icon_override(&"grabber_highlight", ImageTexture.create_from_image(image))
 	row.add_child(slider)
-	var shown: Label = UiKit.label(row, "", UiKit.SMALL, Tokens.INK)
-	shown.custom_minimum_size.x = 100
+	var shown: Label = UiKit.typed(row, "", 30)
+	shown.custom_minimum_size.x = 110
 	shown.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var show_value: Callable = func(value: float) -> void:
 		shown.text = "%d%%" % roundi(value * 100.0) if percent else "x%.1f" % value
@@ -197,22 +159,16 @@ func _slider(icon: String, key: String, section: String, name_in: String, span: 
 	slider.value_changed.connect(func(value: float) -> void:
 		show_value.call(value)
 		Settings.set_value(section, name_in, value))
-	# The same thick red ring the buttons get, round the whole tile.
-	var plain: StyleBox = holder.get_theme_stylebox(&"panel")
-	var ringed: StyleBoxFlat = plain.duplicate() as StyleBoxFlat
-	ringed.border_color = Tokens.ALARM_RED
-	ringed.set_border_width_all(8)
-	slider.focus_entered.connect(holder.add_theme_stylebox_override.bind(&"panel", ringed))
-	slider.focus_exited.connect(holder.add_theme_stylebox_override.bind(&"panel", plain))
-	return slider
+	# The figure turns red while the slider has the gamepad.
+	slider.focus_entered.connect(shown.add_theme_color_override.bind(&"font_color", Tokens.ALARM_RED))
+	slider.focus_exited.connect(shown.add_theme_color_override.bind(&"font_color", Tokens.INK))
 
 
-func _toggle(icon: String, key: String, section: String, name_in: String, fallback: bool) -> void:
-	var button: Button = _switch(_tile(icon, key))
+func _toggle(key: String, section: String, name_in: String, fallback: bool) -> void:
+	var button: Button = _switch(key)
 	var paint: Callable = func(on: bool) -> void:
 		button.text = tr("SET_ON" if on else "SET_OFF")
-		UiKit.Style.paint_button(Picto.on_button(button, "tick" if on else "no", 44),
-				Tokens.CASH_MINT if on else Tokens.GREY_BLOCK)
+		Style.box_button(button, "chosen" if on else "plain")
 	paint.call(bool(Settings.get_value(section, name_in, fallback)))
 	button.pressed.connect(func() -> void:
 		var on: bool = not bool(Settings.get_value(section, name_in, fallback))
@@ -221,22 +177,19 @@ func _toggle(icon: String, key: String, section: String, name_in: String, fallba
 
 
 func _quality() -> void:
-	var button: Button = _switch(_tile("star", "SET_QUALITY"))
+	var button: Button = _switch("SET_QUALITY")
 	var paint: Callable = func(value: String) -> void:
-		var high: bool = value != "low"
-		button.text = tr("SET_HIGH" if high else "SET_LOW")
-		UiKit.Style.paint_button(Picto.on_button(button, "star" if high else "bolt", 44),
-				Tokens.LOOT_GOLD if high else Tokens.SKY)
-	paint.call(str(Settings.get_value("video", "quality", "high")))
+		button.text = tr("SET_" + value.to_upper())
+	paint.call(Daylight.quality())
 	button.pressed.connect(func() -> void:
-		var value: String = "high" if str(Settings.get_value("video", "quality", "high")) == "low" else "low"
+		var value: String = {"high": "medium", "medium": "low", "low": "high"}[Daylight.quality()]
 		Settings.set_value("video", "quality", value)
 		paint.call(value))
 
 
-func _switch(row: HBoxContainer) -> Button:
-	var button: Button = UiKit.button(row, "", func() -> void: pass, UiKit.SMALL)
-	button.custom_minimum_size.x = 220
+func _switch(key: String) -> Button:
+	var button: Button = UiKit.button(_line(key), "", func() -> void: pass)
+	button.custom_minimum_size.x = 190
 	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return button
 
@@ -244,10 +197,4 @@ func _switch(row: HBoxContainer) -> Button:
 func _copy_log() -> void:
 	DisplayServer.clipboard_set(Log.recent())
 	_copy.text = tr("SET_COPIED")
-	Picto.on_button(_copy, "tick")
-	get_tree().create_timer(2.0).timeout.connect(_reset_copy)
-
-
-func _reset_copy() -> void:
-	_copy.text = tr("SET_COPY")
-	Picto.on_button(_copy, "copy")
+	get_tree().create_timer(2.0).timeout.connect(_copy.set_text.bind(tr("SET_COPY")))

@@ -1,6 +1,6 @@
 # The only way to trigger motion, sound and rumble: Feedback.play(&"event", position).
-# Also plays the adaptive music, the character noises and the radio announcer stings.
-# Local, cosmetic. Audio comes from tools/audio/ (task 2.17).
+# Also the character noises. The music is in scripts/audio/band.gd.
+# Local, cosmetic. Audio comes from tools/audio/.
 extends Node
 
 signal played(event: StringName, position: Vector3)
@@ -9,126 +9,59 @@ const SFX_DIR: String = "res://assets/audio/sfx/"
 ## Event name -> sound file name. Events not listed here are silent.
 ## ui_click and ui_focus are not game events: buttons play them.
 const SOUNDS: Dictionary[StringName, StringName] = {
-	&"claim_done": &"claim_done",
-	&"street_complete": &"street_complete",
-	&"cash_pickup": &"cash_pickup",
-	&"deposit": &"deposit",
-	&"crack_hit": &"crack_hit",
-	&"crack_miss": &"crack_miss",
-	&"crack_success": &"crack_success",
-	&"alarm": &"alarm",
-	&"alarm_trip": &"alarm",
-	&"owner_alert": &"owner_alert",
-	&"tackle_hit": &"tackle_hit",
-	&"ui_click": &"ui_click",
-	&"ui_focus": &"ui_focus",
-	&"rush_start": &"rush_start",
-	&"card_draw": &"card_draw",
-	&"card_play": &"card_play",
-	&"card_offer": &"card_draw",
-	&"income": &"deposit",
-	&"discard": &"card_play",
-	&"action_start": &"action_start",
-	&"grapple": &"grapple",
-	&"zip": &"zip",
-	&"smoke": &"smoke",
-	&"dart_fire": &"dart_fire",
-	&"dart_hit": &"dart_hit",
-	&"shot_oinkers": &"gun_oinkers",
-	&"shot_vaultie": &"gun_vaultie",
-	&"shot_sackett": &"gun_sackett",
-	&"shot_ching": &"gun_ching",
-	&"reload_oinkers": &"reload_oinkers",
-	&"reload_vaultie": &"reload_vaultie",
-	&"reload_sackett": &"reload_sackett",
-	&"reload_ching": &"reload_ching",
-	&"pouch_burst": &"pouch_burst",
-	&"hit_marker": &"hit_marker",
-	&"killed": &"knockdown",
-	&"respawn": &"get_up",
-	&"trap_set": &"trap_set",
-	&"splash": &"splash",
-	&"drop_incoming": &"drop_incoming",
-	&"drop_landed": &"drop_landed",
-	&"drop_taken": &"drop_taken",
-	&"debt": &"debt",
-	&"tax_day": &"tax_day",
-	&"collector": &"collector",
-	&"collector_failed": &"collector_failed",
-	&"tackle_start": &"tackle_start",
-	&"deed_taken": &"deed_taken",
-	&"deed_banked": &"deed_banked",
-	&"deed_returned": &"deed_returned",
-	&"swapped": &"swapped",
-	&"big_job": &"big_job",
-	&"sudden_death": &"sudden_death",
-	&"match_start": &"match_start",
-	&"player_back": &"player_back",
-	&"trap_triggered": &"glue",
-	&"toll_paid": &"toll",
-	&"toll_received": &"toll_received",
-	&"crack_tick": &"crack_tick",
-	&"get_up": &"get_up",
-	&"countdown_tick": &"countdown_tick",
-	&"knocked_down": &"knockdown",
-	&"match_win": &"win",
-	&"match_lose": &"lose",
-	&"oinkers_step": &"oinkers_step",
-	&"oinkers_oink": &"oinkers_oink",
-	&"oinkers_down": &"oinkers_down",
-	&"vaultie_step": &"vaultie_step",
-	&"vaultie_down": &"vaultie_down",
-	&"sackett_step": &"sackett_step",
-	&"sackett_down": &"sackett_down",
-	&"ching_step": &"ching_step",
-	&"ching_down": &"ching_down",
-	&"player_dropped": &"player_away",
-	&"player_left": &"player_away",
+	&"ui_click": &"ui_click", &"ui_focus": &"ui_focus", &"countdown_tick": &"countdown_tick",
+	&"match_start": &"match_start", &"day_start": &"day_start", &"last_call": &"last_call",
+	&"payday": &"payday_start", &"coin_tick": &"coin_tick", &"coin_shower": &"coin_shower",
+	&"empty_street": &"house_sigh", &"rank_up": &"rank_up", &"gift": &"rank_up",
+	&"match_win": &"win", &"match_lose": &"lose",
+	&"tower_warning": &"tower_warning", &"tower_fall": &"tower_fall", &"tower_landed": &"tower_land",
+	&"grab": &"grab", &"picked_up": &"grab", &"uprooted": &"uproot_pop", &"uprooted_gold": &"uproot_gold",
+	&"settled": &"lot_snap", &"put_down": &"house_land", &"hopped": &"swap_hop",
+	&"house_dropped": &"house_land", &"thrown": &"house_throw", &"house_landed": &"house_land",
+	&"house_splash": &"splash", &"fake_burst": &"glitter_burst",
+	&"set_complete": &"set_complete", &"set_lost": &"house_whimper", &"robbed": &"owner_alert",
+	&"tackle_start": &"tackle_start", &"tackle_hit": &"tackle_hit", &"tackle_miss": &"tackle_miss",
+	&"knocked_down": &"knockdown", &"get_up": &"get_up", &"stuck": &"stuck", &"splash": &"splash",
+	&"hit": &"wobble_hit", &"hit_marker": &"hit_marker", &"pouch_burst": &"pouch_burst",
+	&"mailbox_open": &"mailbox_open", &"got_card": &"card_draw", &"hooked": &"tackle_hit",
+	&"nope_bounce": &"nope_bounce",
+	&"card_hook": &"card_hook", &"card_skates": &"card_skates", &"card_glue": &"card_glue",
+	&"card_fake_house": &"card_fake", &"card_smoke": &"card_smoke", &"card_shutters": &"card_shutters",
+	&"card_nope": &"card_nope", &"card_deal_breaker": &"card_dealbreaker",
+	&"shot_oinkers": &"gun_oinkers", &"shot_vaultie": &"gun_vaultie",
+	&"shot_sackett": &"gun_sackett", &"shot_ching": &"gun_ching",
+	&"reload_oinkers": &"reload_oinkers", &"reload_vaultie": &"reload_vaultie",
+	&"reload_sackett": &"reload_sackett", &"reload_ching": &"reload_ching",
+	&"oinkers_step": &"oinkers_step", &"oinkers_oink": &"oinkers_oink", &"oinkers_down": &"oinkers_down",
+	&"vaultie_step": &"vaultie_step", &"vaultie_down": &"vaultie_down",
+	&"sackett_step": &"sackett_step", &"sackett_down": &"sackett_down",
+	&"ching_step": &"ching_step", &"ching_down": &"ching_down",
+	&"player_dropped": &"player_away", &"player_left": &"player_away", &"player_back": &"player_back",
 }
 ## Heard at full volume by everyone who receives the event, wherever it happened.
-const EVERYWHERE: Array[StringName] = [&"street_complete", &"alarm", &"rush_start", &"big_job",
-		&"drop_incoming", &"sudden_death", &"match_start", &"win", &"lose"]
-## The same sound does not restart within this time (alarm_trip and owner_alert arrive together).
-const COOLDOWN_MS: int = 80
-const HEARING_RANGE_M: float = 60.0
-const MUSIC_DIR: String = "res://assets/audio/music/"
-const TRACKS: Array[StringName] = [&"menu", &"loop", &"rush", &"results"]
-## The music sits well under the effects.
-const MUSIC_LEVEL: float = 0.45
-const DEFAULT_MUSIC: float = 0.6
-const CROSSFADE_S: float = 1.2
-## Music level while the announcer is on the air.
-const DUCK: float = 0.5
-## Event name -> [radio sting, seconds to wait so the event's own sound is heard first].
-const ANNOUNCEMENTS: Dictionary[StringName, Array] = {
-	&"alarm_trip": [&"announce_breakin", 0.9],
-	&"street_complete": [&"announce_street", 1.0],
-	&"big_job": [&"announce_bigjob", 0.7],
-	&"drop_incoming": [&"announce_drop", 0.8],
-	&"rush_start": [&"announce_rush", 0.9],
-	&"countdown": [&"announce_countdown", 0.0],
-	&"match_over": [&"announce_winner", 1.3],
-}
-const COUNTDOWN_S: int = 10
+const EVERYWHERE: Array[StringName] = [&"match_start", &"day_start", &"last_call", &"payday_start",
+		&"tower_warning", &"tower_land", &"set_complete", &"win", &"lose"]
+## The same sound does not restart within this time.
+const COOLDOWN_MS: int = 60
+const HEARING_RANGE_M: float = 55.0
+const Band := preload("res://scripts/audio/band.gd")
+## Heard all the time: never twice at exactly the same pitch.
+const VARIED: Array[StringName] = [&"oinkers_step", &"vaultie_step", &"sackett_step", &"ching_step", &"oinkers_oink",
+		&"gun_oinkers", &"gun_vaultie", &"gun_sackett", &"gun_ching", &"wobble_hit", &"house_land", &"grab", &"coin_tick",
+		&"tackle_hit", &"knockdown", &"ui_click", &"get_up"]
+const VARY: float = 0.07
 ## Ground covered between two step noises.
 const STRIDE_M: float = 1.6
 ## Further than this in one frame is a teleport, not a step.
 const JUMP_M: float = 2.0
 ## Oinkers oinks once in this many steps.
 const OINK_EVERY: int = 9
-const CRACK_TICK_MS: int = 220
 
 var _streams: Dictionary[StringName, AudioStream] = {}
 var _last_ms: Dictionary[StringName, int] = {}
-var _tracks: Dictionary[StringName, AudioStreamPlayer] = {}
-var _weights: Dictionary[StringName, float] = {}
-var _announcer: AudioStreamPlayer
-var _pending: StringName = &""
-var _pending_in: float = 0.0
+var _band: Band
 ## Per player: where they were, ground covered since the last step, steps taken, knocked down.
 var _movers: Dictionary[int, Dictionary] = {}
-var _counted: int = 0
-var _ticked_ms: int = 0
 
 
 func _ready() -> void:
@@ -137,106 +70,31 @@ func _ready() -> void:
 		return
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().node_added.connect(_on_node_added)
-	_announcer = AudioStreamPlayer.new()
-	add_child(_announcer)
-	for track: StringName in TRACKS:
-		var path: String = MUSIC_DIR + track + ".wav"
-		if not ResourceLoader.exists(path):
-			continue
-		var stream: AudioStreamWAV = load(path) as AudioStreamWAV
-		stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		stream.loop_end = int(stream.get_length() * stream.mix_rate)
-		var player: AudioStreamPlayer = AudioStreamPlayer.new()
-		player.stream = stream
-		add_child(player)
-		_tracks[track] = player
-		_weights[track] = 0.0
+	# Many loud things at once must not crackle.
+	var limiter: AudioEffectHardLimiter = AudioEffectHardLimiter.new()
+	limiter.ceiling_db = -1.0
+	AudioServer.add_bus_effect(0, limiter)
+	_band = Band.new()
+	add_child(_band)
 
 
-func _process(delta: float) -> void:
-	_update_music(delta)
-	_update_announcer(delta)
+func _process(_delta: float) -> void:
 	_update_match()
 
 
-## Which track fits what is on screen. A missing track leaves the match loop or silence.
-func _wanted_track() -> StringName:
-	if Game.state == Game.State.RESULTS:
-		return &"results"
-	if Game.state != Game.State.MATCH or Game.session == null:
-		return &"menu"
-	var phase: int = Game.session.phase()
-	var rushing: bool = phase == MatchSim.Phase.RUSH or phase == MatchSim.Phase.SUDDEN
-	return &"rush" if rushing and _tracks.has(&"rush") else &"loop"
-
-
-func _update_music(delta: float) -> void:
-	var wanted: StringName = _wanted_track()
-	var level: float = clampf(float(Settings.get_value("audio", "music", DEFAULT_MUSIC)), 0.0, 1.0) \
-			* MUSIC_LEVEL * (DUCK if _announcer.playing else 1.0)
-	for track: StringName in _tracks:
-		var player: AudioStreamPlayer = _tracks[track]
-		_weights[track] = move_toward(_weights[track], 1.0 if track == wanted else 0.0, delta / CROSSFADE_S)
-		if _weights[track] <= 0.0:
-			player.stop()
-			continue
-		player.volume_db = linear_to_db(maxf(level * _weights[track], 0.0001))
-		if not player.playing:
-			player.bus = _bus(&"Music")
-			player.play()
-
-
-func _announce(event_name: StringName) -> void:
-	if DisplayServer.get_name() == "headless" or not ANNOUNCEMENTS.has(event_name) \
-			or not bool(Settings.get_value("announcer", "voice", true)):
-		return
-	if event_name == &"drop_incoming" and not Rules.b(&"comeback.announce_drops"):
-		return
-	_pending = ANNOUNCEMENTS[event_name][0]
-	_pending_in = ANNOUNCEMENTS[event_name][1]
-
-
-func _update_announcer(delta: float) -> void:
-	if _pending.is_empty():
-		return
-	_pending_in -= delta
-	if _pending_in > 0.0:
-		return
-	var stream: AudioStream = _stream(_pending)
-	_pending = &""
-	if stream != null:
-		_announcer.stream = stream
-		_announcer.bus = _bus(&"Announcer")
-		_announcer.play()
-
-
-## Things the host sends no event for: steps, getting up, the dial and the last seconds.
+## Things the host sends no event for: steps, getting up and falling over.
 func _update_match() -> void:
 	var session: ClientSession = Game.session
 	var view: MatchView = Game.view
-	if Game.state != Game.State.MATCH or session == null or not is_instance_valid(view) \
-			or session.state.size() < StateBuilder.SECTIONS.size():
+	if session == null or not is_instance_valid(view) or session.state.size() < StateBuilder.SECTIONS.size():
 		_movers.clear()
-		_counted = 0
 		return
-	var now: int = Time.get_ticks_msec()
-	var safe: Dictionary = session.mine.get("safe", {})
-	# The listen lock is solved by ear, so no ticking over its click.
-	if not safe.is_empty() and str(safe.get("kind", "")) != "listen" and now - _ticked_ms >= CRACK_TICK_MS:
-		_ticked_ms = now
-		play(&"crack_tick")
-	var left: int = ceili(session.state["match"]["ends"] - session.time)
-	if session.phase() == MatchSim.Phase.RUSH and left > 0 and left <= COUNTDOWN_S and left != _counted:
-		if _counted == 0:
-			_announce(&"countdown")
-		_counted = left
-		play(&"countdown_tick")
 	var players: Dictionary = session.state["players"]
 	for peer: int in players:
 		var mine: bool = peer == session.my_id()
-		var body: Node3D = view.player if mine else view.avatars.get(peer) as Node3D
-		if body != null:
-			_follow(peer, players[peer], body.global_position, mine, session.time)
+		var at: Vector3 = view.position_of(peer)
+		if at != Vector3.INF:
+			_follow(peer, players[peer], at, mine, session.time)
 
 
 func _follow(peer: int, info: Dictionary, at: Vector3, mine: bool, time: float) -> void:
@@ -252,7 +110,7 @@ func _follow(peer: int, info: Dictionary, at: Vector3, mine: bool, time: float) 
 	var character: String = info["character"]
 	# Your own noises are not positional.
 	var where: Vector3 = Vector3.ZERO if mine else at
-	if down != mover["down"]:
+	if down != bool(mover["down"]):
 		mover["down"] = down
 		play(StringName(character + "_down") if down else &"get_up", where)
 	var flat: float = Vector2(moved.x, moved.z).length()
@@ -288,29 +146,71 @@ func _on_button_focus() -> void:
 ## A zero position plays a non-positional sound.
 func play(event: StringName, position: Vector3 = Vector3.ZERO) -> void:
 	played.emit(event, position)
-	_announce(event)
 	_sound(event, position)
 
 
 func event(type: String, data: Dictionary, me: int) -> void:
-	var event_name: StringName = StringName(type)
-	var position: Vector3 = data.get("pos", Vector3.ZERO)
-	played.emit(event_name, position)
-	_announce(event_name)
-	# What happens to the local player is not positional.
+	var who: int = data.get("player", 0)
+	var at: Vector3 = data.get("pos", Vector3.ZERO)
+	if at == Vector3.ZERO and who != 0 and is_instance_valid(Game.view):
+		at = Game.view.position_of(who)
+		at = Vector3.ZERO if at == Vector3.INF else at
+	played.emit(StringName(type), at)
 	# Our own shots were heard when we pulled the trigger.
-	if type.begins_with("shot_") and data.get("player", 0) == me:
+	if type.begins_with("shot_") and who == me:
 		return
-	var mine: bool = false
-	for key: String in ["player", "target", "from", "to"]:
-		mine = mine or data.get(key, 0) == me
+	var heard: StringName = StringName(type)
 	# The same event can be good or bad news, depending on who hears it.
-	var heard: StringName = event_name
-	if event_name == &"match_over":
-		heard = &"match_win" if data.get("winner", 0) == me else &"match_lose"
-	elif event_name == &"toll_paid" and data.get("to", 0) == me:
-		heard = &"toll_received"
-	_sound(heard, Vector3.ZERO if mine else position)
+	match type:
+		"match_over":
+			heard = &"match_win" if (data.get("winners", []) as Array).has(me) else &"match_lose"
+		"uprooted":
+			if data["owner"] == me:
+				_sound(&"robbed", Vector3.ZERO)
+			if data["golden"]:
+				heard = &"uprooted_gold"
+		"set_broken":
+			if who != me:
+				return
+			heard = &"set_lost"
+		"set_complete":
+			# Somebody else's set is worth a smaller noise.
+			if who != me:
+				heard = &"rank_up"
+		"hit":
+			# The shooter hears a tick; the one who was hit hears the wobble.
+			if who == me or data["target"] != me:
+				return
+	var mine: bool = who == me or data.get("target", 0) == me
+	_sound(heard, Vector3.ZERO if mine else at)
+
+
+## One sound at another pitch, for counting up.
+func play_pitched(event_name: StringName, pitch: float) -> void:
+	var stream: AudioStream = _stream(SOUNDS.get(event_name, event_name))
+	if stream == null or DisplayServer.get_name() == "headless":
+		return
+	var flat: AudioStreamPlayer = AudioStreamPlayer.new()
+	flat.stream = stream
+	flat.pitch_scale = pitch
+	flat.bus = _bus(&"SFX")
+	flat.finished.connect(flat.queue_free)
+	add_child(flat)
+	flat.play()
+
+
+## A sound that repeats until it is stopped (snoring, screaming). Null when there is none.
+func looped(sound: StringName) -> AudioStream:
+	var key: StringName = StringName(sound + "#")
+	if not _streams.has(key):
+		var found: AudioStreamWAV = _stream(sound) as AudioStreamWAV
+		if found == null:
+			return null
+		var endless: AudioStreamWAV = found.duplicate() as AudioStreamWAV
+		endless.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		endless.loop_end = int(found.get_length() * found.mix_rate)
+		_streams[key] = endless
+	return _streams[key]
 
 
 ## The named mix bus, or Master if it has not been made.
@@ -330,9 +230,13 @@ func _sound(event_name: StringName, position: Vector3) -> void:
 	if stream == null:
 		return
 	_last_ms[sound] = now
+	var pitch: float = randf_range(1.0 - VARY, 1.0 + VARY) if VARIED.has(sound) else 1.0
+	if EVERYWHERE.has(sound) or sound == &"owner_alert":
+		_band.duck()
 	if position == Vector3.ZERO or EVERYWHERE.has(sound):
 		var flat: AudioStreamPlayer = AudioStreamPlayer.new()
 		flat.stream = stream
+		flat.pitch_scale = pitch
 		flat.bus = _bus(&"UI" if String(sound).begins_with("ui_") else &"SFX")
 		flat.finished.connect(flat.queue_free)
 		# Menus stay audible while the game is paused.
@@ -342,6 +246,7 @@ func _sound(event_name: StringName, position: Vector3) -> void:
 	else:
 		var spatial: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 		spatial.stream = stream
+		spatial.pitch_scale = pitch
 		spatial.bus = _bus(&"SFX")
 		spatial.max_distance = HEARING_RANGE_M
 		spatial.position = position

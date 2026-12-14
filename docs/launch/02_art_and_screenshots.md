@@ -28,15 +28,15 @@ Capsules carry the game title as their only text: no quotes, awards or slogans.
 ## Screenshot list (take 10, use the best 6-8)
 Record at 1920x1080 fullscreen, High quality, in a real match. Keep the on-screen display visible. No debug panels.
 
-1. A tackle mid-air, coins and bills flying
-2. Cracking a safe, dial on screen, the owner running in behind
-3. All four characters racing for a drop at the clock tower
-4. A player carrying a stolen deed across a bridge, being chased
-5. A finished street with the owner's flags and toll signs
-6. Riding a zip line over the canal
-7. Smoke bomb cloud at a rival's building
-8. Someone stuck in a glue trap
-9. Vault Rush lighting with the banner showing
-10. The results and awards screen
+1. A thief running down a neon street with a screaming pizza shop on their head, the owner right behind
+2. The same, mid-dive: the owner tackles, the shop flies
+3. Uprooting a shop, the "let go" dial on screen
+4. Three players fighting over the tower under the clock
+5. A full street with three donut shops, seen from above at payday
+6. A shop floating away in the canal
+7. The fake shop blowing up in a thief's face
+8. All four characters in the waiting room
+9. The last 20 seconds: red sky, everyone running home
+10. The results page of the Gazette
 
 Screenshot 1 is what most people see first: pick the clearest, loudest one.

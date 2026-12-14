@@ -1,163 +1,197 @@
-# Turns buttons into requests: card selection, using the selected card, the E prompt at the
-# target, discarding and tackling. Card control is always manual (spec 4.4).
+# Turns buttons into requests: E for houses and mailboxes, click to throw, Q for the card, F to
+# tackle. One button always does the one obvious thing in front of you.
 class_name ActionController
 extends Node
 
-signal picker_wanted(title: String, options: Array, chosen: Callable)
-
-const BUILDING_CARDS: Array[String] = ["deed", "alarm", "crowbar", "big_job", "swap_meet",
-		"neon_sign", "double_lock", "sticky_step", "open_title", "quick_sale", "buyout", "condemned"]
+const Combo := preload("res://scripts/match/throw_arc.gd")
 
 var session: ClientSession
 var view: MatchView
-var selected: int = 0
 var enabled: bool = true
-var _holding: bool = false
-## Seconds since this safe was first shown; presses are timed with it.
-var safe_age: float = 0.0
-var _safe_of: String = ""
-var _discard_s: float = 0.0
+
+## The house being pulled right now as this machine sees it: {house, seconds, held, rob, start}. Timed on the match clock,
+## which a stutter of this computer does not run ahead of.
+var _pull: Dictionary = {}
+var _target: int = 0
+var _arc: Combo
 
 
-func hand() -> Array:
-	return session.mine.get("hand", [])
+func _ready() -> void:
+	_arc = Combo.new()
+	add_child(_arc)
 
 
-func card() -> Dictionary:
-	var cards: Array = hand()
-	return cards[selected] if selected < cards.size() else {}
+func own_action() -> Dictionary:
+	return _pull
+
+
+func drop_action() -> void:
+	_pull = {}
+
+
+func carrying() -> int:
+	return int(session.me().get("carrying", 0))
+
+
+func card() -> String:
+	return str(session.mine.get("card", ""))
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not enabled or session.me().is_empty():
+	if not enabled or session.me().is_empty() or not running():
 		return
-	if not session.mine.get("safe", {}).is_empty():
-		if event.is_action_pressed(&"interact") or event.is_action_pressed(&"play_card") \
-				or event.is_action_pressed(&"shoot"):
-			session.request("press", {"t": safe_age, "rtt": Net.rtt})
-		elif event.is_action_pressed(&"discard"):
-			session.request("leave")
-		return
-	var count: int = maxi(hand().size(), 1)
-	for slot: int in 7:
-		if event.is_action_pressed("card_slot_%d" % (slot + 1)) and slot < hand().size():
-			selected = slot
-	if event.is_action_pressed(&"card_next"):
-		selected = (selected + 1) % count
-	elif event.is_action_pressed(&"card_prev"):
-		selected = (selected + count - 1) % count
-	elif event.is_action_pressed(&"play_card"):
-		play()
-	elif event.is_action_pressed(&"interact"):
-		var found: Dictionary = context()
-		if not found.is_empty():
-			_holding = true
-			(found["act"] as Callable).call()
-	elif event.is_action_released(&"interact") and _holding:
-		_holding = false
-		if not session.me().get("action", {}).is_empty():
-			session.request("cancel")
-	elif event.is_action_pressed(&"pick_left"):
-		session.request("pick", {"index": 0})
-	elif event.is_action_pressed(&"pick_right"):
-		session.request("pick", {"index": 1})
+	if event.is_action_pressed(&"interact"):
+		if not _pull.is_empty():
+			# Toggle mode: the second press lets go.
+			_let_go()
+		else:
+			_use()
+	elif event.is_action_released(&"interact") and not _toggles():
+		_let_go()
+	elif event.is_action_pressed(&"shoot") and carrying() != 0:
+		session.send_move(view.player.global_position, view.camera.yaw)
+		session.request("throw", {"dir": view.aim_flat()})
+		view.gunplay.hold_fire(0.45)
 	elif event.is_action_pressed(&"tackle"):
 		view.tackle()
+	elif event.is_action_pressed(&"card") and not card().is_empty():
+		session.send_move(view.player.global_position, view.camera.yaw)
+		session.request("card", {"dir": view.aim_flat(), "house": _target})
 
 
-func _process(delta: float) -> void:
-	var safe: Dictionary = session.mine.get("safe", {})
-	var key: String = str(safe.get("building", "")) + str(safe.get("start", ""))
-	if key != _safe_of:
-		_safe_of = key
-		safe_age = 0.0
-	else:
-		safe_age += delta
-	selected = clampi(selected, 0, maxi(hand().size() - 1, 0))
-	if enabled and Input.is_action_pressed(&"discard") and not card().is_empty():
-		_discard_s += delta
-		if _discard_s >= 0.5:
-			_discard_s = -999.0
-			session.request("discard", {"uid": card()["uid"]})
-	elif not Input.is_action_pressed(&"discard"):
-		_discard_s = 0.0
+func running() -> bool:
+	return session.phase() in [MatchSim.Phase.WARMUP, MatchSim.Phase.DAY]
 
 
-## The play-card button: cards that take effect from where you stand.
-func play() -> void:
-	var held: Dictionary = card()
-	if held.is_empty():
+func _toggles() -> bool:
+	return bool(Settings.get_value("accessibility", "toggle_interact", false))
+
+
+func _use() -> void:
+	var found: Dictionary = context()
+	if found.is_empty():
 		return
-	var id: String = held["id"]
-	var args: Dictionary = {"uid": held["uid"]}
-	if BUILDING_CARDS.has(id):
-		view.toast(tr("HINT_HOLD_AT_DOOR"))
-		return
-	if CardDB.get_card(id).get("target", "") == "rival":
-		var rivals: Array = []
-		for peer: int in session.state["players"]:
-			if peer != session.my_id():
-				rivals.append([view.player_label(peer), peer])
-		picker_wanted.emit(tr("PICK_RIVAL_ANY") if id != "collector" else tr("PICK_RIVAL"), rivals,
-				func(peer: int) -> void:
-					session.request("use", {"uid": held["uid"], "rival": peer}))
-		return
-	match id:
-		"smoke_bomb":
-			args["point"] = view.player.global_position + view.aim_flat() * Rules.f(&"smoke_bomb.throw_m")
-		"stun_dart":
-			args["dir"] = view.aim_flat()
-		"grapple":
-			args["point"] = view.aim_landing(Rules.f(&"grapple.range_m"))
-	session.request("use", args)
+	session.send_move(view.player.global_position, view.camera.yaw)
+	match str(found["kind"]):
+		"rob", "take", "move":
+			var house: Dictionary = session.state["houses"][found["house"]]
+			var seconds: float = Rules.f(&"houses.grab_s")
+			if found["kind"] == "rob":
+				seconds = float((Rules.value(&"houses.uproot_s") as Array)[int(house["floors"]) - 1])
+			elif found["kind"] == "move":
+				seconds = Rules.f(&"houses.own_grab_s")
+			_pull = {"house": found["house"], "seconds": seconds, "held": 0.0, "rob": found["kind"] == "rob",
+					"start": session.time, "seen": false}
+			session.request("grab", {"house": found["house"]})
+			if found["kind"] == "rob":
+				Feedback.play(&"grab")
+		"mail":
+			session.request("mail", {"box": found["box"]})
+		"put", "swap":
+			session.request("put", {"swap": found.get("house", 0)})
 
 
-## What E would do right now: {prompt, act}, or empty.
+func _let_go() -> void:
+	if _pull.is_empty():
+		return
+	# A quick tap is enough for a loose house: only robberies need the button held.
+	if not _pull["rob"]:
+		return
+	session.request("release", {"held": session.time - float(_pull["start"])})
+	_pull = {}
+
+
+func _process(_delta: float) -> void:
+	if view.player == null or session.me().is_empty():
+		return
+	_tick_pull()
+	_target = _find_target()
+	var me: Dictionary = session.me()
+	var floors: int = 0
+	if me["carrying"] != 0 and session.state["houses"].has(me["carrying"]):
+		floors = session.state["houses"][me["carrying"]]["floors"]
+	_arc.show_for(view, floors if enabled and running() and Input.is_action_pressed(&"aim") else 0)
+
+
+func _tick_pull() -> void:
+	if _pull.is_empty():
+		return
+	_pull["held"] = session.time - float(_pull["start"])
+	var action: Dictionary = session.me().get("action", {})
+	if not action.is_empty():
+		_pull["seen"] = true
+	# Over on the host: done, or somebody knocked us away.
+	var late: bool = float(_pull["held"]) > float(_pull["seconds"]) + 0.6 + Net.rtt
+	if carrying() != 0 or session.time < session.me()["down"] or (action.is_empty() and _pull["seen"]) or late \
+			or not session.state["houses"].has(_pull["house"]) or not running():
+		_pull = {}
+	elif not enabled:
+		_let_go()
+
+
+func target_house() -> int:
+	return _target if enabled and _pull.is_empty() else 0
+
+
+## The nearest house within reach, with those in front of the camera first.
+func _find_target() -> int:
+	if carrying() != 0 or session.time < session.me()["down"]:
+		return 0
+	var at: Vector3 = view.player.global_position
+	var forward: Vector3 = view.aim_flat()
+	var best: int = 0
+	var score: float = INF
+	var houses: Dictionary = session.state["houses"]
+	for id: int in houses:
+		var house: Dictionary = houses[id]
+		if not house["at"] in [Houses.LOT, Houses.GROUND, Houses.WATER]:
+			continue
+		var there: Vector3 = Houses.water_point(house, session.time) if house["at"] == Houses.WATER else house["pos"]
+		var offset: Vector3 = TownLayout.flat(there - at)
+		var distance: float = offset.length()
+		if distance > Rules.f(&"houses.reach_m"):
+			continue
+		var value: float = distance - offset.normalized().dot(forward) * 1.6
+		if value < score:
+			score = value
+			best = id
+	return best
+
+
+## What E would do right now: {kind, prompt, house or box}, or empty.
 func context() -> Dictionary:
-	# Nothing can be used during the warm-up count, so offer nothing.
-	if session.me().is_empty() or view.layout == null or session.phase() < 2:
+	if session.me().is_empty() or not running() or view.player == null:
 		return {}
 	var at: Vector3 = view.player.global_position
-	var reach: float = Rules.f(&"interact.range_m")
-	var held: Dictionary = card()
-	var board: Dictionary = session.state.get("board", {})
-	var crate: Dictionary = board.get("crate", {})
-	if not crate.is_empty() and crate["landed"] and CityLayout.flat_distance(at, Drops.SPOT) <= reach:
-		return _option("PROMPT_CRATE", func() -> void: session.request("crate"))
-	for line: Dictionary in view.layout.ziplines:
-		if CityLayout.flat_distance(at, line["from"]) <= reach:
-			return _option("PROMPT_ZIP", func() -> void: session.request("zip"))
-	if held.is_empty():
-		held = {"id": "", "uid": 0}
-	if CityLayout.flat_distance(at, view.own_vault()) <= view.layout.n("vault_zone_m") and held["id"] == "cash_bundle":
-		return _option("PROMPT_CASH", func() -> void: session.request("cash", {"uid": held["uid"]}))
-	var building: String = view.layout.building_near(at, reach)
-	if building.is_empty():
+	var slot: int = view.my_slot()
+	if carrying() != 0:
+		if view.layout.street_at(at) != slot:
+			return {"kind": "put", "prompt": "PROMPT_PUT"}
+		var street: Array = session.street(slot)
+		if street.size() < Rules.i(&"houses.lots"):
+			return {"kind": "put", "prompt": "PROMPT_PLACE"}
+		var weakest: int = _nearest_own(street, at)
+		return {"kind": "swap", "prompt": "PROMPT_SWAP", "house": weakest} if weakest != 0 else {}
+	for box: int in view.layout.mailboxes.size():
+		if TownLayout.flat_distance(at, view.layout.mailboxes[box]) <= Rules.f(&"cards.mailbox_reach_m") \
+				and session.time >= float(session.state["items"]["mail"][box]) and card().is_empty():
+			return {"kind": "mail", "prompt": "PROMPT_MAIL", "box": box}
+	if _target == 0:
 		return {}
-	var job: Dictionary = board.get("job", {})
-	if job.get("thief", 0) == session.my_id() and view.layout.buildings[building]["street"] == job["street"] \
-			and not job["done"].has(building) and board["owners"][building] != session.my_id():
-		return _option("PROMPT_JOB", func() -> void: session.request("job", {"target": building}))
-	if not BUILDING_CARDS.has(held["id"]):
-		return {}
-	var use: Callable = func() -> void: session.request("use", {"uid": held["uid"], "target": building})
-	if held["id"] == "swap_meet":
-		use = func() -> void: _pick_swap(held["uid"], building)
-	return _option("PROMPT_" + str(held["id"]).to_upper(), use)
+	var house: Dictionary = session.state["houses"][_target]
+	if house["at"] != Houses.LOT:
+		return {"kind": "take", "prompt": "PROMPT_TAKE", "house": _target}
+	if house["slot"] == slot:
+		return {"kind": "move", "prompt": "PROMPT_MOVE", "house": _target}
+	return {"kind": "rob", "prompt": "PROMPT_ROB", "house": _target}
 
 
-func _pick_swap(uid: int, building: String) -> void:
-	var options: Array = []
-	for id: String in session.state["board"]["owners"]:
-		if session.state["board"]["owners"][id] == session.my_id():
-			options.append([view.building_label(id), id])
-	if options.is_empty():
-		view.toast(tr("HINT_NO_BUILDING"))
-		return
-	_holding = false
-	picker_wanted.emit(tr("PICK_BUILDING"), options, func(own: String) -> void:
-		session.request("use", {"uid": uid, "target": building, "own": own}))
-
-
-func _option(key: String, act: Callable) -> Dictionary:
-	return {"prompt": tr(key), "act": act}
+func _nearest_own(street: Array, at: Vector3) -> int:
+	var best: int = 0
+	var near: float = 4.6
+	for entry: Array in street:
+		var distance: float = TownLayout.flat_distance(at, entry[1]["pos"])
+		if distance < near:
+			near = distance
+			best = entry[0]
+	return best

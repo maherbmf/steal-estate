@@ -1,1 +1,0 @@
-{"id": "blackout", "name": "MOD_BLACKOUT", "desc": "MOD_BLACKOUT_DESC", "rules": {"crack": {"alarm_reveal_s": 16}, "glue_trap": {"visible_m": 3}}, "dark": true}

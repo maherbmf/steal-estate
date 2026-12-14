@@ -211,23 +211,27 @@ func _build_ui() -> void:
 	_mic_layer = CanvasLayer.new()
 	_mic_layer.visible = false
 	add_child(_mic_layer)
-	var badge: Control = Control.new()
-	badge.set_anchors_preset(Control.PRESET_CENTER_LEFT)
-	badge.position = Vector2(24, 0)
+	var badge: PanelContainer = PanelContainer.new()
+	badge.add_theme_stylebox_override(&"panel", UiKit.Style.sheet(12.0))
+	badge.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT, Control.PRESET_MODE_MINSIZE, 48)
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_mic_layer.add_child(badge)
-	Picto.strip(badge, ["speaker"], 72.0)
+	Picto.strip(badge, ["speaker"], 46.0)
 	_panel_layer = CanvasLayer.new()
 	_panel_layer.layer = 2
 	_panel_layer.visible = false
 	add_child(_panel_layer)
+	var holder: PanelContainer = PanelContainer.new()
+	holder.theme = UiKit.Style.theme()
+	holder.add_theme_stylebox_override(&"panel", UiKit.Style.sheet(28.0))
+	holder.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	holder.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	holder.offset_left = 48
+	holder.offset_bottom = -48
+	_panel_layer.add_child(holder)
 	_panel = VBoxContainer.new()
-	_panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_panel.offset_left = 24
-	_panel.offset_bottom = -24
 	_panel.add_theme_constant_override(&"separation", 10)
-	_panel_layer.add_child(_panel)
+	holder.add_child(_panel)
 
 
 ## The voice buttons sit beside the pause menu, and hide under its help and settings screens.
@@ -253,17 +257,14 @@ func _fill_panel() -> void:
 		_panel.remove_child(child)
 		child.queue_free()
 	var on: bool = enabled()
-	var master: Button = UiKit.button(_panel, tr("VOICE_CHAT"), _toggle, UiKit.SMALL)
-	UiKit.Style.paint_button(Picto.on_button(master, "tick" if on else "no", 44),
-			Tokens.CASH_MINT if on else Tokens.GREY_BLOCK)
+	UiKit.button(_panel, tr("VOICE_CHAT") + ": " + tr("SET_ON" if on else "SET_OFF"), _toggle, "chosen" if on else "plain")
 	if not on:
 		return
-	Picto.strip(_panel, ["&push_to_talk", ">", "speaker"], 56.0, true)
+	Picto.strip(_panel, ["&push_to_talk", "speaker"], 42.0)
 	for peer: int in view.session.state.get("players", {}):
 		if peer != view.session.my_id():
-			var button: Button = UiKit.button(_panel, view.player_label(peer),
-					_mute.bind(peer), UiKit.SMALL)
-			Picto.on_button(button, "no" if muted.has(peer) else "speaker", 44)
+			UiKit.button(_panel, "%s  %s" % [view.player_label(peer), tr("LOBBY_UNMUTE" if muted.has(peer) else "LOBBY_MUTE")],
+					_mute.bind(peer), "chosen" if muted.has(peer) else "plain")
 
 
 func _toggle() -> void:

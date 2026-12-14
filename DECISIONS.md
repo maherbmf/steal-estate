@@ -36,3 +36,11 @@ Format: date | area | decision | why | who decided
 | 2026-12-13 | Time trials | 3 courses, star targets and a 5 s alarm penalty as suggested in data/trials/courses.json | Spec 4.18 says courses are shown to the humans first | Not yet approved |
 | 2026-12-13 | Shooting | Third-person shooter with health, death and respawn; each money character has its own weapon. Overrides spec 18 "no weapons" (still no blood or gore) | Owner asked | Owner; numbers not yet approved |
 | 2026-12-13 | Look | Semi-realistic city with downloaded CC0 textures and sky; money-object characters kept | Owner: it looked like Roblox | Owner |
+| 2026-12-14 | Rules | Rule set v3 replaces the card game (docs/RULES_V3.md), built in full without the grey-box test first | Owner: not balanced, not fun, not clear | Owner |
+| 2026-12-14 | Look | World "stylish heist at dusk", interface "property paperwork", faces made from the building, same four characters but sharper | Owner: the toy version felt childish; picked from pictures | Owner |
+| 2026-12-14 | Fonts | Windows' own fonts are used by name (Georgia, Courier New, Impact, Bahnschrift, Segoe Script), none are shipped | No download or licence needed. On Linux or Steam Deck other fonts would appear | Claude, not yet approved |
+| 2026-12-14 | Netcode | The host sends changed fields only; positions go as packed numbers | 44 KB a second per player with six players was over budget | Claude |
+| 2026-12-14 | Testing | Computer test players exist only behind --test-players, never in the menus | Standing decision: no bots | Claude, per owner |
+| 2026-12-14 | Audio | Noir jazz in D minor and sounds modelled on real materials; bright toy sounds and the announcer are gone | Owner asked for more mature, rich and matching audio | Owner |
+| 2026-12-14 | Graphics | Screen-space bounce light and volumetric haze, not full global illumination (SDFGI) | Compared on the same views: SDFGI cost 2.4 ms more and made the dusk muddy | Claude |
+| 2026-12-14 | Graphics | Multisampling plus SMAA instead of temporal smoothing | No ghost trails behind fast characters and shops | Claude |

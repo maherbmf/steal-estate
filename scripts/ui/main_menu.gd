@@ -1,125 +1,121 @@
-# First screen: name, practice, LAN host and join, Steam, test floor. Local only.
+# First screen: the town at dusk and one sheet of paper: the title, what to do, and your signature.
+# Local only.
 class_name MainMenu
 extends Node
 
-const Art := preload("res://scripts/art/card_icons.gd")
-const Backdrop := preload("res://scripts/ui/backdrop.gd")
-const Logo := preload("res://scripts/ui/logo.gd")
+const Style := preload("res://scripts/art/ui_theme.gd")
+const Town := preload("res://scripts/ui/menu_town.gd")
 const Help := preload("res://scripts/ui/help_screen.gd")
 const Picto := preload("res://scripts/ui/picto.gd")
 const SettingsScreen := preload("res://scripts/ui/settings_screen.gd")
-const Trials := preload("res://scripts/trials/course_select.gd")
 const Profile := preload("res://scripts/meta/profile.gd")
 const ProfileScreen := preload("res://scripts/ui/profile_screen.gd")
 const CollectionScreen := preload("res://scripts/ui/collection_screen.gd")
 
 var _status: Label
-var _status_icon: TextureRect
 var _name: LineEdit
 var _address: LineEdit
+var _main: VBoxContainer
+var _lan: VBoxContainer
 
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	add_child(Town.new())
+	Profile.watch()
 	var canvas: CanvasLayer = CanvasLayer.new()
 	canvas.layer = 5
 	add_child(canvas)
-	var backdrop: Control = Backdrop.new()
-	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
-	canvas.add_child(backdrop)
-	var centre: CenterContainer = CenterContainer.new()
-	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
-	canvas.add_child(centre)
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override(&"separation", 96)
-	centre.add_child(row)
+	# Taller than the screen, so that the tilted sheet runs off both edges.
+	var paper: PanelContainer = PanelContainer.new()
+	paper.theme = Style.theme()
+	paper.add_theme_stylebox_override(&"panel", Style.sheet(0.0))
+	paper.anchor_bottom = 1.0
+	paper.offset_left = 84
+	paper.offset_right = 84 + 700
+	paper.offset_top = -60
+	paper.offset_bottom = 60
+	paper.rotation_degrees = -1.6
+	canvas.add_child(paper)
+	var edge: MarginContainer = MarginContainer.new()
+	for side: StringName in [&"margin_left", &"margin_right"]:
+		edge.add_theme_constant_override(side, 76)
+	edge.add_theme_constant_override(&"margin_top", 140)
+	edge.add_theme_constant_override(&"margin_bottom", 130)
+	paper.add_child(edge)
+	var column: VBoxContainer = VBoxContainer.new()
+	column.add_theme_constant_override(&"separation", 0)
+	edge.add_child(column)
+	_title(column)
 
-	var show: VBoxContainer = VBoxContainer.new()
-	show.alignment = BoxContainer.ALIGNMENT_CENTER
-	show.add_theme_constant_override(&"separation", 30)
-	row.add_child(show)
-	show.add_child(Logo.new())
-	var crew: HBoxContainer = HBoxContainer.new()
-	crew.alignment = BoxContainer.ALIGNMENT_CENTER
-	show.add_child(crew)
-	for id: String in ["oinkers", "vaultie", "sackett", "ching"]:
-		Art.rect(crew, Art.portrait(id), 208.0)
-	var mine: HBoxContainer = HBoxContainer.new()
-	mine.alignment = BoxContainer.ALIGNMENT_CENTER
-	mine.add_theme_constant_override(&"separation", 24)
-	show.add_child(mine)
-	for entry: Array in [["MENU_PROFILE", "person", ProfileScreen], ["MENU_COLLECTION", "crown", CollectionScreen]]:
-		var open: Button = UiKit.button(mine, tr(entry[0]), _open_meta.bind(entry[2]), UiKit.SMALL)
-		UiKit.Style.paint_button(Picto.on_button(open, entry[1], 56), Tokens.LOOT_GOLD)
-	Profile.watch()
-
-	var column: VBoxContainer = UiKit.panel(row)
-	column.custom_minimum_size.x = 700
-	column.add_theme_constant_override(&"separation", 16)
-	_name = _field(column, "person", tr("MENU_NAME"), Game.player_name())
-	var solo: HBoxContainer = HBoxContainer.new()
-	solo.add_theme_constant_override(&"separation", 16)
-	column.add_child(solo)
-	var practice: Button = UiKit.button(solo, tr("MENU_PRACTICE"), _go.bind(Game.practice), 44)
-	practice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	Picto.on_button(practice, "play", 60)
-	practice.grab_focus.call_deferred()
-	var trials: Button = UiKit.button(solo, tr("MENU_TRIALS"), _open_trials.bind(false), 44)
-	trials.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	UiKit.Style.paint_button(Picto.on_button(trials, "trophy", 60), Tokens.LOOT_GOLD)
-	Picto.on_button(UiKit.button(column, tr("MENU_HOST_LAN"), _go.bind(Game.host_lan)), "network")
-	_address = _field(column, "pin", tr("MENU_ADDRESS"), Settings.get_value("player", "address", "127.0.0.1"))
-	var join: Button = UiKit.button(column, tr("MENU_JOIN_LAN"), _go.bind(func() -> void:
+	UiKit.gap(column, 34)
+	UiKit.rule(column, 5)
+	UiKit.gap(column, 30)
+	_main = VBoxContainer.new()
+	_main.add_theme_constant_override(&"separation", 14)
+	column.add_child(_main)
+	var learned: bool = Settings.get_value("player", "learned", false)
+	var steam: bool = SteamService.is_available()
+	# The first line is the right one to press: the lesson once, after that a game with friends.
+	var friends: Array = ["MENU_PLAY_FRIENDS", _go.bind(Game.host_steam) if steam else _show_lan.bind(true)]
+	var learn: Array = ["MENU_LEARN", _go.bind(Game.learn)]
+	var lines: Array = [friends, learn] if learned else [learn, friends]
+	if steam:
+		lines.insert(1 if learned else 2, ["MENU_QUICK_MATCH", _go.bind(Game.quick_match)])
+		lines.append(["MENU_SAME_HOUSE", _show_lan.bind(true)])
+	for entry: Array in lines:
+		UiKit.line(_main, tr(entry[0]), entry[1], 54 if entry == lines[0] else 46)
+	_lan = VBoxContainer.new()
+	_lan.add_theme_constant_override(&"separation", 14)
+	_lan.visible = false
+	column.add_child(_lan)
+	UiKit.line(_lan, tr("MENU_HOST_LAN"), _go.bind(Game.host_lan), 50)
+	UiKit.line(_lan, tr("MENU_JOIN_LAN"), _go.bind(func() -> void:
 		Settings.set_value("player", "address", _address.text)
-		Game.join_lan(_address.text)))
-	UiKit.Style.paint_button(Picto.on_button(join, "join"), Tokens.CASH_MINT)
-	var steam: Button = UiKit.button(column, tr("MENU_HOST_STEAM"), _go.bind(Game.host_steam))
-	Picto.on_button(steam, "friends")
-	steam.disabled = not SteamService.is_available()
-	if steam.disabled:
-		Picto.on_button(steam, "unplug")
-		steam.tooltip_text = tr("MENU_NO_STEAM")
-	var quick: Button = UiKit.button(column, tr("MENU_QUICK_MATCH"), _go.bind(Game.quick_match), UiKit.SMALL)
-	Picto.on_button(quick, "friends")
-	quick.disabled = steam.disabled
-	var last: GridContainer = GridContainer.new()
-	last.columns = 2
-	last.add_theme_constant_override(&"h_separation", 16)
-	last.add_theme_constant_override(&"v_separation", 16)
-	column.add_child(last)
-	var floor_button: Button = UiKit.button(last, tr("MENU_TEST_FLOOR"), Game.open_test_level, UiKit.SMALL)
-	floor_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	UiKit.Style.paint_button(Picto.on_button(floor_button, "cone", 44), Tokens.SKY)
-	var help: Button = UiKit.button(last, tr("MENU_HELP"), func() -> void: add_child(Help.new()), UiKit.SMALL)
-	help.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	UiKit.Style.paint_button(Picto.on_button(help, "help", 44), Tokens.CASH_MINT)
-	var setup: Button = UiKit.button(last, tr("MENU_SETTINGS"), _open_settings.bind(last), UiKit.SMALL)
-	setup.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	UiKit.Style.paint_button(Picto.on_button(setup, "gear", 44), Tokens.LOOT_GOLD)
-	var quit: Button = UiKit.button(last, tr("MENU_QUIT"), get_tree().quit, UiKit.SMALL)
-	quit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	UiKit.Style.paint_button(Picto.on_button(quit, "power", 44), Tokens.ALARM_RED)
-	var message: HBoxContainer = HBoxContainer.new()
-	message.alignment = BoxContainer.ALIGNMENT_CENTER
-	column.add_child(message)
-	_status_icon = Art.rect(message, Art.icon("warn"), 52.0)
-	_status = UiKit.label(message, Game.take_message(), UiKit.SMALL, Tokens.INK)
-	message.visible = not _status.text.is_empty()
-	# First launch offers the tutorial; a finished trial can come back to the course list.
-	if Game.trials_wanted:
-		Game.trials_wanted = false
-		_open_trials.call_deferred(false)
-	elif not Settings.get_value("trials", "offered", false):
-		_open_trials.call_deferred(true)
+		Game.join_lan(_address.text)), 46)
+	_address = _field(_lan, "MENU_ADDRESS", str(Settings.get_value("player", "address", "127.0.0.1")), 40)
+	UiKit.line(_lan, tr("MENU_BACK"), _show_lan.bind(false), UiKit.TEXT)
+
+	_status = UiKit.typed(column, Game.take_message(), UiKit.SMALL, Tokens.ALARM_RED)
+	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_status.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
+	UiKit.gap(column, 16)
+	_name = _field(column, "MENU_NAME", Game.player_name(), 16)
+	_name.add_theme_font_override(&"font", Style.hand_font())
+	_name.add_theme_font_size_override(&"font_size", 36)
+	UiKit.gap(column, 30)
+	var small: HFlowContainer = HFlowContainer.new()
+	small.add_theme_constant_override(&"h_separation", 30)
+	column.add_child(small)
+	for entry: Array in [["MENU_HELP", _open.bind(Help)], ["MENU_COLLECTION", _open.bind(CollectionScreen)],
+			["MENU_PROFILE", _open.bind(ProfileScreen)], ["MENU_SETTINGS", _open.bind(SettingsScreen)],
+			["MENU_QUIT", get_tree().quit]]:
+		var made: Button = UiKit.line(small, tr(entry[0]), entry[1], 27)
+		made.add_theme_font_override(&"font", Style.type_font())
+	(_main.get_child(0) as Button).grab_focus.call_deferred()
 
 
-func _open_trials(offer: bool) -> void:
-	var screen: Trials = Trials.new()
-	screen.offer = offer
-	add_child(screen)
+## The two words of the title, big and tight, with a stamp across the corner.
+func _title(column: VBoxContainer) -> void:
+	var holder: Control = Control.new()
+	holder.custom_minimum_size.y = 236
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(holder)
+	var words: PackedStringArray = tr("GAME_TITLE").split(" ", false, 1)
+	for index: int in words.size():
+		var word: Label = UiKit.label(holder, words[index], 138)
+		word.position = Vector2(-6, index * 112 - 34)
+	var mark: Label = UiKit.stamp(holder, tr("MENU_STAMP"), 62, -13.0)
+	mark.position = Vector2(352, 92)
 
 
-func _open_meta(script: GDScript) -> void:
+func _show_lan(on: bool) -> void:
+	_lan.visible = on
+	_main.visible = not on
+	((_lan if on else _main).get_child(0) as Control).grab_focus()
+
+
+func _open(script: GDScript) -> void:
 	var from: Control = get_viewport().gui_get_focus_owner()
 	var screen: Node = script.new()
 	if from != null:
@@ -127,30 +123,21 @@ func _open_meta(script: GDScript) -> void:
 	add_child(screen)
 
 
-## The gear is the third button of the bottom grid; focus returns to it on the way back.
-func _open_settings(grid: GridContainer) -> void:
-	var screen: SettingsScreen = SettingsScreen.new()
-	screen.closed.connect((grid.get_child(2) as Button).grab_focus)
-	add_child(screen)
-
-
 func _input(event: InputEvent) -> void:
 	Picto.watch(event)
+	if event.is_action_pressed(&"ui_cancel") and _lan.visible:
+		_show_lan(false)
 
 
-## A picture instead of a caption; the words show on hover and while the box is empty.
-func _field(parent: Node, icon: String, caption: String, value: String) -> LineEdit:
+## A caption and a line to fill in.
+func _field(parent: Node, key: String, value: String, longest: int) -> LineEdit:
 	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override(&"separation", 16)
+	row.add_theme_constant_override(&"separation", 18)
 	parent.add_child(row)
-	var picture: TextureRect = Art.rect(row, Art.icon(icon), 64.0)
-	picture.tooltip_text = caption
-	picture.mouse_filter = Control.MOUSE_FILTER_PASS
+	UiKit.typed(row, tr(key), 26, Tokens.INK_SOFT)
 	var field: LineEdit = LineEdit.new()
 	field.text = value
-	field.placeholder_text = caption
-	field.tooltip_text = caption
-	field.max_length = 40
+	field.max_length = longest
 	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	field.add_theme_font_size_override(&"font_size", UiKit.SMALL)
 	row.add_child(field)
@@ -160,6 +147,4 @@ func _field(parent: Node, icon: String, caption: String, value: String) -> LineE
 func _go(action: Callable) -> void:
 	Settings.set_value("player", "name", _name.text.strip_edges())
 	_status.text = tr("MENU_CONNECTING")
-	_status_icon.texture = Art.icon("hourglass")
-	(_status.get_parent() as Control).visible = true
 	action.call()

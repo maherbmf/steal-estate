@@ -22,6 +22,7 @@ var _cooldown: float = 0.0
 var _face: float = 0.0
 var _ammo_hold: float = 0.0
 var _balls: Array[MeshInstance3D] = []
+var _facing: Dictionary = {}
 
 
 func _ready() -> void:
@@ -33,20 +34,30 @@ func gun_data() -> Dictionary:
 	return Combat.weapon(view.session.me().get("character", "oinkers"))
 
 
-func alive() -> bool:
-	return float(view.session.me().get("dead", 0.0)) <= 0.0
+## Until when a player's body faces their aim rather than the way they run.
+func facing_until(peer: int) -> float:
+	return _facing.get(peer, 0.0)
+
+
+## A click that threw a house must not also shoot.
+func hold_fire(seconds: float) -> void:
+	_cooldown = maxf(_cooldown, seconds)
 
 
 func _process(delta: float) -> void:
 	var session: ClientSession = view.session
-	if session.me().is_empty() or view.layout == null or not session.state.has("players"):
+	if not session.state.has("players"):
 		return
 	_dress()
+	_draw_pouches()
+	if session.me().is_empty() or view.player == null:
+		return
 	_cooldown -= delta
 	_face -= delta
 	_ammo_hold -= delta
-	var ready: bool = view.actions.enabled and alive() and session.phase() >= MatchSim.Phase.MAIN \
-			and session.mine.get("safe", {}).is_empty()
+	# Both hands are busy while carrying or pulling.
+	var ready: bool = view.actions.enabled and view.actions.running() and session.me()["carrying"] == 0 \
+			and view.actions.own_action().is_empty()
 	aiming = ready and Input.is_action_pressed(&"aim")
 	view.camera.aiming = aiming
 	view.player.get_node("Visual").set("face_yaw", view.camera.yaw if aiming or _face > 0.0 else NAN)
@@ -55,7 +66,6 @@ func _process(delta: float) -> void:
 			session.request("reload")
 		if Input.is_action_pressed(&"shoot") and _captured():
 			shoot()
-	_draw_pouches()
 
 
 ## Fires if the gun is ready: our flash and tracer at once, the host's verdict after.
@@ -63,10 +73,9 @@ func shoot() -> void:
 	var session: ClientSession = view.session
 	var me: Dictionary = session.me()
 	var gun: Dictionary = gun_data()
-	if _cooldown > 0.0 or float(session.mine.get("reload", 0.0)) > 0.0 or view.player.limits.frozen \
-			or view.player.limits.knocked or view.player.state == Player.State.SWIMMING \
-			or CityLayout.flat_distance(view.player.global_position, view.own_vault()) \
-			<= view.layout.n("vault_zone_m"):
+	var limits: PlayerLimits = view.player.limits
+	if _cooldown > 0.0 or float(session.mine.get("reload", 0.0)) > session.time or limits.frozen or limits.flopped \
+			or limits.knocked or view.player.state in [Player.State.SWIMMING, Player.State.CLIMBING]:
 		return
 	if ammo <= 0:
 		session.request("reload")
@@ -109,9 +118,6 @@ func aim_point() -> Vector3:
 	var feet: Array[Vector3] = []
 	for peer: int in view.avatars:
 		feet.append((view.avatars[peer] as Node3D).position)
-	var dummy: Dictionary = view.session.state.get("items", {}).get("dummy", {})
-	if not dummy.is_empty():
-		feet.append(dummy["pos"])
 	for at: Vector3 in feet:
 		var reach: float = Combat.body_at(at, from, to)
 		if reach < best:
@@ -126,18 +132,21 @@ func muzzle_of(peer: int, fallback: Vector3) -> Vector3:
 	return ((_guns[peer] as Node3D).get_node("Muzzle") as Node3D).global_position
 
 
-## Everyone visible gets their gun, once.
+## Everyone visible gets their gun, hidden while they carry a house.
 func _dress() -> void:
-	for peer: int in view.session.state["players"]:
-		if is_instance_valid(_guns.get(peer)):
+	var players: Dictionary = view.session.state["players"]
+	for peer: int in players:
+		var info: Dictionary = players[peer]
+		if is_instance_valid(_guns.get(peer)) and (_guns[peer] as Node).is_inside_tree():
+			(_guns[peer] as Node3D).visible = info["carrying"] == 0 and info["action"].is_empty()
 			continue
 		var holder: Node = null
-		if peer == view.session.my_id():
+		if view.player != null and peer == view.session.my_id():
 			holder = view.player.get_node("Visual")
 		elif view.avatars.has(peer):
 			holder = (view.avatars[peer] as Avatar).body
 		if holder != null:
-			_guns[peer] = Guns.attach(holder, view.session.state["players"][peer]["character"])
+			_guns[peer] = Guns.attach(holder, info["character"])
 
 
 func _captured() -> bool:
@@ -153,6 +162,7 @@ func _on_event(type: String, data: Dictionary) -> void:
 	var me: int = view.session.my_id()
 	if type.begins_with("shot_"):
 		var shooter: int = data["player"]
+		_facing[shooter] = view.session.time + FACE_S
 		var character: String = data["weapon"]
 		var from: Vector3 = muzzle_of(shooter, data["pos"])
 		if shooter != me:
@@ -166,17 +176,12 @@ func _on_event(type: String, data: Dictionary) -> void:
 		CameraRig.kick(0.8, data["pos"])
 	elif type.begins_with("reload_") and data["player"] == me:
 		_ammo_hold = 0.0
-	elif type == "shoved" and data["target"] == me:
+	elif type == "shoved" and data["target"] == me and view.player != null:
 		var push: Vector3 = data["push"]
 		view.player.limits.lunge = push / 0.18
 		view.player.limits.lunge_left_s = 0.18
-	elif type == "respawn" and data["player"] == me:
-		var at: Vector3 = data["pos"]
-		view.player.limits.lunge_left_s = 0.0
-		view.player.teleport(at + Vector3.UP * 0.1)
-		view.camera.yaw = atan2(at.x, at.z)
-		_ammo_hold = 0.0
-		ammo = int(gun_data()["mag"])
+	elif type == "hit" and data["player"] == me:
+		Feedback.play(&"hit_marker")
 
 
 func _flash(at: Vector3, character: String) -> void:
@@ -229,7 +234,7 @@ func _glow(mesh: PrimitiveMesh, color: Color) -> MeshInstance3D:
 
 
 func _draw_pouches() -> void:
-	var shots: Array = view.session.movers.get("shots", [])
+	var shots: PackedVector3Array = view.session.shots
 	while _balls.size() < shots.size():
 		_balls.append(_glow(SphereMesh.new(), TRACE["sackett"].darkened(0.15)))
 	for index: int in _balls.size():

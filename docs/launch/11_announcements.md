@@ -4,16 +4,16 @@ Drafts. Remove anything the released build does not do.
 
 ## Announcement
 > **Steal Estate is out**
-> Grab 1 to 5 friends. Claim buildings, complete streets, charge tolls, crack each other's safes and tackle anyone running off with your deed. Own three streets, or be the richest when Vault Rush ends.
-> In this release: [city], [number] cards, four characters, friend lobbies.
+> Grab 1 to 5 friends. Steal their shops, whole, and carry them home on your head. Tackle anyone running off with yours. Three days, rent doubles every day, most money wins.
+> In this release: one town, eight cards, four characters, friend lobbies.
 > Found a problem? [where to report]. Thank you to everyone who tested.
 
 ## FAQ (check each answer before posting)
 **How many players?** 2 to 6, free-for-all.
-**Can I play alone?** There is a Practice button for trying things out alone, but no bots. Solo time trials are planned but not built.
-**Can I play with strangers?** Public quick match is planned but not built. Today: friend invites and LAN.
-**Is there voice chat?** Not built yet. Use your usual voice app.
-**How long is a match?** About 9 minutes.
+**Can I play alone?** There is a short lesson, but the game needs friends: there are no computer players.
+**Can I play with strangers?** Yes, with Find a match. [Check on real Steam first.]
+**Is there voice chat?** Yes, off until you turn it on. [Check with real people first.]
+**How long is a match?** About 8 minutes.
 **Controller?** Not yet tested.
 **Languages?** English.
 **Is anything pay-to-win?** No. Nothing that affects winning is sold, and there are no loot boxes.

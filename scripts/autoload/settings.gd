@@ -9,8 +9,8 @@ const PATH: String = "user://settings.cfg"
 const DEFAULT_VOLUME: float = 0.8
 const Bindings := preload("res://scripts/ui/bindings.gd")
 ## Buses the sounds are routed to. Each has a slider stored as audio/<name in lower case>,
-## except Music, whose level feedback.gd sets on its own player.
-const BUSES: Array[StringName] = [&"Music", &"SFX", &"UI", &"Announcer", &"Voice"]
+## except Music, whose level scripts/audio/band.gd sets on its own player.
+const BUSES: Array[StringName] = [&"Music", &"SFX", &"UI", &"Voice"]
 const TEXT_SCALES: Array[float] = [1.0, 1.15, 1.3]
 
 var _config: ConfigFile = ConfigFile.new()
@@ -44,9 +44,15 @@ func get_value(section: String, key: String, fallback: Variant) -> Variant:
 
 func set_value(section: String, key: String, new_value: Variant) -> void:
 	_config.set_value(section, key, new_value)
-	_config.save(PATH)
+	if not is_rehearsal():
+		_config.save(PATH)
 	_apply(section, key)
 	changed.emit(section, key)
+
+
+## Runs that take pictures or test must leave the player's own files alone.
+static func is_rehearsal() -> bool:
+	return OS.get_cmdline_user_args().has("--rehearsal")
 
 
 func clear_section(section: String) -> void:
@@ -112,7 +118,7 @@ func _apply(section: String, key: String) -> void:
 	elif section == "accessibility" and key == "text_scale":
 		_text_scale = _read_text_scale()
 		_rescale_all()
-	elif section == "video" and DisplayServer.get_name() != "headless" \
+	elif section == "video" and key in ["fullscreen", "vsync"] and DisplayServer.get_name() != "headless" \
 			and _config.has_section_key(section, key):
 		var on: bool = bool(get_value(section, key, false))
 		if key == "fullscreen":

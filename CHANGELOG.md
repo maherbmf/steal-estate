@@ -19,3 +19,10 @@
 - Full game first pass: 39 cards, second city Tabletop Town, three solo time trials, online lobby and quick match, match twists, pings and voice, profile with achievements and cosmetics, three safe types, more settings, adaptive music and voices, launch documents.
 - Third-person shooting: health, death and respawn, a different weapon for each character, aim view, kill feed. Play card moved from left mouse to C.
 - Semi-realistic look: textured streets and buildings, photographed sky, new lighting, materials on the characters.
+- **Rule set v3:** you steal whole living shops and carry them home on your head. Three days, rent doubles, most money wins. Eight cards from mailboxes, blasters knock over instead of killing, one hold-and-release moment for stealing. Old cards, deeds, vaults, tolls and health are gone.
+- **Look:** old town at dusk with wet streets and neon, shops with faces made from windows and doors, characters in long coats.
+- **Interface:** property paperwork on every screen.
+- **Online:** the host now sends only what changed: 8 instead of 44 KB a second per player with six players.
+- **Music and sounds:** low-key jazz that gains players as the theft heats up, and sounds made from real materials: brick, wood, brass, paper, wet stone.
+- **Review against the owner's design and graphics guide:** goods in the shop windows, haze and lamp halos, coloured light bouncing between things, softer shadows, less shimmer, steam and a failing neon sign, flashes that light the street. Three quality levels. Gamepad rumble. Leaving, quitting, kicking and resetting keys ask first. Design and visual pillars written in docs/RULES_V3.md.
+- **Rules:** with 5 or 6 players the last two get a morning tower, placed beside the start and no longer in the camera. Two-player games get one more shop per delivery. Balance table in docs/balance/latest.md.

@@ -1,6 +1,6 @@
 # The shared rig of the four characters and its procedural animation. It reads nothing but its
 # own movement and its parent's tilt, so local and remote players animate the same way.
-# Cosmetic only; never touches collision (spec 4.11). Preload by path.
+# Cosmetic only; never touches collision. Preload by path.
 extends Node3D
 
 const Vfx := preload("res://scripts/art/vfx.gd")
@@ -16,8 +16,11 @@ var accent: Color = Color.WHITE
 var hip_y: float = 0.45
 var head_y: float = 1.5
 var lid_open: float = 0.35
-## Turns the right arm up, as when holding a Deed.
-var holding: bool = false
+## Both arms up, holding a house. The body sinks a little more with every floor.
+var load_floors: int = 0
+## Hands on a wall, pulling a house out of the ground.
+var pulling: bool = false
+var _load: float = 0.0
 
 var hips: Node3D = Node3D.new()
 var body: Node3D = Node3D.new()
@@ -119,12 +122,13 @@ func _animate_up(delta: float) -> void:
 	if speed > 0.3:
 		_phase = fposmod(_phase + delta * TAU * clampf(speed * 0.36, 1.1, 2.7), TAU)
 	var ground: float = 1.0 - _air
+	_load = move_toward(_load, 1.0 if load_floors > 0 else 0.0, delta * 8.0)
 	var run: float = _run * ground
 	var breath: float = sin(_clock * 2.3) * (1.0 - _run)
 	var bob: float = absf(cos(_phase)) * 0.075 * run
 
-	hips.position = Vector3(0, hip_y + bob - maxf(_squash, 0.0) * 0.18, 0)
-	hips.rotation = Vector3(-0.22 * _run, sin(_phase) * 0.12 * run,
+	hips.position = Vector3(0, hip_y + bob - maxf(_squash, 0.0) * 0.18 - load_floors * 0.02 * _load, 0)
+	hips.rotation = Vector3(-0.22 * _run * (1.0 - _load * 0.7) + (0.25 if pulling else 0.0), sin(_phase) * 0.12 * run,
 			cos(_phase) * 0.075 * run + clampf(_turn * 0.035, -0.16, 0.16) * _run)
 	var tall: float = 1.0 - _squash + breath * 0.014
 	var wide: float = 1.0 + _squash * 0.55 - breath * 0.007
@@ -142,10 +146,15 @@ func _animate_up(delta: float) -> void:
 		var swing: float = -sin(at) * 1.35 * run
 		var raise: float = sign_x * (0.06 + 0.04 * breath + 0.22 * run + 1.5 * _air)
 		var pitch: float = swing + sin(_clock * 1.7 + side) * 0.04 * (1.0 - _run)
-		if holding and side == 1:
-			raise = 2.1 + sin(_clock * 3.0) * 0.06
-			pitch = 0.1
+		if _load > 0.01:
+			raise = lerpf(raise, sign_x * (2.72 + sin(_clock * 9.0 + side) * 0.04), _load)
+			pitch = lerpf(pitch, sin(_phase * 2.0) * 0.05 * run, _load)
+		if pulling:
+			raise = sign_x * 0.15
+			pitch = 1.5 + sin(_clock * 16.0 + side) * 0.16
 		arm.rotation = Vector3(pitch, 0, raise)
+		# Rubber arms: they reach all the way up to the floor of the house.
+		arm.scale.y = lerpf(1.0, 1.35, _load)
 
 
 ## The tumble itself is the parent's tilt; this adds the flailing on top of it.
@@ -250,6 +259,9 @@ func _animate_eyes(delta: float) -> void:
 func _animate_flavour(delta: float) -> void:
 	var run: float = _run
 	var jolt: float = sin(_phase * 2.0 - 1.1) * run
+	# Every coat streams out behind.
+	(parts["coat"] as Node3D).rotation.x = -run * 0.1 - _air * 0.12 + jolt * 0.015
+	(parts["coat_mesh"] as GeometryInstance3D).set_instance_shader_parameter(&"flutter", run)
 	match character:
 		"oinkers":
 			var coin: Node3D = parts["coin"]
@@ -260,15 +272,9 @@ func _animate_flavour(delta: float) -> void:
 				var ear: Node3D = (parts["ears"] as Array)[side]
 				ear.rotation.x = 0.1 + jolt * 0.22 + run * 0.3 + sin(_clock * 1.3 + side * 2.0) * 0.04
 			(parts["tail"] as Node3D).rotation.z = sin(_clock * 3.0) * 0.12 + jolt * 0.5
-			var cape: Node3D = parts["cape"]
-			cape.rotation.x = -run * 0.62 - _air * 0.4 + jolt * 0.06
-			(parts["cape_mesh"] as GeometryInstance3D).set_instance_shader_parameter(&"flutter", run)
 		"vaultie":
 			(parts["dial"] as Node3D).rotate_z(-delta * (run * 9.0 + (24.0 if _down else 0.0)))
 			(parts["wheel"] as Node3D).rotation.z = sin(_phase) * 0.5 * run + sin(_clock * 0.7) * 0.06
-			var flag: Node3D = parts["flag"]
-			flag.rotation = Vector3(run * 0.18 + jolt * 0.05, 0, -jolt * 0.07)
-			(parts["flag_mesh"] as GeometryInstance3D).set_instance_shader_parameter(&"flutter", run * 0.8)
 		"sackett":
 			var top: Node3D = parts["top"]
 			top.rotation = Vector3(run * 0.4 + jolt * 0.2 + sin(_clock * 1.4) * 0.03, 0,

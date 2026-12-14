@@ -1,5 +1,4 @@
-# First scene: normally opens the main menu. Test runs and the test floor can be asked for
-# on the command line. Local only.
+# First scene: normally opens the main menu. Test runs can be asked for on the command line. Local only.
 extends Node
 
 const NET_TEST: String = "res://tests/net/net_test.gd"
@@ -16,8 +15,5 @@ func _route() -> void:
 		if arg.begins_with("--net-test=") and ResourceLoader.exists(NET_TEST):
 			get_tree().root.add_child(load(NET_TEST).new())
 			return
-	if args.has("--test-level"):
-		Game.open_test_level()
-		return
 	SteamService.start()
 	Game.to_menu()

@@ -11,15 +11,21 @@ var sim: MatchSim
 var role: String = "client"
 var clients: int = 1
 var index: int = 0
+## Every event this machine heard, by type.
+var heard: Dictionary = {}
 
 
 ## Rule changes applied on every peer before connecting.
 func rules() -> Dictionary:
-	return {"match.warmup_s": 2.0}
+	return {"match.ready_s": 2}
 
 
 func duration() -> float:
 	return 20.0
+
+
+func on_event(type: String, _data: Dictionary) -> void:
+	heard[type] = int(heard.get(type, 0)) + 1
 
 
 ## Called every physics tick once the match has started here.
@@ -32,6 +38,10 @@ func verdict() -> String:
 	return ""
 
 
+func playing() -> bool:
+	return session.phase() == MatchSim.Phase.DAY
+
+
 ## The peer id of test process n: 0 is the host.
 func peer_of(number: int) -> int:
 	for peer: int in session.state["players"]:
@@ -40,12 +50,21 @@ func peer_of(number: int) -> int:
 	return 0
 
 
-func give(peer: int, card: String, street: String = "") -> void:
-	Deck._give(sim, sim.players[peer], Deck.make(sim, card, street))
+func slot_of(number: int) -> int:
+	return session.state["players"][peer_of(number)]["slot"]
 
 
-func card_uid(card: String) -> int:
-	for entry: Dictionary in session.mine.get("hand", []):
-		if entry["id"] == card:
-			return entry["uid"]
-	return 0
+## Host only: a house standing on a player's street.
+func build(number: int, kind: String, floors: int, lot: int) -> int:
+	var player: SimPlayer = sim.players[peer_of(number)]
+	var id: int = Houses.add(sim, kind, floors, Vector3.ZERO)
+	Houses.hold(sim, player, id)
+	Houses.settle(sim, player, lot)
+	return id
+
+
+## Host only: puts a player somewhere, on every machine.
+func place(number: int, at: Vector3) -> void:
+	var peer: int = peer_of(number)
+	sim.players[peer].pos = at
+	Net.send(peer, "correct", {"pos": at})

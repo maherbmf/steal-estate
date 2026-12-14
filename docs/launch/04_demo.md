@@ -4,8 +4,8 @@
 
 | Item | In the demo |
 |---|---|
-| City | Cartoon Downtown (the only one) |
-| Cards | All 16 that exist. The spec says "about 20"; if the full game grows to about 40, choose 20 then |
+| Town | The one town |
+| Cards | All 8 |
 | Characters | All 4 |
 | Players | 2-6, friend invites and LAN |
 | Carried into the full game | Nothing |

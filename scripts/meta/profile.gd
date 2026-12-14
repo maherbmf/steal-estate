@@ -1,13 +1,11 @@
-# The local profile (spec 8.4): public stat card, achievements and equipped cosmetics, kept in
+# The local profile: public stat card, achievements and equipped cosmetics, kept in
 # user://profile.json. Local to this computer; only look() is ever sent to other players.
 extends RefCounted
 
-const TrialTimes := preload("res://scripts/trials/trial_times.gd")
 const ACHIEVEMENTS_PATH: String = "res://data/achievements.json"
 const COSMETICS_PATH: String = "res://data/cosmetics.json"
-const COURSES_PATH: String = "res://data/trials/courses.json"
 const DEFAULT_PATH: String = "user://profile.json"
-const SLOTS: Array[String] = ["skin", "hat", "flag", "vault", "effect"]
+const SLOTS: Array[String] = ["hat", "skin", "effect"]
 
 ## Tests point this somewhere else so the player's own profile is never touched.
 static var path: String = DEFAULT_PATH
@@ -35,7 +33,7 @@ static func reload() -> void:
 
 static func save() -> void:
 	# Headless test runs must not write into the real profile.
-	if path == DEFAULT_PATH and DisplayServer.get_name() == "headless":
+	if path == DEFAULT_PATH and (DisplayServer.get_name() == "headless" or Settings.is_rehearsal()):
 		return
 	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
 	if file != null:
@@ -60,8 +58,6 @@ static func cosmetics() -> Dictionary:
 
 
 static func stat(key: String) -> float:
-	if key == "trials" or key == "trial_stars":
-		return _trial_stat(key)
 	return float(data()["stats"].get(key, 0.0))
 
 
@@ -77,10 +73,10 @@ static func favourite_card() -> String:
 	return best
 
 
-## What others may see (spec 4.14).
+## What others may see.
 static func public_card() -> Dictionary:
-	return {"wins": int(stat("wins")), "win_rate": win_rate(), "heists": int(stat("heists")),
-			"tackles": int(stat("tackles")), "banked": stat("banked"),
+	return {"wins": int(stat("wins")), "win_rate": win_rate(), "stolen": int(stat("stolen")),
+			"tackles": int(stat("tackles")), "saved": int(stat("saved")),
 			"best_streak": int(stat("best_streak")), "favourite": favourite_card()}
 
 
@@ -97,10 +93,11 @@ static func record_match(results: Dictionary, me: int) -> Array[String]:
 	for row: Dictionary in rows:
 		if int(row.get("id", 0)) != me:
 			continue
-		var won: bool = int(results.get("winner", 0)) == me
+		var won: bool = (results.get("winners", []) as Array).has(me)
 		var numbers: Dictionary = row.get("stats", {})
 		_add("matches", 1.0)
-		for key: String in ["heists", "tackles", "banked", "claims", "tolls", "cards", "knocked"]:
+		for key: String in ["stolen", "brought", "saved", "tackles", "tumbles", "gold", "sets", "throws_hit",
+				"splashes", "cards", "rent"]:
 			_add(key, float(numbers.get(key, 0.0)))
 		if won:
 			_add("wins", 1.0)
@@ -108,8 +105,8 @@ static func record_match(results: Dictionary, me: int) -> Array[String]:
 				_add("big_wins", 1.0)
 		data()["stats"]["streak"] = stat("streak") + 1.0 if won else 0.0
 		_best("best_streak", stat("streak"))
-		_best("best_net", float(row.get("net", 0.0)))
-		_best("best_heists", float(numbers.get("heists", 0.0)))
+		_best("best_coins", float(row.get("coins", 0.0)))
+		_best("best_stolen", float(numbers.get("stolen", 0.0)))
 		var fresh: Array[String] = check_achievements()
 		save()
 		_mirror_stats()
@@ -180,8 +177,12 @@ static func _on_state(state: int) -> void:
 
 
 static func _on_event(type: String, event: Dictionary) -> void:
-	if type == "card_play" and Game.session != null and event.get("player", 0) == Game.session.my_id():
+	if type.begins_with("card_") and data_has_card(event) and Game.session != null and event.get("player", 0) == Game.session.my_id():
 		record_card(str(event.get("card", "")))
+
+
+static func data_has_card(event: Dictionary) -> bool:
+	return event.has("card")
 
 
 static func _add(key: String, amount: float) -> void:
@@ -190,17 +191,6 @@ static func _add(key: String, amount: float) -> void:
 
 static func _best(key: String, value: float) -> void:
 	data()["stats"][key] = maxf(stat(key), value)
-
-
-static func _trial_stat(key: String) -> float:
-	var total: float = 0.0
-	var read: Variant = _read(COURSES_PATH)
-	if read is Dictionary:
-		for course: Dictionary in (read as Dictionary).get("courses", []):
-			var best: float = TrialTimes.best(str(course["id"]))
-			if best > 0.0:
-				total += 1.0 if key == "trials" else float(TrialTimes.stars(course, best))
-	return total
 
 
 ## Only when Steam is already running; this never starts it.

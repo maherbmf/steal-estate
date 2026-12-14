@@ -1,4 +1,4 @@
-# The ping wheel (spec 12.6): point at a building, player or drop, hold "ping", flick to a
+# The ping wheel (spec 12.6): point at a house, a player or a place, hold "ping", flick to a
 # picture, let go. Every machine asks the host, which checks the request and tells everyone.
 extends Node
 
@@ -6,15 +6,14 @@ const VoiceChat := preload("res://scripts/voice/voice_chat.gd")
 const Picto := preload("res://scripts/ui/picto.gd")
 ## Line string key -> pictures.
 const LINES: Dictionary = {
-	"PING_THIEF": ["rival", "bag"],
-	"PING_DROP": ["crate", "arrow"],
-	"PING_HEIST": ["star", "tick"],
+	"PING_THIEF": ["rival", "carry"],
+	"PING_HOUSE": ["house", "arrow"],
+	"PING_TEAM": ["friends", "tick"],
 	"PING_HELP": ["friends", "walk"],
 	"PING_WATCH": ["warn"],
 }
 ## What a quick tap says, by what was aimed at.
-const TAP: Dictionary = {"player": "PING_THIEF", "drop": "PING_DROP", "building": "PING_WATCH",
-		"spot": "PING_DROP"}
+const TAP: Dictionary = {"player": "PING_THIEF", "house": "PING_HOUSE", "spot": "PING_WATCH"}
 const WHEEL_RADIUS: float = 230.0
 const FLICK_PX: float = 60.0
 const SHOWN_S: float = 5.0
@@ -120,8 +119,8 @@ func _build_wheel() -> void:
 		var column: VBoxContainer = VBoxContainer.new()
 		column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		holder.add_child(column)
-		Picto.strip(column, LINES[line], 68.0)
-		var word: Label = UiKit.label(column, tr(line), UiKit.SMALL, Tokens.INK)
+		Picto.strip(column, LINES[line], 48.0).alignment = BoxContainer.ALIGNMENT_CENTER
+		var word: Label = UiKit.label(column, tr(line), UiKit.SMALL)
 		word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_choices[line] = holder
 		index += 1
@@ -129,12 +128,14 @@ func _build_wheel() -> void:
 
 func _paint() -> void:
 	for line: String in _choices:
-		var colour: Color = Tokens.LOOT_GOLD if line == _chosen else Color.WHITE
-		(_choices[line] as PanelContainer).add_theme_stylebox_override(&"panel", UiKit.style(colour, 20.0))
+		var look: StyleBoxFlat = UiKit.Style.sheet(18.0)
+		if line == _chosen:
+			look.border_color = Tokens.ALARM_RED
+			look.set_border_width_all(6)
+		(_choices[line] as PanelContainer).add_theme_stylebox_override(&"panel", look)
 
 
-## What the camera points at: a player or the supply drop near the middle of the screen, else
-## the building by the spot looked at, else the spot itself.
+## What the camera points at: a player or a house near the middle of the screen, else the spot.
 func _aimed() -> Dictionary:
 	var eye: Camera3D = view.camera.camera
 	var forward: Vector3 = -eye.global_transform.basis.z
@@ -146,22 +147,20 @@ func _aimed() -> Dictionary:
 		if avatar.visible and angle < closest:
 			closest = angle
 			best = {"kind": "player", "peer": peer}
-	if not (view.session.state.get("board", {}).get("crate", {}) as Dictionary).is_empty() \
-			and forward.angle_to(Drops.SPOT + Vector3.UP - eye.global_position) < closest:
-		best = {"kind": "drop"}
+	if not best.is_empty():
+		return best
+	for id: int in view.houses:
+		var house: HouseView = view.houses[id]
+		var offset: Vector3 = house.global_position + Vector3.UP * 1.5 - eye.global_position
+		if offset.length() < REACH_M * 0.5 and forward.angle_to(offset) < closest:
+			closest = forward.angle_to(offset)
+			best = {"kind": "house", "id": id}
 	if not best.is_empty():
 		return best
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(eye.global_position,
 			eye.global_position + forward * REACH_M, 1)
 	var hit: Dictionary = view.get_world_3d().direct_space_state.intersect_ray(query)
-	var point: Vector3 = hit.get("position", view.aim_landing(30.0))
-	var near: float = 8.0
-	for id: String in view.layout.buildings:
-		var distance: float = CityLayout.flat_distance(point, view.layout.buildings[id]["door"])
-		if distance < near:
-			near = distance
-			best = {"kind": "building", "id": id}
-	return best if not best.is_empty() else {"kind": "spot", "pos": point}
+	return {"kind": "spot", "pos": hit.get("position", view.me_at() + view.aim_flat() * 12.0)}
 
 
 func _on_message(from: int, type: String, data: Dictionary) -> void:
@@ -194,18 +193,16 @@ func _judge(from: int, data: Dictionary) -> void:
 ## Where the marked thing is according to the host, or INF when the request makes no sense.
 func _place_of(from: int, data: Dictionary, players: Dictionary) -> Vector3:
 	match str(data.get("kind", "")):
-		"building":
-			var id: String = str(data.get("id", ""))
-			if view.layout.buildings.has(id):
-				return (view.layout.buildings[id]["door"] as Vector3) + Vector3.UP * 3.0
+		"house":
+			var id: Variant = data.get("id")
+			if id is int and view.houses.has(id):
+				var house: HouseView = view.houses[id]
+				return house.position + Vector3.UP * (house.height() + 2.0)
 		"player":
 			var peer: Variant = data.get("peer")
 			if peer is int and peer != from and players.has(peer) and players[peer]["connected"]:
 				var there: Vector3 = view.position_of(peer)
 				return there + Vector3.UP * 2.8 if there != Vector3.INF else there
-		"drop":
-			if not (view.session.state.get("board", {}).get("crate", {}) as Dictionary).is_empty():
-				return Drops.SPOT + Vector3.UP * 2.0
 		"spot":
 			var point: Variant = data.get("pos")
 			var origin: Vector3 = view.position_of(from)
@@ -231,7 +228,7 @@ func _show_marker(data: Dictionary) -> void:
 	view.add_child(node)
 	var icons: Array = LINES[line]
 	for index: int in icons.size():
-		var sprite: Sprite3D = CityBuilder.icon(node, Vector3.ZERO, icons[index], 1.0)
+		var sprite: Sprite3D = Picto.sprite(node, icons[index], 1.0)
 		sprite.pixel_size = 0.06 / maxf(sprite.texture.get_width(), 1.0)
 		sprite.offset = Vector2((index - (icons.size() - 1) * 0.5) * sprite.texture.get_width(), 0.0)
 		sprite.fixed_size = true
@@ -242,9 +239,10 @@ func _show_marker(data: Dictionary) -> void:
 	word.fixed_size = true
 	word.no_depth_test = true
 	word.pixel_size = 0.001
-	word.font_size = 30
-	word.outline_size = 10
-	word.modulate = view.color_of(from)
+	word.font = UiKit.Style.sign_font()
+	word.font_size = 32
+	word.outline_size = 14
+	word.modulate = Tokens.PAPER
 	word.outline_modulate = Tokens.INK
 	word.offset = Vector2(0, -70)
 	node.add_child(word)

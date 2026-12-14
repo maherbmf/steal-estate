@@ -1,4 +1,4 @@
-# Puts a player's chosen cosmetics on their character, flags, vault and bank moments. Looks only:
+# Puts a player's chosen cosmetics on their character and their happy moments. Looks only:
 # nothing here touches collision, player colours or rules. Unknown or misplaced ids are ignored,
 # so a look received from another computer is safe to pass straight in.
 extends RefCounted
@@ -11,7 +11,7 @@ const NODE: String = "Cosmetic"
 ## Where a hat sits on each character, on the rig's body.
 const HAT_AT: Dictionary = {"oinkers": Vector3(0, 1.31, -0.13), "vaultie": Vector3(-0.1, 1.39, -0.08),
 		"sackett": Vector3(0, 0.34, 0), "ching": Vector3(0, 1.53, 0.02)}
-const EFFECT_EVENTS: Array[String] = ["deed_banked", "street_complete", "claim_done"]
+const EFFECT_EVENTS: Array[String] = ["settled", "set_complete"]
 
 
 static func item(look: Dictionary, slot: String) -> String:
@@ -52,85 +52,7 @@ static func apply_character(parent: Node, look: Dictionary) -> void:
 	_hat(holder, hat, color(hat))
 
 
-## `flag` is one of the flags CityBuilder returns. Safe to call every frame.
-static func apply_flag(flag: Node3D, look: Dictionary) -> void:
-	var id: String = item(look, "flag")
-	if flag.get_meta("style", "") == id:
-		return
-	flag.set_meta("style", id)
-	_clear(flag)
-	var banner: Node3D = flag.get_child(0) as Node3D
-	if id.is_empty() or banner == null:
-		return
-	var holder: Node3D = _holder(flag)
-	holder.transform = banner.transform
-	var tint: Color = color(id)
-	var kit: Kit = Kit.new()
-	for face: float in [-0.045, 0.045]:
-		match id:
-			"flag_stripes":
-				for i: int in 3:
-					kit.box(Kit.MATTE_FLAT, Vector3(0, 0.45 - i * 0.45, face), Vector3(1.1, 0.18, 0.02), 0.004, tint)
-			"flag_checker":
-				for x: int in 4:
-					for y: int in 6:
-						if (x + y) % 2 == 0:
-							kit.box(Kit.MATTE_FLAT, Vector3(-0.41 + x * 0.275, 0.71 - y * 0.283, face),
-									Vector3(0.275, 0.283, 0.015), 0.003, tint)
-			"flag_star":
-				kit.slab(Kit.MATTE_FLAT, Vector3(0, 0, face), Kit.star(5, 0.42, 0.18), 0.02, tint)
-	match id:
-		"flag_tails":
-			for side: float in [-1.0, 1.0]:
-				kit.slab(Kit.MATTE, Vector3(side * 0.34, -0.98, 0), PackedVector2Array([Vector2(-0.2, 0.14),
-						Vector2(0.2, 0.14), Vector2(side * 0.2, -0.34)]), 0.05, tint)
-		"flag_fringe":
-			for i: int in 9:
-				kit.box(Kit.METAL, Vector3(-0.48 + i * 0.12, -0.95, 0), Vector3(0.06, 0.24, 0.05), 0.02, tint)
-	kit.commit(holder)
-
-
-## Decorates the vault standing at `at`. `key` separates the players' vaults under one parent.
-static func apply_vault(parent: Node3D, at: Vector3, look: Dictionary) -> void:
-	var key: String = "Vault%d_%d" % [roundi(at.x), roundi(at.z)]
-	var old: Node = parent.get_node_or_null(key)
-	if old != null:
-		parent.remove_child(old)
-		old.queue_free()
-	var id: String = item(look, "vault")
-	if id.is_empty():
-		return
-	var holder: Node3D = Node3D.new()
-	holder.name = key
-	holder.position = at
-	parent.add_child(holder)
-	var tint: Color = color(id)
-	var kit: Kit = Kit.new()
-	if id == "vault_neon":
-		kit.ring(Kit.GLINT, Vector3(0, 0.25, 0), 2.6, 0.08, tint, Basis(Vector3.RIGHT, PI * 0.5), 40, 6)
-	else:
-		for i: int in 6:
-			var angle: float = TAU * i / 6.0 + 0.5
-			var spot: Vector3 = Vector3(cos(angle), 0, sin(angle)) * 2.6
-			match id:
-				"vault_coins":
-					for n: int in 2 + i % 3:
-						kit.lathe(Kit.METAL, spot + Vector3(0, n * 0.11, 0), PackedVector2Array([Vector2(0.0, 0),
-								Vector2(0.28, 0), Vector2(0.28, 0.09), Vector2(0.0, 0.09)]), tint, 14)
-				"vault_lamps":
-					kit.tube(Kit.METAL, PackedVector3Array([spot, spot + Vector3.UP * 1.3]), 0.06, 0.05, Kit.INK, 8)
-					kit.ball(Kit.GLINT, spot + Vector3.UP * 1.45, Vector3.ONE * 0.2, tint)
-				"vault_garden":
-					kit.ball(Kit.MATTE, spot + Vector3.UP * 0.3, Vector3(0.42, 0.34, 0.42), tint)
-					kit.ball(Kit.MATTE, spot + Vector3(0.1, 0.65, 0), Vector3.ONE * 0.13, Color("ff6f8f"))
-				"vault_cones":
-					kit.lathe(Kit.GLOSS, spot, PackedVector2Array([Vector2(0.28, 0), Vector2(0.06, 0.75),
-							Vector2(0.0, 0.78)]), tint, 12)
-					kit.box(Kit.MATTE, spot + Vector3.UP * 0.03, Vector3(0.65, 0.07, 0.65), 0.02, Kit.INK)
-	kit.commit(holder)
-
-
-## An extra burst when the owner of `look` claims, banks a Deed or completes a street.
+## An extra burst when the owner of `look` brings a house home or completes a set.
 static func play_effect(parent: Node3D, type: String, at: Vector3, look: Dictionary) -> void:
 	var id: String = item(look, "effect")
 	if id.is_empty() or not type in EFFECT_EVENTS or not parent.is_inside_tree():

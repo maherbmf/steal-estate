@@ -7,7 +7,6 @@ extends RefCounted
 var move: Vector2 = Vector2.ZERO
 ## Direction the camera faces, in radians.
 var yaw: float = 0.0
-var sprint: bool = false
 ## Set true on the press; the player clears it once used.
 var jump_pressed: bool = false
 
@@ -19,5 +18,4 @@ func direction() -> Vector3:
 
 func clear() -> void:
 	move = Vector2.ZERO
-	sprint = false
 	jump_pressed = false

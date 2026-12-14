@@ -1,22 +1,30 @@
 # Steal Estate
 
-A 2-6 player, real-time, free-for-all 3D property heist for Steam (Windows), built in Godot 4. Every card is an action: claim buildings, complete streets, charge tolls, crack safes and tackle thieves in a cartoon city of living money objects: **Oinkers** (piggy bank), **Vaultie** (walking safe), **Sackett** (money bag) and **Ching** (cash register).
+A 2-6 player, free-for-all 3D heist for Steam (Windows), built in Godot 4. You steal your friends' shops: the whole building, on your head, while it screams. Bring it home and it pays rent. Three days, rent doubles every day, most money wins.
 
-## Status (13 Dec 2026)
-Planning is done. Building has not started. The next step is the grey-box prototype (spec Phases 0-2).
+## Status (14 Dec 2026)
+The whole game is built on rule set v3. It has been played only by computer test players. Next: real people, then tuning. See `PLAN.md` and `KNOWN_ISSUES.md`.
 
 ## Start here
-| File | For | What |
-|---|---|---|
-| `CLAUDE_BUILD_SPEC.md` | Claude | Single source of truth: rules, numbers, architecture, working style |
-| `docs/PROTOTYPE_PLAN.md` | Claude | Detailed work order for the prototype: tools, milestones, tests, checkpoints |
-| `docs/plan/Steal Estate - Game Plan v6.pdf` | Humans | Visual game plan (14 pages) |
-| `docs/plan/Steal Estate - Full-detail Look (mock).pdf` | Humans | Look option mock (pending decision) |
-| `docs/lookdev/` | Both | Still frames from the look mock. Also holds `chase_clip.mp4`, a 4 s, 30 fps animation test of the run cycle. |
-| `tools/lookdev/` | Claude | three.js look-development scene that produced the mock images (reference only, not game code) |
-| `tools/plan_pdf/` | Claude | Scripts that build the look mock PDF |
+| File | What |
+|---|---|
+| `docs/RULES_V3.md` | The rules, why they are like this, and the look |
+| `data/rules.json` | Every gameplay number |
+| `CLAUDE_BUILD_SPEC.md` | Architecture, networking and working style |
+| `PLAN.md`, `DECISIONS.md`, `KNOWN_ISSUES.md`, `CHANGELOG.md` | State of the project |
+| `docs/launch/` | Store page, trailer and release guides |
+
+## Tools
+| Command | What |
+|---|---|
+| `tools/test.sh` | Unit tests |
+| `tools/net_all.sh` | Every online test on one computer |
+| `tools/balance/play.sh 60` | Balance table from computer-played matches |
+| `tools/look/play.sh --test-players=3` | Plays the game by itself and saves pictures |
+| `tools/build_windows.sh` | Windows build |
+| `tools/models_v3/export.sh` | Rebuilds shops and town |
 
 ## Rules for this repository
 - Nothing about the partners' business arrangements goes in this repository.
 - Builds are never committed; they are published as GitHub Releases.
-- Every third-party asset or addon is logged in `LICENSES.md` (created in task 0.2).
+- Every third-party asset or addon is logged in `LICENSES.md`.

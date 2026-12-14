@@ -1,14 +1,11 @@
-# The look of every screen: chunky rounded panels, thick ink outlines, hard offset shadows,
-# heavy type from the built-in font, and the springy motion that goes with them. Local only.
+# The look of every screen: property paperwork. Cream sheets with square corners and a soft shadow,
+# navy ink, one red for what matters now, a serif for words, a typewriter for figures, and the
+# quiet motion that goes with them. Local only.
 extends RefCounted
 
-const FAST_S: float = 0.18
-const BASE_S: float = 0.28
-const SLOW_S: float = 0.45
-const OUTLINE: int = 5
-const RADIUS: int = 18
-const DROP: float = 8.0
-const HOVER_SCALE: float = 1.05
+const FAST_S: float = 0.14
+const BASE_S: float = 0.24
+const SLOW_S: float = 0.4
 
 static var _theme: Theme
 static var _fonts: Dictionary = {}
@@ -18,52 +15,148 @@ static func reduced_motion() -> bool:
 	return bool(Settings.get_value("accessibility", "reduced_motion", false))
 
 
-static func body_font() -> Font:
-	return _font("body", 0.35, 0)
+# --- type ---
 
-
+## Words: headings, buttons.
 static func heavy_font() -> Font:
-	return _font("heavy", 1.1, 1)
+	return _system("heavy", ["Georgia", "Noto Serif", "DejaVu Serif", "Times New Roman", "serif"], 700)
 
 
-## Ink on light colours, paper on dark ones.
+## Sentences.
+static func body_font() -> Font:
+	return _system("body", ["Georgia", "Noto Serif", "DejaVu Serif", "Times New Roman", "serif"], 400)
+
+
+## Figures, keys, the clock: typed, so columns line up.
+static func type_font() -> Font:
+	return _system("type", ["Courier New", "Liberation Mono", "DejaVu Sans Mono", "monospace"], 700)
+
+
+## A signature.
+static func hand_font() -> Font:
+	return _system("hand", ["Segoe Script", "Ink Free", "Comic Neue", "cursive"], 700)
+
+
+## Rubber stamps, and painted and neon words in the town.
+static func sign_font() -> Font:
+	return _system("sign", ["Impact", "Bahnschrift", "Arial Black", "sans-serif"], 700)
+
+
+static func _system(key: String, names: Array, weight: int) -> Font:
+	if not _fonts.has(key):
+		var font: SystemFont = SystemFont.new()
+		font.font_names = PackedStringArray(names)
+		font.font_weight = weight
+		font.generate_mipmaps = true
+		_fonts[key] = font
+	return _fonts[key]
+
+
+# --- sheets ---
+
+## Ink on paper colours, paper on dark ones.
 static func text_on(color: Color) -> Color:
-	return Tokens.INK if color.get_luminance() > 0.45 else Tokens.PAPER
+	return Tokens.INK if color.get_luminance() > 0.35 else Tokens.PAPER
 
 
-static func box(color: Color, pad: float = 16.0, radius: int = RADIUS, drop: float = DROP,
-		outline: int = OUTLINE) -> StyleBoxFlat:
+## A sheet of paper lying on the picture.
+static func sheet(pad: float = 24.0, color: Color = Tokens.PAPER, lift: float = 1.0) -> StyleBoxFlat:
 	var style: StyleBoxFlat = StyleBoxFlat.new()
 	style.bg_color = color
-	style.border_color = Tokens.INK
-	style.set_border_width_all(outline)
-	style.set_corner_radius_all(radius)
+	style.set_corner_radius_all(2)
 	style.set_content_margin_all(pad)
-	if drop > 0.0:
-		style.shadow_color = Color(Tokens.VAULT_NAVY, 0.75)
-		style.shadow_size = 1
-		style.shadow_offset = Vector2(0, drop)
+	if lift > 0.0:
+		style.shadow_color = Color(Tokens.NIGHT, 0.5)
+		style.shadow_size = int(16.0 * lift)
+		style.shadow_offset = Vector2(0, 6.0 * lift)
 	return style
 
 
-## A button's look in one colour: pressing sinks it into its shadow.
-static func paint_button(button: Control, color: Color) -> void:
-	var text: Color = text_on(color)
-	button.add_theme_stylebox_override(&"normal", _button_box(color, DROP, 0.0))
-	button.add_theme_stylebox_override(&"hover", _button_box(color.lightened(0.18), DROP, 0.0))
-	button.add_theme_stylebox_override(&"pressed", _button_box(color.darkened(0.12), 2.0, 4.0))
-	for name: StringName in [&"font_color", &"font_hover_color", &"font_pressed_color",
-			&"font_focus_color", &"font_hover_pressed_color"]:
-		button.add_theme_color_override(name, text)
-
-
-## The thick ring that shows where the gamepad or keyboard is.
-static func focus_box(radius: int = RADIUS) -> StyleBoxFlat:
+## A row in a form: nothing but a thin rule under it.
+static func ruled(pad: float = 10.0, color: Color = Color(Tokens.INK, 0.28)) -> StyleBoxFlat:
 	var style: StyleBoxFlat = StyleBoxFlat.new()
 	style.draw_center = false
-	style.border_color = Tokens.ALARM_RED
-	style.set_border_width_all(7)
-	style.set_corner_radius_all(radius + 7)
+	style.border_color = color
+	style.border_width_bottom = 2
+	style.content_margin_top = pad
+	style.content_margin_bottom = pad
+	return style
+
+
+## A box on a form, to be filled in.
+static func frame(width: int = 2, color: Color = Tokens.INK, pad: float = 10.0) -> StyleBoxFlat:
+	var style: StyleBoxFlat = StyleBoxFlat.new()
+	style.draw_center = false
+	style.border_color = color
+	style.set_border_width_all(width)
+	style.set_content_margin_all(pad)
+	return style
+
+
+# --- buttons ---
+
+## A line of text that is underlined in red when chosen. The normal button of a page.
+static func line_button(button: Button, size: int) -> void:
+	var empty: StyleBoxFlat = _line_box(Color(Tokens.ALARM_RED, 0.0))
+	var chosen: StyleBoxFlat = _line_box(Tokens.ALARM_RED)
+	for state: StringName in [&"normal", &"disabled"]:
+		button.add_theme_stylebox_override(state, empty)
+	for state: StringName in [&"hover", &"pressed", &"focus", &"hover_pressed"]:
+		button.add_theme_stylebox_override(state, chosen)
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.add_theme_font_override(&"font", heavy_font())
+	button.add_theme_font_size_override(&"font_size", size)
+	_ink(button, Tokens.INK)
+	button.add_theme_color_override(&"font_pressed_color", Tokens.ALARM_RED)
+
+
+static func _line_box(color: Color) -> StyleBoxFlat:
+	var style: StyleBoxFlat = StyleBoxFlat.new()
+	style.draw_center = false
+	style.border_color = color
+	style.border_width_bottom = 5
+	style.content_margin_top = 4.0
+	style.content_margin_bottom = 6.0
+	return style
+
+
+## Boxed buttons: "main" is inked in, "plain" is an outline, "danger" is an outline in red and
+## "chosen" is the plain one ticked.
+static func box_button(button: Button, kind: String = "plain") -> void:
+	var ink: Color = Tokens.ALARM_RED if kind == "danger" else Tokens.INK
+	var filled: bool = kind == "main" or kind == "chosen"
+	button.add_theme_stylebox_override(&"normal", _button_box(ink if filled else Color(ink, 0.0), ink))
+	button.add_theme_stylebox_override(&"hover", _button_box(Tokens.ALARM_RED if filled else Color(ink, 0.12), Tokens.ALARM_RED if filled else ink))
+	button.add_theme_stylebox_override(&"pressed", _button_box(Tokens.ALARM_RED, Tokens.ALARM_RED))
+	button.add_theme_stylebox_override(&"disabled", _button_box(Color(ink, 0.0), Color(ink, 0.25)))
+	button.add_theme_stylebox_override(&"focus", focus_box())
+	button.add_theme_font_override(&"font", heavy_font())
+	_ink(button, Tokens.PAPER if filled else ink)
+	button.add_theme_color_override(&"font_pressed_color", Tokens.PAPER)
+	button.add_theme_color_override(&"font_disabled_color", Color(ink, 0.45))
+
+
+static func _ink(button: Button, color: Color) -> void:
+	for name: StringName in [&"font_color", &"font_hover_color", &"font_focus_color", &"font_hover_pressed_color",
+			&"font_pressed_color"]:
+		button.add_theme_color_override(name, color)
+
+
+static func _button_box(fill: Color, edge: Color) -> StyleBoxFlat:
+	var style: StyleBoxFlat = StyleBoxFlat.new()
+	style.bg_color = fill
+	style.border_color = edge
+	style.set_border_width_all(3)
+	style.content_margin_left = 26.0
+	style.content_margin_right = 26.0
+	style.content_margin_top = 9.0
+	style.content_margin_bottom = 11.0
+	return style
+
+
+## The red frame that shows where the gamepad or keyboard is.
+static func focus_box() -> StyleBoxFlat:
+	var style: StyleBoxFlat = frame(5, Tokens.ALARM_RED, 0.0)
 	style.set_expand_margin_all(8.0)
 	return style
 
@@ -73,50 +166,64 @@ static func theme() -> Theme:
 		return _theme
 	_theme = Theme.new()
 	_theme.default_font = body_font()
-	_theme.default_font_size = 32
-	_theme.set_stylebox(&"panel", &"PanelContainer", box(Tokens.PAPER, 28.0, 28, 12.0, 7))
+	_theme.default_font_size = 30
+	_theme.set_stylebox(&"panel", &"PanelContainer", sheet(40.0))
 	_theme.set_color(&"font_color", &"Label", Tokens.INK)
+	var sample: Button = Button.new()
+	box_button(sample, "plain")
+	for state: StringName in [&"normal", &"hover", &"pressed", &"disabled", &"focus"]:
+		_theme.set_stylebox(state, &"Button", sample.get_theme_stylebox(state))
+	for name: StringName in [&"font_color", &"font_hover_color", &"font_focus_color", &"font_hover_pressed_color",
+			&"font_pressed_color", &"font_disabled_color"]:
+		_theme.set_color(name, &"Button", sample.get_theme_color(name))
+	sample.free()
 	_theme.set_font(&"font", &"Button", heavy_font())
-	_theme.set_stylebox(&"normal", &"Button", _button_box(Tokens.LOOT_GOLD, DROP, 0.0))
-	_theme.set_stylebox(&"hover", &"Button", _button_box(Tokens.LOOT_GOLD.lightened(0.2), DROP, 0.0))
-	_theme.set_stylebox(&"pressed", &"Button", _button_box(Tokens.LOOT_GOLD.darkened(0.12), 2.0, 4.0))
-	_theme.set_stylebox(&"disabled", &"Button", _button_box(Tokens.GREY_BLOCK, 3.0, 0.0))
-	_theme.set_stylebox(&"focus", &"Button", focus_box())
-	for name: StringName in [&"font_color", &"font_hover_color", &"font_pressed_color",
-			&"font_focus_color", &"font_hover_pressed_color"]:
-		_theme.set_color(name, &"Button", Tokens.INK)
-	_theme.set_color(&"font_disabled_color", &"Button", Color(Tokens.INK, 0.5))
-	var field: StyleBoxFlat = box(Color.WHITE, 12.0, 14, 0.0, 4)
-	_theme.set_stylebox(&"normal", &"LineEdit", field)
-	_theme.set_stylebox(&"focus", &"LineEdit", focus_box(14))
+	# Fill in on the dotted line.
+	_theme.set_stylebox(&"normal", &"LineEdit", ruled(6.0, Tokens.INK))
+	_theme.set_stylebox(&"focus", &"LineEdit", ruled(6.0, Tokens.ALARM_RED))
+	_theme.set_font(&"font", &"LineEdit", type_font())
 	_theme.set_color(&"font_color", &"LineEdit", Tokens.INK)
-	_theme.set_color(&"caret_color", &"LineEdit", Tokens.INK)
-	_theme.set_stylebox(&"background", &"ProgressBar", box(Tokens.VAULT_NAVY, 0.0, 12, 0.0, 4))
-	_theme.set_stylebox(&"fill", &"ProgressBar", box(Tokens.CASH_MINT, 0.0, 12, 0.0, 4))
-	var grab: StyleBoxFlat = box(Tokens.INK, 6.0, 8, 0.0, 0)
-	_theme.set_stylebox(&"scroll", &"VScrollBar", box(Color(Tokens.INK, 0.15), 6.0, 8, 0.0, 0))
+	_theme.set_color(&"font_placeholder_color", &"LineEdit", Tokens.INK_SOFT)
+	_theme.set_color(&"caret_color", &"LineEdit", Tokens.ALARM_RED)
+	_theme.set_stylebox(&"background", &"ProgressBar", frame(2, Color(Tokens.INK, 0.4), 0.0))
+	var fill: StyleBoxFlat = StyleBoxFlat.new()
+	fill.bg_color = Tokens.INK
+	_theme.set_stylebox(&"fill", &"ProgressBar", fill)
+	var track: StyleBoxFlat = StyleBoxFlat.new()
+	track.bg_color = Color(Tokens.INK, 0.12)
+	track.set_content_margin_all(5.0)
+	_theme.set_stylebox(&"scroll", &"VScrollBar", track)
 	for name: StringName in [&"grabber", &"grabber_highlight", &"grabber_pressed"]:
-		_theme.set_stylebox(name, &"VScrollBar", grab)
+		_theme.set_stylebox(name, &"VScrollBar", fill)
+	# An ink line with a square knob.
+	var line: StyleBoxFlat = StyleBoxFlat.new()
+	line.bg_color = Color(Tokens.INK, 0.25)
+	line.content_margin_top = 3.0
+	line.content_margin_bottom = 3.0
+	var done: StyleBoxFlat = line.duplicate() as StyleBoxFlat
+	done.bg_color = Tokens.INK
+	_theme.set_stylebox(&"slider", &"HSlider", line)
+	_theme.set_stylebox(&"grabber_area", &"HSlider", done)
+	_theme.set_stylebox(&"grabber_area_highlight", &"HSlider", done)
+	_theme.set_icon(&"grabber", &"HSlider", _block(Tokens.INK))
+	_theme.set_icon(&"grabber_highlight", &"HSlider", _block(Tokens.ALARM_RED))
+	var note: StyleBoxFlat = sheet(12.0)
+	_theme.set_stylebox(&"panel", &"TooltipPanel", note)
+	_theme.set_color(&"font_color", &"TooltipLabel", Tokens.INK)
+	_theme.set_font_size(&"font_size", &"TooltipLabel", 27)
 	return _theme
 
 
-## Hover and focus make a button swell, pressing squashes it.
-static func juice(button: BaseButton) -> void:
-	var swell: Callable = func(on: bool) -> void:
-		if button.disabled:
-			return
-		_scale_to(button, HOVER_SCALE if on else 1.0)
-	button.mouse_entered.connect(swell.bind(true))
-	button.focus_entered.connect(swell.bind(true))
-	button.mouse_exited.connect(func() -> void: swell.call(button.has_focus()))
-	button.focus_exited.connect(swell.bind(false))
-	button.button_down.connect(_scale_to.bind(button, 0.95))
-	button.button_up.connect(func() -> void:
-		_scale_to(button, HOVER_SCALE if button.has_focus() else 1.0))
+static func _block(color: Color) -> Texture2D:
+	var image: Image = Image.create_empty(18, 38, false, Image.FORMAT_RGBA8)
+	image.fill(color)
+	return ImageTexture.create_from_image(image)
 
 
-## Springs a control in from slightly small. Call once it is in the tree.
-static func pop(node: Control, from: float = 0.8) -> void:
+# --- motion ---
+
+## A sheet is put down on the table: it slides up a little and settles. Once it is in the tree.
+static func pop(node: Control, from: float = 0.97) -> void:
 	if reduced_motion():
 		return
 	node.modulate.a = 0.0
@@ -127,33 +234,28 @@ static func pop(node: Control, from: float = 0.8) -> void:
 		node.scale = Vector2.ONE * from
 		var tween: Tween = node.create_tween().set_parallel()
 		tween.tween_property(node, ^"scale", Vector2.ONE, BASE_S) \
-				.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+				.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		tween.tween_property(node, ^"modulate:a", 1.0, FAST_S)
 	start.call_deferred()
 
 
-static func _scale_to(node: Control, to: float) -> void:
-	if reduced_motion() or not node.is_inside_tree():
+## A rubber stamp comes down: big, then flat, in one knock.
+static func stamp(node: Control) -> void:
+	if reduced_motion():
 		return
 	node.pivot_offset = node.size * 0.5
-	node.create_tween().tween_property(node, ^"scale", Vector2.ONE * to, FAST_S) \
-			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	node.scale = Vector2.ONE * 1.6
+	node.modulate.a = 0.0
+	var tween: Tween = node.create_tween().set_parallel()
+	tween.tween_property(node, ^"scale", Vector2.ONE, FAST_S).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.tween_property(node, ^"modulate:a", 1.0, FAST_S * 0.6)
 
 
-static func _button_box(color: Color, drop: float, sink: float) -> StyleBoxFlat:
-	var style: StyleBoxFlat = box(color, 12.0, 16, drop)
-	style.content_margin_left = 24.0
-	style.content_margin_right = 24.0
-	style.content_margin_top = 10.0 + sink
-	style.content_margin_bottom = 10.0 - sink
-	return style
-
-
-static func _font(key: String, weight: float, spacing: int) -> Font:
-	if not _fonts.has(key):
-		var font: FontVariation = FontVariation.new()
-		font.base_font = ThemeDB.fallback_font
-		font.variation_embolden = weight
-		font.spacing_glyph = spacing
-		_fonts[key] = font
-	return _fonts[key]
+## A number that has just changed.
+static func nudge(node: Control) -> void:
+	if reduced_motion():
+		return
+	node.pivot_offset = node.size * 0.5
+	node.scale = Vector2.ONE * 1.18
+	node.create_tween().tween_property(node, ^"scale", Vector2.ONE, BASE_S) \
+			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)

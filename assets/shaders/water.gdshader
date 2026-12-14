@@ -1,32 +1,37 @@
-// City canal water: dark, rippled and mirror-like.
+// Evening canal: dark water with soft light bands and foam where it meets the stone.
 shader_type spatial;
 render_mode specular_schlick_ggx, cull_back;
 
-uniform vec3 deep : source_color = vec3(0.03, 0.09, 0.09);
-uniform vec3 shallow : source_color = vec3(0.10, 0.20, 0.18);
+uniform vec3 deep : source_color = vec3(0.05, 0.10, 0.22);
+uniform vec3 shallow : source_color = vec3(0.12, 0.26, 0.40);
+uniform vec3 foam : source_color = vec3(0.42, 0.50, 0.66);
+uniform float inner = 15.0;
+uniform float outer = 19.5;
 
 varying vec3 world;
 
 float wave(vec2 p, float t) {
-	return sin(p.x * 1.3 + t * 1.4) * 0.5 + sin(p.y * 1.7 - t * 1.1) * 0.35
-			+ sin((p.x + p.y) * 2.9 + t * 2.3) * 0.15 + sin(p.x * 4.7 - p.y * 3.3 + t * 2.9) * 0.09
-			+ sin(p.y * 7.9 + p.x * 2.1 - t * 3.7) * 0.05;
+	return sin(p.x * 1.1 + t * 1.2) * 0.5 + sin(p.y * 1.4 - t) * 0.35 + sin((p.x + p.y) * 2.3 + t * 1.9) * 0.2
+			+ sin(p.x * 3.7 - p.y * 2.9 + t * 2.2) * 0.1;
 }
 
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	VERTEX.y += wave(world.xz, TIME) * 0.025;
 }
 
 void fragment() {
-	vec2 p = world.xz * 1.5;
-	float e = 0.12;
+	vec2 p = world.xz;
 	float h = wave(p, TIME);
-	vec3 n = normalize(vec3(h - wave(p + vec2(e, 0.0), TIME), 1.4, h - wave(p + vec2(0.0, e), TIME)));
+	float e = 0.15;
+	vec3 n = normalize(vec3(h - wave(p + vec2(e, 0.0), TIME), 2.4, h - wave(p + vec2(0.0, e), TIME)));
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
-	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	ALBEDO = mix(deep, shallow, clamp(rim + h * 0.1 + 0.15, 0.0, 1.0));
-	ROUGHNESS = 0.03;
-	METALLIC = 0.35;
-	SPECULAR = 0.7;
+	float r = length(p);
+	float bank = min(r - inner, outer - r) + h * 0.07;
+	float lines = smoothstep(0.07, 0.0, abs(bank - 0.16)) * 0.7 + smoothstep(0.05, 0.0, abs(bank - 0.5 - 0.1 * sin(TIME + r * 2.0))) * 0.35;
+	float bands = smoothstep(0.62, 0.72, wave(p * 1.35 + vec2(TIME * 0.15, 0.0), TIME * 0.7) * 0.8);
+	vec3 color = mix(deep, shallow, clamp(0.45 + h * 0.3, 0.0, 1.0));
+	color = mix(color, foam, clamp(lines + bands * 0.2, 0.0, 1.0));
+	ALBEDO = color;
+	ROUGHNESS = 0.12;
+	SPECULAR = 0.6;
 }
